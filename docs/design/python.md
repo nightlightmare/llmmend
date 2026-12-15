@@ -646,7 +646,8 @@ order:
 1. `asyncio.CancelledError` (by class name in the MRO, so `asyncio` is not imported) → `aborted`;
 2. `TimeoutError` or a class whose MRO has a name containing `Timeout` (`httpx.TimeoutException`,
    `requests.Timeout`, the SDKs' `APITimeoutError`, `aiohttp.ServerTimeoutError`) → `timeout`;
-3. an `ErrorEvent` → kind from its `raw` body, no status;
+3. an `ErrorEvent`, recognised by shape (`type == "error"` and a `raw` attribute, so
+   `llmmend.sse` is not imported) → kind from its `raw` body, no status;
 4. an object with an `int` status: `LlmmendHttpError.status`, `status_code` (Anthropic and OpenAI
    `APIStatusError`), `status` (aiohttp), `code` (`google.genai.errors.APIError`, whose `status`
    is the gRPC string), or `response.status_code` (`httpx.HTTPStatusError`, `requests.HTTPError`);
@@ -679,9 +680,9 @@ Options: (a) none; (b) import-cost rules checked in CI: what each typical import
 wheel size budget for the whole package.
 **A:** (b):
 - **Typical import** = `import llmmend.<module>`: a test runs each import in a fresh interpreter
-  and checks `sys.modules`. Allowed llmmend modules: `json` → `_errors`, `_text`, `_wire`;
+  and checks `sys.modules`. Allowed llmmend modules: `json` → `_errors`, `_text`;
   `sse` → `json`, `_errors`, `_text`, `_usage`, `_wire`; `chunk` → `_text`; `prompt` → `_text`;
-  `cost` → `_usage`; `retry` → `_errors`, `_usage`; root `llmmend` → nothing. Forbidden standard
+  `cost` → `_usage`; `retry` → `_errors`; root `llmmend` → nothing. Forbidden standard
   modules for every typical import: `asyncio`, `email`, `http`, `urllib`, `importlib.metadata`.
 - **Full subpath** = `import llmmend` followed by touching every name in `__all__`: loads all six
   modules, nothing else forbidden.
@@ -1285,12 +1286,12 @@ There is no `__version__`: `importlib.metadata.version("llmmend")` is the one so
 | Import                      | May load (llmmend)                                   | Must not load                                   |
 | --------------------------- | ---------------------------------------------------- | ----------------------------------------------- |
 | `import llmmend`            | `llmmend`                                            | any submodule                                   |
-| `import llmmend.json`       | `json`, `_errors`, `_text`, `_wire`                  | `asyncio`, `email`, `http`, `urllib`, `importlib.metadata` |
+| `import llmmend.json`       | `json`, `_errors`, `_text`                           | `asyncio`, `email`, `http`, `urllib`, `importlib.metadata` |
 | `import llmmend.sse`        | `sse`, `json`, `_errors`, `_text`, `_usage`, `_wire` | same                                            |
 | `import llmmend.chunk`      | `chunk`, `_text`                                     | same                                            |
 | `import llmmend.prompt`     | `prompt`, `_text`                                    | same                                            |
 | `import llmmend.cost`       | `cost`, `_usage`                                     | same                                            |
-| `import llmmend.retry`      | `retry`, `_errors`, `_usage`                         | same                                            |
+| `import llmmend.retry`      | `retry`, `_errors`                                   | same                                            |
 | all of `llmmend.__all__`    | all six modules                                      | `asyncio`, `importlib.metadata`                 |
 
 Wheel size budget: 120 kB, checked after `uv build` in the `check` job and the release `build` job.
