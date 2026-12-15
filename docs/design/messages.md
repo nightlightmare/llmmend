@@ -190,7 +190,7 @@ Rationale: nothing to abort or clean up; stated so nobody adds one "for consiste
 **Q35. Caching counts between calls?**
 Options: (a) a `WeakMap` cache per message; (b) none.
 Adopted: **(b)**.
-Rationale: counts depend on options (a `countTokens` closure), so a correct cache key is awkward; one pass over 1 MB of history takes milliseconds (perf test in slice 02). Callers with exact counters cache in `countMessage`.
+Rationale: counts depend on options (a `countTokens` closure), so a correct cache key is awkward; one pass over 1 MB of history takes milliseconds (perf test in slice 02). Callers with exact counters cache in `countMessage`. Amended in slice 02 ([ADR 0013](../adr/0013-trim-timing.md)): trimming itself takes a few milliseconds over 1 MB, but the default `estimateTokens` reads about 4–5 MB/s, so 1 MB of history costs ~0.2 s with the default counter. Still no cache: a long-running agent loop caches in `countMessage` (a `WeakMap` by message), which knows its own options.
 
 ### Types and names
 
@@ -221,7 +221,7 @@ Adopted:
 - Property tests with `fast-check` (already a dev dependency) over generated histories in every shape, for the invariants in spec §2.7.
 - A counting accuracy test against recorded exact counts (slice 03).
 - A one-off validity check: trimmed histories sent to Anthropic's `count_tokens`, Gemini's `countTokens` and OpenAI's `responses/input_tokens`, which reject orphaned tool results without generating anything (slice 03).
-- A `*.perf.test.ts`: 2,000 messages, 1 MB of text, trimmed in under 50 ms on Node.
+- A `*.perf.test.ts`: 2,000 messages, 1 MB of text, trimmed in under 50 ms on Node besides the text counter (with a cheap `countTokens`); with the default estimator, trimming adds little to `estimateTokens` on the same texts (amended in slice 02, ADR 0013).
   Rationale: the invariants are the product; property tests find the orphan cases hand-written ones miss.
 
 **Q41. Coverage?**
@@ -322,7 +322,7 @@ Server-side tools that return in the same message (Anthropic `server_tool_use`, 
 
 Pairing, in one pass in order: a call with an id opens it; a call with `null` joins a FIFO queue. A result with an id closes the open call with that id; a result with `null` closes the oldest queued call. A result that closes nothing is unmatched. Each closed pair `(c, r)` with `c < r` marks positions `c + 1 … r` as inside an exchange.
 
-**Cut point**: position `i` (0 < i < n; the kept tail is `messages[i…]`) is a cut point iff `i` is not inside an exchange, `messages[i]` is not a tool result, and `messages[i − 1]` is not glued. Position 0 is always a cut point.
+**Cut point**: position `i` (0 < i < n; the kept tail is `messages[i…]`) is a cut point iff `i` is not inside an exchange, the first message from `i` on that is not pinned (§2.5) is not a tool result, and `messages[i − 1]` is not glued. Position 0 is always a cut point. Without pinned messages the middle condition is "`messages[i]` is not a tool result"; under `keep-system` it also keeps a pinned system message from hiding a result whose call is missing (Q14), which would otherwise become the first unpinned kept message and break invariant 4 (amended in slice 02, see ADR 0011).
 
 ### 2.4 Counting one message
 
