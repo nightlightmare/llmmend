@@ -1,0 +1,24 @@
+{
+  "source": "https://platform.openai.com/docs/guides/images-vision?api-mode=chat",
+  "tokenizer": "o200k",
+  "message": {
+    "role": "user",
+    "content": [
+      {
+        "type": "text",
+        "text": "What's in this image?"
+      },
+      {
+        "type": "image_url",
+        "image_url": {
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Gfp-wisconsin-madison-the-nature-boardwalk.jpg/2560px-Gfp-wisconsin-madison-the-nature-boardwalk.jpg",
+          "detail": "high"
+        }
+      }
+    ]
+  },
+  "counted": ["What's in this image?"],
+  "media": 1,
+  "toolParts": 0,
+  "expected": 774
+}

@@ -1,0 +1,22 @@
+{
+  "source": "https://ai-sdk.dev/docs/foundations/prompts#image-parts",
+  "tokenizer": "o200k",
+  "message": {
+    "role": "user",
+    "content": [
+      {
+        "type": "text",
+        "text": "Describe the image in detail."
+      },
+      {
+        "type": "image",
+        "image": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+        "mediaType": "image/png"
+      }
+    ]
+  },
+  "counted": ["Describe the image in detail."],
+  "media": 1,
+  "toolParts": 0,
+  "expected": 774
+}

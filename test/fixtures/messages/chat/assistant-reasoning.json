@@ -1,0 +1,16 @@
+{
+  "source": "https://api-docs.deepseek.com/guides/reasoning_model",
+  "tokenizer": "o200k",
+  "message": {
+    "role": "assistant",
+    "reasoning_content": "Compare 9.11 and 9.8: 9.8 is 9.80, and 80 hundredths is more than 11 hundredths.",
+    "content": "9.8 is greater than 9.11."
+  },
+  "counted": [
+    "Compare 9.11 and 9.8: 9.8 is 9.80, and 80 hundredths is more than 11 hundredths.",
+    "9.8 is greater than 9.11."
+  ],
+  "media": 0,
+  "toolParts": 0,
+  "expected": 38
+}

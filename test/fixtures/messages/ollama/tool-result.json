@@ -1,0 +1,13 @@
+{
+  "source": "https://github.com/ollama/ollama/blob/main/docs/api.md#chat-request-with-tools",
+  "tokenizer": "o200k",
+  "message": {
+    "role": "tool",
+    "content": "22 degrees celsius",
+    "tool_name": "get_current_weather"
+  },
+  "counted": ["22 degrees celsius", "get_current_weather"],
+  "media": 0,
+  "toolParts": 1,
+  "expected": 15
+}

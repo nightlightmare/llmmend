@@ -2,7 +2,7 @@
 
 # API 参考
 
-`llmmend` 有六个模块。可以从模块导入，也可以从根导入：两种方式都支持 tree-shaking。
+`llmmend` 有七个模块。可以从模块导入，也可以从根导入：两种方式都支持 tree-shaking。
 
 ```ts
 import { extractJson } from 'llmmend/json'
@@ -740,6 +740,54 @@ const { text } = await withRetry(async () =>
 `retryAfter` 以毫秒为单位，依次取自 `retry-after-ms`、`retry-after`（秒数或 HTTP 日期）、Gemini 正文中的 `RetryInfo.retryDelay`。只有可重试的类型、且提供商给出提示时才会设置；否则请自行退避。`message` 是提供商自己的文字（`Overloaded`、`prompt is too long: 1125057 tokens > 1000000 maximum`），而不是 `HTTP 529`。
 
 使用 `p-retry` 或 `promisepilot` 时，把 `classifyError(error).retryable` 作为重试条件，把 `retryAfter` 作为延迟。
+
+## llmmend/messages
+
+### estimateMessageTokens
+
+```ts
+import { estimateMessageTokens } from 'llmmend/messages'
+
+declare const png: string // base64
+
+estimateMessageTokens({ role: 'user', content: 'Hello, world!' }) // 6
+estimateMessageTokens(
+  {
+    role: 'user',
+    content: [
+      { type: 'text', text: 'What is in this picture?' },
+      { type: 'image', source: { type: 'base64', media_type: 'image/png', data: png } },
+    ],
+  },
+  { tokenizer: 'claude' },
+) // 1580，与图片大小无关
+```
+
+`estimateMessageTokens(message, { tokenizer?, countTokens?, mediaTokens? })` 估算一条消息占用的 token 数。消息保持服务商 API 接受的形式，也就是你本来保存的形式，无需转换。按字段识别以下形式：
+
+- Anthropic Messages（`content` 块：`text`、`image`、`document`、`tool_use`、`tool_result`、`thinking`）；
+- OpenAI Chat Completions 及兼容 API（`tool_calls`、`role: 'tool'`、`image_url` 和 `input_audio` 部分），包括 Ollama 原生的 `/api/chat`（`images`、没有 id 的工具调用）；
+- OpenAI Responses 的输入项（消息、`function_call` 及其他 `*_call` 项、`*_call_output`、`reasoning`）；
+- Gemini 的 `contents`（`parts` 中的 `text`、`inlineData`、`fileData`、`functionCall`、`functionResponse`）；
+- AI SDK 的 `ModelMessage`（`text`、`image`、`file`、`reasoning`、`tool-call`、`tool-result` 部分）。
+
+计数方式是遍历整条消息：
+
+- 文本按文本计数：给了 `countTokens` 就用它，否则用对应 `tokenizer` 的 `estimateTokens`。推理内容（`thinking`、Responses 的 `summary`、AI SDK 的 `reasoning`）也计入；Anthropic 会从上下文中去掉之前轮次的 thinking，所以这里的估算偏高；
+- 工具参数和结构化的工具结果（值为对象或数组的 `input`、`args`、`arguments`、`response`、`output`）按其 JSON 计数；
+- 模型不读的元数据会跳过：`type`、`role`、`id` 及其他 id（`call_id`、`tool_use_id`、`toolCallId`…）、`status`、签名、`encrypted_content`、`cache_control`、`providerOptions`、`providerMetadata`、媒体类型和 `detail`；
+- 每个图片、音频、视频或文件部分计 `mediaTokens`，而不是按字节计：1 MB 的 base64 图片和一个 URL 计数相同；
+- 每条消息另加 3 个 token 的开销，其中每个工具调用或工具结果再加 3 个。
+
+| `tokenizer`     | `mediaTokens` 默认值 | 原因                                               |
+| --------------- | -------------------- | -------------------------------------------------- |
+| `o200k`（默认） | 765                  | OpenAI 按图块计费的模型上，高细节的 1024×1024 图片 |
+| `claude`        | 1568                 | Claude 标准档位下单张图片的 token 上限             |
+| `gemini`        | 1120                 | Gemini 3 默认的图片分辨率                          |
+
+这些值对应全尺寸图片，因此预算会偏向安全一侧；如果你的图片更小，请传入 `mediaTokens`。音频、视频和 PDF 使用同一常量。与 `llmmend/chunk` 不同，传了 `countTokens` 时 `tokenizer` 依然有用：它决定开销和媒体常量。
+
+开销是暂定值：OpenAI 文档说明其聊天模型每条消息 3 个 token；其他值在用服务商的计数接口实测之前都取 3，之后可能在次版本中调整。消息不是对象，或 `tokenizer` 未知，会抛出 `TypeError`；消息内容本身永远不会导致抛错。任何识别规则都不认识的对象也按同样方式计数。
 
 ## 错误
 

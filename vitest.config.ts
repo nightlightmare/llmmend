@@ -22,6 +22,8 @@ export default defineConfig({
         // The riskiest code: ReDoS and endless loops in the scanner, split UTF-8 in the decoder.
         'src/json/scanner.ts': full,
         'src/sse/decoder.ts': full,
+        // A missed branch here is a 400 from a Provider in someone's agent loop.
+        'src/messages/**': full,
       },
     },
   },

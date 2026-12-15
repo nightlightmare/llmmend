@@ -6,6 +6,7 @@ import * as chunk from '../../dist/chunk/index.js'
 import * as prompt from '../../dist/prompt/index.js'
 import * as cost from '../../dist/cost/index.js'
 import * as retry from '../../dist/retry/index.js'
+import * as messages from '../../dist/messages/index.js'
 import { checks } from '../smoke-checks.mjs'
 
 const modules = {
@@ -16,6 +17,7 @@ const modules = {
   './prompt': prompt,
   './cost': cost,
   './retry': retry,
+  './messages': messages,
 }
 
 export default {

@@ -223,14 +223,15 @@ const { text } = await withRetry(async () =>
 
 ## API
 
-| Импорт           | Функции                                                                                                                                                          |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `llmmend/json`   | `extractJson`, `extractJsonAsync`, `extractJsonOrThrow`, `extractAllJson`, `repairJson`, `parsePartialJson`, `extractTag`, `extractAllTags`, `extractCodeBlocks` |
-| `llmmend/sse`    | `parseSSE`, `sseResponse`, `createSSEStream`, `streamLlm`, `streamText`, `collectText`, `streamJson`, `streamToolCalls`                                          |
-| `llmmend/chunk`  | `chunkText`, `chunkDocuments`, `estimateTokens`, `truncateToTokens`                                                                                              |
-| `llmmend/prompt` | `safePrompt`, `trusted`, `escapeTags`                                                                                                                            |
-| `llmmend/cost`   | `estimateCost`, `toUsage`                                                                                                                                        |
-| `llmmend/retry`  | `classifyError`                                                                                                                                                  |
+| Импорт             | Функции                                                                                                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `llmmend/json`     | `extractJson`, `extractJsonAsync`, `extractJsonOrThrow`, `extractAllJson`, `repairJson`, `parsePartialJson`, `extractTag`, `extractAllTags`, `extractCodeBlocks` |
+| `llmmend/sse`      | `parseSSE`, `sseResponse`, `createSSEStream`, `streamLlm`, `streamText`, `collectText`, `streamJson`, `streamToolCalls`                                          |
+| `llmmend/chunk`    | `chunkText`, `chunkDocuments`, `estimateTokens`, `truncateToTokens`                                                                                              |
+| `llmmend/prompt`   | `safePrompt`, `trusted`, `escapeTags`                                                                                                                            |
+| `llmmend/cost`     | `estimateCost`, `toUsage`                                                                                                                                        |
+| `llmmend/retry`    | `classifyError`                                                                                                                                                  |
+| `llmmend/messages` | `estimateMessageTokens`                                                                                                                                          |
 
 Всё также реэкспортируется из корня: `import { extractJson } from 'llmmend'` по-прежнему поддерживает tree-shaking.
 
@@ -240,14 +241,15 @@ const { text } = await withRetry(async () =>
 
 ## Размер
 
-| Модуль           | min+brotli                                                                       |
-| ---------------- | -------------------------------------------------------------------------------- |
-| `llmmend/json`   | ~5.8 kB (один `extractJson` ~4 kB, теги ~1.1 kB, блоки кода ~0.5 kB)             |
-| `llmmend/sse`    | ~3.7 kB (один `parseSSE` ~0.9 kB; `collectText` с вызовами инструментов ~6.8 kB) |
-| `llmmend/chunk`  | ~2 kB                                                                            |
-| `llmmend/prompt` | ~0.6 kB                                                                          |
-| `llmmend/cost`   | ~0.7 kB                                                                          |
-| `llmmend/retry`  | ~1.4 kB                                                                          |
+| Модуль             | min+brotli                                                                       |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `llmmend/json`     | ~5.8 kB (один `extractJson` ~4 kB, теги ~1.1 kB, блоки кода ~0.5 kB)             |
+| `llmmend/sse`      | ~3.7 kB (один `parseSSE` ~0.9 kB; `collectText` с вызовами инструментов ~6.8 kB) |
+| `llmmend/chunk`    | ~2 kB                                                                            |
+| `llmmend/prompt`   | ~0.6 kB                                                                          |
+| `llmmend/cost`     | ~0.7 kB                                                                          |
+| `llmmend/retry`    | ~1.4 kB                                                                          |
+| `llmmend/messages` | ~1.5 kB                                                                          |
 
 ## Участие
 

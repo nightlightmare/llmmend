@@ -1,0 +1,22 @@
+{
+  "source": "https://ai.google.dev/gemini-api/docs/image-understanding#inline-image",
+  "tokenizer": "gemini",
+  "message": {
+    "role": "user",
+    "parts": [
+      {
+        "inlineData": {
+          "mimeType": "image/png",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+        }
+      },
+      {
+        "text": "Caption this image."
+      }
+    ]
+  },
+  "counted": ["Caption this image."],
+  "media": 1,
+  "toolParts": 0,
+  "expected": 1127
+}

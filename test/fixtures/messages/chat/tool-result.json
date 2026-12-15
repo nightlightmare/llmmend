@@ -1,0 +1,13 @@
+{
+  "source": "https://platform.openai.com/docs/guides/function-calling?api-mode=chat",
+  "tokenizer": "o200k",
+  "message": {
+    "role": "tool",
+    "tool_call_id": "call_12345xyz",
+    "content": "15"
+  },
+  "counted": ["15"],
+  "media": 0,
+  "toolParts": 1,
+  "expected": 7
+}

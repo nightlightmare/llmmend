@@ -1,0 +1,15 @@
+{
+  "source": "https://github.com/ollama/ollama/blob/main/docs/api.md#chat-request-with-images",
+  "tokenizer": "o200k",
+  "message": {
+    "role": "user",
+    "content": "what is in this image?",
+    "images": [
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    ]
+  },
+  "counted": ["what is in this image?"],
+  "media": 1,
+  "toolParts": 0,
+  "expected": 774
+}

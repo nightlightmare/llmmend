@@ -1,0 +1,35 @@
+{
+  "source": "https://docs.claude.com/en/docs/build-with-claude/extended-thinking",
+  "tokenizer": "claude",
+  "message": {
+    "role": "assistant",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "The user wants the weather in Paris. I should call get_weather.",
+        "signature": "EqQBCgIYAhIM1gbcDa9GJwZA2b3hGgxBdjrkzLoky3dl1pkiMOYds"
+      },
+      {
+        "type": "text",
+        "text": "I'll check the weather in Paris."
+      },
+      {
+        "type": "tool_use",
+        "id": "toolu_01A09q90qw90lq917835lq9",
+        "name": "get_weather",
+        "input": {
+          "location": "Paris, France"
+        }
+      }
+    ]
+  },
+  "counted": [
+    "The user wants the weather in Paris. I should call get_weather.",
+    "I'll check the weather in Paris.",
+    "get_weather",
+    "{\"location\":\"Paris, France\"}"
+  ],
+  "media": 0,
+  "toolParts": 1,
+  "expected": 56
+}
