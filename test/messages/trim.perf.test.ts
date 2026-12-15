@@ -23,10 +23,10 @@ for (let i = 0; history.length < 2000; i++) {
 const cheap = (s: string) => Math.ceil(s.length / 4)
 
 /** Best of a few runs after a warm-up, in ms: the bound is for the code, not for JIT tiers. */
-function best(run: () => unknown): number {
+function best(run: () => unknown, runs = 5): number {
   run()
   let fastest = Infinity
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < runs; i++) {
     const start = performance.now()
     run()
     fastest = Math.min(fastest, performance.now() - start)
@@ -63,8 +63,19 @@ describe('trimHistory timing', () => {
         ...(calls ?? []).flatMap((c) => [c.function.name, c.function.arguments]),
       ]
     })
-    const estimate = best(() => texts.reduce((n, t) => n + estimateTokens(t), 0))
-    const trim = best(() => trimHistory(history, { budget: 100_000 }))
+    // Interleaved, so both see the same load from parallel test files.
+    let estimate = Infinity
+    let trim = Infinity
+    for (let i = 0; i < 3; i++) {
+      estimate = Math.min(
+        estimate,
+        best(() => texts.reduce((n, t) => n + estimateTokens(t), 0), 1),
+      )
+      trim = Math.min(
+        trim,
+        best(() => trimHistory(history, { budget: 100_000 }), 1),
+      )
+    }
     expect(trim).toBeLessThan(estimate * 1.5 + 10)
-  })
+  }, 30_000)
 })

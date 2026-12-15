@@ -46,63 +46,61 @@ export function trimHistory<M extends object>(
   if (strategy !== 'keep-system' && strategy !== 'drop-oldest')
     throw new TypeError(`trimHistory: unknown strategy "${strategy}"`)
   // Built even with `countMessage`, so an unknown tokenizer still throws.
-  const estimate = messageCounter(options, 'trimHistory')
-  const count = countMessage ?? estimate
+  const count = messageCounter(options, 'trimHistory')
   const n = messages.length
   const classes: MessageClass[] = []
   const tokens: number[] = []
-  // The last message holding a result of the call(s) at each position, or -1.
-  const ends: number[] = []
+  // The earliest call that each message answers a result of, or the message itself.
+  const starts: number[] = []
   const open = new Map<string, number>()
   const queue: number[] = []
+  let total = 0
 
   for (let i = 0; i < n; i++) {
     const m = messages[i]
     if (typeof m !== 'object' || m === null)
       throw new TypeError(`trimHistory: message ${i} is not an object`)
     const [calls, results] = toolParts(m)
-    ends.push(-1)
+    let start = i
     // Results first: they answer earlier calls, never one in the same message.
     for (const id of results) {
       const call = id === null ? queue.shift() : open.get(id)
       if (id !== null) open.delete(id)
-      if (call !== undefined) ends[call] = i
+      if (call !== undefined) start = Math.min(start, call)
     }
     for (const id of calls) {
       if (id === null) queue.push(i)
       else if (!open.has(id)) open.set(id, i)
     }
+    starts.push(start)
     classes.push(messageClass(m, results))
-    tokens.push(count(m))
+    tokens.push((countMessage ?? count)(m))
+    total += tokens[i]!
   }
 
   const pinned = (i: number) => strategy === 'keep-system' && classes[i] === 'system'
-  // The class of the first message from i on that is not pinned: a pinned message must not hide
-  // a tool result whose call is missing, so the kept history never starts with one.
-  const ahead: (MessageClass | undefined)[] = []
-  for (let i = n - 1; i >= 0; i--) ahead[i] = pinned(i) ? ahead[i + 1] : classes[i]
-  // Cut points (spec §2.3, §2.5) and the newest turn start that is one.
+  // Cut points (spec §2.3) and the newest turn start that is one, from the end: `low` is the
+  // earliest call answered at or after i, `next` the class of the first unpinned message from i
+  // on (a pinned message must not hide a result whose call is missing, spec §2.5).
   const cuts: boolean[] = []
   let newest = -1
-  for (let i = 0, reach = -1; i < n; i++) {
-    if (i) reach = Math.max(reach, ends[i - 1]!)
-    cuts.push(!i || (reach < i && ahead[i] !== 'result' && classes[i - 1] !== 'glued'))
-    if (cuts[i] && classes[i] === 'turn') newest = i
+  for (let i = n, low = n, next: MessageClass | undefined; i--;) {
+    low = Math.min(low, starts[i]!)
+    if (!pinned(i)) next = classes[i]
+    cuts[i] = !i || (low >= i && next !== 'result' && classes[i - 1] !== 'glued')
+    if (newest < 0 && cuts[i] && classes[i] === 'turn') newest = i
   }
 
-  // Tokens of [c, n), and of the pinned messages before c.
-  const tail: number[] = Array(n + 1).fill(0)
-  for (let i = n - 1; i >= 0; i--) tail[i] = tail[i + 1]! + tokens[i]!
   // The candidates of spec §2.5 shrink as `start` grows, so the first that fits is the most kept;
-  // the last one is the minimal set.
+  // the last one is the minimal set. `gone` is the unpinned tokens before c.
   let start = 0
   let cost = 0
-  let pins = 0
+  let gone = 0
   for (let c = 0; c < n; c++) {
-    if (c && pinned(c - 1)) pins += tokens[c - 1]!
+    if (c && !pinned(c - 1)) gone += tokens[c - 1]!
     if (c && !(cuts[c] && (c > newest || classes[c] === 'turn'))) continue
     start = c
-    cost = pins + tail[c]! + (newest >= 0 && c > newest ? tokens[newest]! : 0)
+    cost = total - gone + (c > newest ? (tokens[newest] ?? 0) : 0)
     if (cost <= budget) break
   }
 

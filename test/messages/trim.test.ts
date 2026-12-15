@@ -65,6 +65,10 @@ describe('trimHistory fixtures', () => {
 const user = (content: string) => ({ role: 'user', content })
 const assistant = (content: string) => ({ role: 'assistant', content })
 const one = () => 1
+const use = (id: string) => ({
+  role: 'assistant',
+  content: [{ type: 'tool_use', id, name: 'f', input: {} }],
+})
 const call = (id: string) => ({
   role: 'assistant',
   tool_calls: [{ id, type: 'function', function: { name: 'f', arguments: '{}' } }],
@@ -129,6 +133,22 @@ describe('trimHistory', () => {
       messages: history.slice(0, 4),
       oversized: true,
     })
+  })
+
+  it('keeps a message that answers calls from two messages with the earlier one', () => {
+    const results = {
+      role: 'user',
+      content: [
+        { type: 'tool_result', tool_use_id: 'x', content: '1' },
+        { type: 'tool_result', tool_use_id: 'y', content: '2' },
+      ],
+    }
+    const history = [user('a'), use('x'), use('y'), results, assistant('b')]
+    // Cutting at 2 would keep the result of x without its call.
+    expect(trimHistory(history, { budget: 4, countMessage: one }).messages).toEqual([
+      history[0],
+      history[4],
+    ])
   })
 
   it('leaves a result without id unmatched when no call without id is open', () => {
