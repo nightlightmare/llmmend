@@ -1,0 +1,62 @@
+name: Python
+
+# The Python package in python/ (ADR 0004). It reads the shared corpus in test/fixtures/ and the
+# SSE snapshots (ADR 0005), so a change there runs both this workflow and ci.yml.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'python/**'
+      - 'test/fixtures/**'
+      - 'test/sse/__snapshots__/**'
+      - 'scripts/parity.mjs'
+      - '.github/workflows/python.yml'
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: python
+
+env:
+  HYPOTHESIS_PROFILE: ci
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv python install 3.11 3.14
+      - run: uv sync --locked --python 3.14
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run mypy
+      - run: uv run pyright tests/typing
+      # Tracing makes timings meaningless: the perf tests run in the `test` job (Q76).
+      - run: uv run coverage run -m pytest -m 'not perf'
+      # docs/design/python.md Q73: ≥ 95 % overall, 100 % for the scanner.
+      - run: uv run coverage report
+      - run: uv run coverage report --include='src/llmmend/json/_scanner.py' --fail-under=100
+      - run: uv build
+      - run: scripts/wheel_size.sh
+      - run: scripts/smoke.sh 3.11
+      - run: scripts/smoke.sh 3.14
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13', '3.14', '3.14t', '3.15']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv python install ${{ matrix.python }}
+      - run: uv sync --locked --python ${{ matrix.python }}
+      - run: uv run pytest
