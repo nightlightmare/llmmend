@@ -1,0 +1,276 @@
+[
+  {
+    "call": "extractCodeBlocks",
+    "args": [
+      "Install it:\n```bash\nnpm i llmmend\n```\nThen:\n```ts title=\"app.ts\"\nimport { extractJson } from 'llmmend'\n\nextractJson(reply)\n```"
+    ],
+    "returns": [
+      {
+        "lang": "bash",
+        "info": "bash",
+        "code": "npm i llmmend",
+        "start": 12,
+        "end": 37,
+        "complete": true
+      },
+      {
+        "lang": "ts",
+        "info": "ts title=\"app.ts\"",
+        "code": "import { extractJson } from 'llmmend'\n\nextractJson(reply)",
+        "start": 44,
+        "end": 126,
+        "complete": true
+      }
+    ]
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["```TypeScript\na\n```\n```js\nb\n```\n```sh\nc\n```\n```zsh\nd\n```"],
+    "returns": [
+      {
+        "lang": "typescript",
+        "info": "TypeScript",
+        "code": "a",
+        "start": 0,
+        "end": 19,
+        "complete": true
+      },
+      {
+        "lang": "js",
+        "info": "js",
+        "code": "b",
+        "start": 20,
+        "end": 31,
+        "complete": true
+      },
+      {
+        "lang": "sh",
+        "info": "sh",
+        "code": "c",
+        "start": 32,
+        "end": 43,
+        "complete": true
+      },
+      {
+        "lang": "zsh",
+        "info": "zsh",
+        "code": "d",
+        "start": 44,
+        "end": 56,
+        "complete": true
+      }
+    ]
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["```TypeScript\na\n```\n```js\nb\n```\n```sh\nc\n```\n```zsh\nd\n```"],
+    "opts": {
+      "lang": "ts"
+    },
+    "returns": [
+      {
+        "lang": "typescript",
+        "info": "TypeScript",
+        "code": "a",
+        "start": 0,
+        "end": 19,
+        "complete": true
+      }
+    ]
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["```TypeScript\na\n```\n```js\nb\n```\n```sh\nc\n```\n```zsh\nd\n```"],
+    "opts": {
+      "lang": "JavaScript"
+    },
+    "returns": [
+      {
+        "lang": "js",
+        "info": "js",
+        "code": "b",
+        "start": 20,
+        "end": 31,
+        "complete": true
+      }
+    ]
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["```TypeScript\na\n```\n```js\nb\n```\n```sh\nc\n```\n```zsh\nd\n```"],
+    "opts": {
+      "lang": "bash"
+    },
+    "returns": [
+      {
+        "lang": "sh",
+        "info": "sh",
+        "code": "c",
+        "start": 32,
+        "end": 43,
+        "complete": true
+      },
+      {
+        "lang": "zsh",
+        "info": "zsh",
+        "code": "d",
+        "start": 44,
+        "end": 56,
+        "complete": true
+      }
+    ]
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["```TypeScript\na\n```\n```js\nb\n```\n```sh\nc\n```\n```zsh\nd\n```"],
+    "opts": {
+      "lang": "rust"
+    },
+    "returns": []
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["Here:\n```python\ndef f():\n    return"],
+    "returns": [
+      {
+        "lang": "python",
+        "info": "python",
+        "code": "def f():\n    return",
+        "start": 6,
+        "end": 35,
+        "complete": false
+      }
+    ]
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["```js"],
+    "returns": [
+      {
+        "lang": "js",
+        "info": "js",
+        "code": "",
+        "start": 0,
+        "end": 5,
+        "complete": false
+      }
+    ]
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["````md\n```js\ninner\n```\n~~~~\n````\nafter"],
+    "returns": [
+      {
+        "lang": "md",
+        "info": "md",
+        "code": "```js\ninner\n```\n~~~~",
+        "start": 0,
+        "end": 32,
+        "complete": true
+      }
+    ]
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["~~~\na\n```\nb\n~~~"],
+    "returns": [
+      {
+        "lang": "",
+        "info": "",
+        "code": "a\n```\nb",
+        "start": 0,
+        "end": 15,
+        "complete": true
+      }
+    ]
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["```\n```"],
+    "returns": [
+      {
+        "lang": "",
+        "info": "",
+        "code": "",
+        "start": 0,
+        "end": 7,
+        "complete": true
+      }
+    ]
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["```sql\r\nSELECT 1;\r\n```\r\n"],
+    "returns": [
+      {
+        "lang": "sql",
+        "info": "sql",
+        "code": "SELECT 1;",
+        "start": 0,
+        "end": 23,
+        "complete": true
+      }
+    ]
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["Use ```inline``` here.\n\n    indented code\n\n    ```\n    not a fence\n    ```"],
+    "returns": []
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["😀 emoji\n```js\nconst s = \"🌊\"\n```\n😀"],
+    "returns": [
+      {
+        "lang": "js",
+        "info": "js",
+        "code": "const s = \"🌊\"",
+        "start": 9,
+        "end": 33,
+        "complete": true
+      }
+    ]
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["```ts\u00a0title\nx\n```"],
+    "returns": [
+      {
+        "lang": "ts",
+        "info": "ts\u00a0title",
+        "code": "x",
+        "start": 0,
+        "end": 17,
+        "complete": true
+      }
+    ]
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["```js\u2028x\ncode\n```"],
+    "returns": [
+      {
+        "lang": "",
+        "info": "",
+        "code": "",
+        "start": 13,
+        "end": 16,
+        "complete": false
+      }
+    ]
+  },
+  {
+    "call": "extractCodeBlocks",
+    "args": ["```js\rx\ncode\n```"],
+    "returns": [
+      {
+        "lang": "",
+        "info": "",
+        "code": "",
+        "start": 13,
+        "end": 16,
+        "complete": false
+      }
+    ]
+  }
+]

@@ -1,0 +1,1033 @@
+[
+  {
+    "call": "extractJson",
+    "args": [
+      "{\"count\": \"42\", \"active\": \"true\", \"label\": 7, \"note\": \"null\", \"tags\": [\"1\", 2], \"nested\": {\"id\": 5}}"
+    ],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "count": "number",
+          "active": "boolean",
+          "label": "string",
+          "note": "null",
+          "tags": ["number"],
+          "nested": {
+            "id": "string"
+          }
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": true,
+      "value": {
+        "count": 42,
+        "active": true,
+        "label": "7",
+        "note": null,
+        "tags": [1, 2],
+        "nested": {
+          "id": "5"
+        }
+      },
+      "repaired": true,
+      "issues": [
+        {
+          "code": "coerced",
+          "path": ["count"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["active"],
+          "from": "string",
+          "to": "boolean"
+        },
+        {
+          "code": "coerced",
+          "path": ["label"],
+          "from": "number",
+          "to": "string"
+        },
+        {
+          "code": "coerced",
+          "path": ["note"],
+          "from": "string",
+          "to": "null"
+        },
+        {
+          "code": "coerced",
+          "path": ["tags", 0],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["nested", "id"],
+          "from": "number",
+          "to": "string"
+        }
+      ],
+      "raw": "{\"count\": \"42\", \"active\": \"true\", \"label\": 7, \"note\": \"null\", \"tags\": [\"1\", 2], \"nested\": {\"id\": 5}}"
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": [
+      "{\"count\": \"42\", \"active\": \"true\", \"label\": 7, \"note\": \"null\", \"tags\": [\"1\", 2], \"nested\": {\"id\": 5}}"
+    ],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "count": "number",
+          "active": "boolean",
+          "label": "string",
+          "note": "null",
+          "tags": ["number"],
+          "nested": {
+            "id": "string"
+          }
+        }
+      }
+    },
+    "returns": {
+      "ok": false,
+      "error": "schema_mismatch",
+      "issues": [],
+      "schemaIssues": [
+        {
+          "message": "expected number",
+          "path": ["count"]
+        },
+        {
+          "message": "expected boolean",
+          "path": ["active"]
+        },
+        {
+          "message": "expected string",
+          "path": ["label"]
+        },
+        {
+          "message": "expected null",
+          "path": ["note"]
+        },
+        {
+          "message": "expected number",
+          "path": ["tags", 0]
+        },
+        {
+          "message": "expected string",
+          "path": ["nested", "id"]
+        }
+      ],
+      "value": {
+        "count": "42",
+        "active": "true",
+        "label": 7,
+        "note": "null",
+        "tags": ["1", 2],
+        "nested": {
+          "id": 5
+        }
+      }
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": [
+      "{\"count\": \"many\", \"active\": \"true\", \"label\": \"x\", \"note\": null, \"tags\": [], \"nested\": {\"id\": \"a\"}}"
+    ],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "count": "number",
+          "active": "boolean",
+          "label": "string",
+          "note": "null",
+          "tags": ["number"],
+          "nested": {
+            "id": "string"
+          }
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": false,
+      "error": "schema_mismatch",
+      "issues": [
+        {
+          "code": "coerced",
+          "path": ["active"],
+          "from": "string",
+          "to": "boolean"
+        }
+      ],
+      "schemaIssues": [
+        {
+          "message": "expected number",
+          "path": ["count"]
+        }
+      ],
+      "value": {
+        "count": "many",
+        "active": true,
+        "label": "x",
+        "note": null,
+        "tags": [],
+        "nested": {
+          "id": "a"
+        }
+      }
+    }
+  },
+  {
+    "call": "extractJsonAsync",
+    "args": [
+      "{\"count\": \"42\", \"active\": \"true\", \"label\": 7, \"note\": \"null\", \"tags\": [\"1\", 2], \"nested\": {\"id\": 5}}"
+    ],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "count": "number",
+          "active": "boolean",
+          "label": "string",
+          "note": "null",
+          "tags": ["number"],
+          "nested": {
+            "id": "string"
+          }
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": true,
+      "value": {
+        "count": 42,
+        "active": true,
+        "label": "7",
+        "note": null,
+        "tags": [1, 2],
+        "nested": {
+          "id": "5"
+        }
+      },
+      "repaired": true,
+      "issues": [
+        {
+          "code": "coerced",
+          "path": ["count"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["active"],
+          "from": "string",
+          "to": "boolean"
+        },
+        {
+          "code": "coerced",
+          "path": ["label"],
+          "from": "number",
+          "to": "string"
+        },
+        {
+          "code": "coerced",
+          "path": ["note"],
+          "from": "string",
+          "to": "null"
+        },
+        {
+          "code": "coerced",
+          "path": ["tags", 0],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["nested", "id"],
+          "from": "number",
+          "to": "string"
+        }
+      ],
+      "raw": "{\"count\": \"42\", \"active\": \"true\", \"label\": 7, \"note\": \"null\", \"tags\": [\"1\", 2], \"nested\": {\"id\": 5}}"
+    }
+  },
+  {
+    "call": "extractAllJson",
+    "args": [
+      "{\"count\": \"42\", \"active\": \"true\", \"label\": 7, \"note\": \"null\", \"tags\": [\"1\", 2], \"nested\": {\"id\": 5}} and {\"count\": \"42\", \"active\": \"true\", \"label\": 7, \"note\": \"null\", \"tags\": [\"1\", 2], \"nested\": {\"id\": 5}}"
+    ],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "count": "number",
+          "active": "boolean",
+          "label": "string",
+          "note": "null",
+          "tags": ["number"],
+          "nested": {
+            "id": "string"
+          }
+        }
+      },
+      "coerce": true
+    },
+    "returns": [
+      {
+        "count": 42,
+        "active": true,
+        "label": "7",
+        "note": null,
+        "tags": [1, 2],
+        "nested": {
+          "id": "5"
+        }
+      },
+      {
+        "count": 42,
+        "active": true,
+        "label": "7",
+        "note": null,
+        "tags": [1, 2],
+        "nested": {
+          "id": "5"
+        }
+      }
+    ]
+  },
+  {
+    "call": "extractJson",
+    "args": ["{\"n\": \" 42\"}"],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "n": "number"
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": false,
+      "error": "schema_mismatch",
+      "issues": [],
+      "schemaIssues": [
+        {
+          "message": "expected number",
+          "path": ["n"]
+        }
+      ],
+      "value": {
+        "n": " 42"
+      }
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": ["{\"n\": \"042\"}"],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "n": "number"
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": false,
+      "error": "schema_mismatch",
+      "issues": [],
+      "schemaIssues": [
+        {
+          "message": "expected number",
+          "path": ["n"]
+        }
+      ],
+      "value": {
+        "n": "042"
+      }
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": ["{\"n\": \"1,5\"}"],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "n": "number"
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": false,
+      "error": "schema_mismatch",
+      "issues": [],
+      "schemaIssues": [
+        {
+          "message": "expected number",
+          "path": ["n"]
+        }
+      ],
+      "value": {
+        "n": "1,5"
+      }
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": ["{\"n\": \"True\"}"],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "n": "number"
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": false,
+      "error": "schema_mismatch",
+      "issues": [],
+      "schemaIssues": [
+        {
+          "message": "expected number",
+          "path": ["n"]
+        }
+      ],
+      "value": {
+        "n": "True"
+      }
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": ["{\"n\": \"NaN\"}"],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "n": "number"
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": false,
+      "error": "schema_mismatch",
+      "issues": [],
+      "schemaIssues": [
+        {
+          "message": "expected number",
+          "path": ["n"]
+        }
+      ],
+      "value": {
+        "n": "NaN"
+      }
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": ["{\"n\": \"1e\"}"],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "n": "number"
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": false,
+      "error": "schema_mismatch",
+      "issues": [],
+      "schemaIssues": [
+        {
+          "message": "expected number",
+          "path": ["n"]
+        }
+      ],
+      "value": {
+        "n": "1e"
+      }
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": ["{\"n\": \"+1\"}"],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "n": "number"
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": false,
+      "error": "schema_mismatch",
+      "issues": [],
+      "schemaIssues": [
+        {
+          "message": "expected number",
+          "path": ["n"]
+        }
+      ],
+      "value": {
+        "n": "+1"
+      }
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": ["{\"n\": \"١\"}"],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "n": "number"
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": false,
+      "error": "schema_mismatch",
+      "issues": [],
+      "schemaIssues": [
+        {
+          "message": "expected number",
+          "path": ["n"]
+        }
+      ],
+      "value": {
+        "n": "١"
+      }
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": ["{\"n\": \"1e3\", \"m\": \"-0.5\"}"],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "n": "number",
+          "m": "number"
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": true,
+      "value": {
+        "n": 1000,
+        "m": -0.5
+      },
+      "repaired": true,
+      "issues": [
+        {
+          "code": "coerced",
+          "path": ["n"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["m"],
+          "from": "string",
+          "to": "number"
+        }
+      ],
+      "raw": "{\"n\": \"1e3\", \"m\": \"-0.5\"}"
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": ["{\"label\": 1.0, \"small\": 1.5e-7, \"big\": 1e21, \"neg\": -0}"],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "label": "string",
+          "small": "string",
+          "big": "string",
+          "neg": "string"
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": true,
+      "value": {
+        "label": "1",
+        "small": "1.5e-7",
+        "big": "1e+21",
+        "neg": "0"
+      },
+      "repaired": true,
+      "issues": [
+        {
+          "code": "coerced",
+          "path": ["label"],
+          "from": "number",
+          "to": "string"
+        },
+        {
+          "code": "coerced",
+          "path": ["small"],
+          "from": "number",
+          "to": "string"
+        },
+        {
+          "code": "coerced",
+          "path": ["big"],
+          "from": "number",
+          "to": "string"
+        },
+        {
+          "code": "coerced",
+          "path": ["neg"],
+          "from": "number",
+          "to": "string"
+        }
+      ],
+      "raw": "{\"label\": 1.0, \"small\": 1.5e-7, \"big\": 1e21, \"neg\": -0}"
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": ["{\"flag\": false, \"nil\": \"null\"}"],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "flag": "string",
+          "nil": "null"
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": true,
+      "value": {
+        "flag": "false",
+        "nil": null
+      },
+      "repaired": true,
+      "issues": [
+        {
+          "code": "coerced",
+          "path": ["flag"],
+          "from": "boolean",
+          "to": "string"
+        },
+        {
+          "code": "coerced",
+          "path": ["nil"],
+          "from": "string",
+          "to": "null"
+        }
+      ],
+      "raw": "{\"flag\": false, \"nil\": \"null\"}"
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": ["{\"n\": \"3\"}"],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "n": {
+            "$min": 10
+          }
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": false,
+      "error": "schema_mismatch",
+      "issues": [],
+      "schemaIssues": [
+        {
+          "message": "expected number >= 10",
+          "path": ["n"]
+        }
+      ],
+      "value": {
+        "n": "3"
+      }
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": ["[[\"1\"], {\"a\": \"2\"}]"],
+    "opts": {
+      "schema": {
+        "$shape": [
+          {
+            "0": "number",
+            "a": "number"
+          }
+        ]
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": false,
+      "error": "schema_mismatch",
+      "issues": [
+        {
+          "code": "coerced",
+          "path": [1, "a"],
+          "from": "string",
+          "to": "number"
+        }
+      ],
+      "schemaIssues": [
+        {
+          "message": "expected object",
+          "path": [0]
+        },
+        {
+          "message": "expected number",
+          "path": [1, "0"]
+        }
+      ],
+      "value": [
+        ["1"],
+        {
+          "a": 2
+        }
+      ]
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": [
+      "{\"k0\":\"1\",\"k1\":\"1\",\"k2\":\"1\",\"k3\":\"1\",\"k4\":\"1\",\"k5\":\"1\",\"k6\":\"1\",\"k7\":\"1\",\"k8\":\"1\",\"k9\":\"1\",\"k10\":\"1\",\"k11\":\"1\",\"k12\":\"1\",\"k13\":\"1\",\"k14\":\"1\",\"k15\":\"1\",\"k16\":\"1\",\"k17\":\"1\",\"k18\":\"1\",\"k19\":\"1\",\"k20\":\"1\",\"k21\":\"1\",\"k22\":\"1\",\"k23\":\"1\",\"k24\":\"1\",\"k25\":\"1\",\"k26\":\"1\",\"k27\":\"1\",\"k28\":\"1\",\"k29\":\"1\",\"k30\":\"1\",\"k31\":\"1\",\"k32\":\"1\",\"k33\":\"1\",\"k34\":\"1\",\"k35\":\"1\",\"k36\":\"1\",\"k37\":\"1\",\"k38\":\"1\",\"k39\":\"1\"}"
+    ],
+    "opts": {
+      "schema": {
+        "$shape": {
+          "k0": "number",
+          "k1": "number",
+          "k2": "number",
+          "k3": "number",
+          "k4": "number",
+          "k5": "number",
+          "k6": "number",
+          "k7": "number",
+          "k8": "number",
+          "k9": "number",
+          "k10": "number",
+          "k11": "number",
+          "k12": "number",
+          "k13": "number",
+          "k14": "number",
+          "k15": "number",
+          "k16": "number",
+          "k17": "number",
+          "k18": "number",
+          "k19": "number",
+          "k20": "number",
+          "k21": "number",
+          "k22": "number",
+          "k23": "number",
+          "k24": "number",
+          "k25": "number",
+          "k26": "number",
+          "k27": "number",
+          "k28": "number",
+          "k29": "number",
+          "k30": "number",
+          "k31": "number",
+          "k32": "number",
+          "k33": "number",
+          "k34": "number",
+          "k35": "number",
+          "k36": "number",
+          "k37": "number",
+          "k38": "number",
+          "k39": "number"
+        }
+      },
+      "coerce": true
+    },
+    "returns": {
+      "ok": false,
+      "error": "schema_mismatch",
+      "issues": [
+        {
+          "code": "coerced",
+          "path": ["k0"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k1"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k2"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k3"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k4"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k5"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k6"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k7"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k8"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k9"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k10"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k11"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k12"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k13"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k14"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k15"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k16"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k17"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k18"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k19"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k20"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k21"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k22"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k23"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k24"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k25"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k26"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k27"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k28"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k29"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k30"],
+          "from": "string",
+          "to": "number"
+        },
+        {
+          "code": "coerced",
+          "path": ["k31"],
+          "from": "string",
+          "to": "number"
+        }
+      ],
+      "schemaIssues": [
+        {
+          "message": "expected number",
+          "path": ["k32"]
+        },
+        {
+          "message": "expected number",
+          "path": ["k33"]
+        },
+        {
+          "message": "expected number",
+          "path": ["k34"]
+        },
+        {
+          "message": "expected number",
+          "path": ["k35"]
+        },
+        {
+          "message": "expected number",
+          "path": ["k36"]
+        },
+        {
+          "message": "expected number",
+          "path": ["k37"]
+        },
+        {
+          "message": "expected number",
+          "path": ["k38"]
+        },
+        {
+          "message": "expected number",
+          "path": ["k39"]
+        }
+      ],
+      "value": {
+        "k0": 1,
+        "k1": 1,
+        "k2": 1,
+        "k3": 1,
+        "k4": 1,
+        "k5": 1,
+        "k6": 1,
+        "k7": 1,
+        "k8": 1,
+        "k9": 1,
+        "k10": 1,
+        "k11": 1,
+        "k12": 1,
+        "k13": 1,
+        "k14": 1,
+        "k15": 1,
+        "k16": 1,
+        "k17": 1,
+        "k18": 1,
+        "k19": 1,
+        "k20": 1,
+        "k21": 1,
+        "k22": 1,
+        "k23": 1,
+        "k24": 1,
+        "k25": 1,
+        "k26": 1,
+        "k27": 1,
+        "k28": 1,
+        "k29": 1,
+        "k30": 1,
+        "k31": 1,
+        "k32": "1",
+        "k33": "1",
+        "k34": "1",
+        "k35": "1",
+        "k36": "1",
+        "k37": "1",
+        "k38": "1",
+        "k39": "1"
+      }
+    }
+  }
+]

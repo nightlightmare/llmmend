@@ -1,0 +1,239 @@
+[
+  {
+    "call": "lineAndColumn",
+    "args": [
+      "abc",
+      {
+        "$at": 0
+      }
+    ],
+    "returns": {
+      "line": 1,
+      "column": 1
+    }
+  },
+  {
+    "call": "lineAndColumn",
+    "args": [
+      "abc",
+      {
+        "$at": 3
+      }
+    ],
+    "returns": {
+      "line": 1,
+      "column": 4
+    }
+  },
+  {
+    "call": "lineAndColumn",
+    "args": [
+      "a\nbc",
+      {
+        "$at": 3
+      }
+    ],
+    "returns": {
+      "line": 2,
+      "column": 2
+    }
+  },
+  {
+    "call": "lineAndColumn",
+    "args": [
+      "a\r\nbc",
+      {
+        "$at": 4
+      }
+    ],
+    "returns": {
+      "line": 2,
+      "column": 2
+    }
+  },
+  {
+    "call": "lineAndColumn",
+    "args": [
+      "a\rbc",
+      {
+        "$at": 3
+      }
+    ],
+    "returns": {
+      "line": 2,
+      "column": 2
+    }
+  },
+  {
+    "call": "lineAndColumn",
+    "args": [
+      "a\r\n",
+      {
+        "$at": 2
+      }
+    ],
+    "comment": "between \\r and \\n: still the first line",
+    "returns": {
+      "line": 1,
+      "column": 3
+    }
+  },
+  {
+    "call": "lineAndColumn",
+    "args": [
+      "😀😀x",
+      {
+        "$at": 4
+      }
+    ],
+    "comment": "an emoji is one character",
+    "returns": {
+      "line": 1,
+      "column": 3
+    }
+  },
+  {
+    "call": "snippet",
+    "args": [
+      "x = 1",
+      {
+        "$at": 0
+      }
+    ],
+    "returns": "x = 1\n^"
+  },
+  {
+    "call": "snippet",
+    "args": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaXbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      {
+        "$at": 30
+      }
+    ],
+    "returns": "…aaaaaaaaaaaaaaaaaaaaXbbbbbbbbbbbbbbbbbbb…\n                     ^"
+  },
+  {
+    "call": "snippet",
+    "args": [
+      "{\"a\": [1, 2",
+      {
+        "$at": 11
+      }
+    ],
+    "returns": "{\"a\": [1, 2\n           ^"
+  },
+  {
+    "call": "snippet",
+    "args": [
+      "{\r\n\t\"a\": 1\n\t\"b\"\r}",
+      {
+        "$at": 13
+      }
+    ],
+    "returns": "{⏎ \"a\": 1⏎ \"b\"⏎}\n            ^"
+  },
+  {
+    "call": "snippet",
+    "args": [
+      "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      {
+        "$at": 60
+      }
+    ],
+    "comment": "never cuts an astral character in half",
+    "returns": "…😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…\n                     ^"
+  },
+  {
+    "call": "extractJson",
+    "args": ["{\"a\": 1 x}"],
+    "returns": {
+      "ok": false,
+      "error": "unparseable",
+      "issues": [],
+      "at": 8
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": ["{\"a\": [1, 2"],
+    "opts": {
+      "repair": "syntax"
+    },
+    "returns": {
+      "ok": false,
+      "error": "truncated",
+      "issues": [],
+      "at": 11
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": ["no JSON"],
+    "returns": {
+      "ok": false,
+      "error": "not_found",
+      "issues": []
+    }
+  },
+  {
+    "call": "extractJson",
+    "args": ["😀 {\"a\": 😀}"],
+    "returns": {
+      "ok": false,
+      "error": "unparseable",
+      "issues": [],
+      "at": 9
+    }
+  },
+  {
+    "call": "extractJsonOrThrow",
+    "args": ["Sure!\n\n{\n  \"a\": 1,\n  \"b\": x\n}"],
+    "throws": {
+      "name": "LlmmendJsonError",
+      "code": "unparseable",
+      "at": 26,
+      "line": 5,
+      "column": 8,
+      "message": "Cannot extract JSON: unparseable at line 5, column 8\n…⏎{⏎  \"a\": 1,⏎  \"b\": x⏎}\n                     ^"
+    }
+  },
+  {
+    "call": "repairJson",
+    "args": ["{\"emoji\": \"😀😀\", 😀}"],
+    "throws": {
+      "name": "LlmmendJsonError",
+      "code": "unparseable",
+      "at": 20,
+      "line": 1,
+      "column": 18,
+      "message": "Cannot repair JSON: unparseable at line 1, column 18\n{\"emoji\": \"😀😀\", 😀}\n                 ^"
+    }
+  },
+  {
+    "call": "extractJsonOrThrow",
+    "args": ["no JSON here"],
+    "throws": {
+      "name": "LlmmendJsonError",
+      "code": "not_found",
+      "at": null,
+      "line": null,
+      "column": null,
+      "message": "Cannot extract JSON: not_found"
+    }
+  },
+  {
+    "call": "repairJson",
+    "args": ["{'a': 1} x"],
+    "throws": {
+      "name": "LlmmendJsonError",
+      "code": "unparseable",
+      "at": 9,
+      "issues": [
+        {
+          "code": "single_quotes",
+          "at": 1
+        }
+      ]
+    }
+  }
+]

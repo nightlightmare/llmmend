@@ -1,0 +1,335 @@
+[
+  {
+    "call": "extractTag",
+    "args": ["Let me think.\n<answer>\n  42 is\n  the answer\n</answer>\nDone.", "answer"],
+    "returns": {
+      "ok": true,
+      "value": "42 is\n  the answer",
+      "attributes": {},
+      "issues": []
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["Format: <answer>X</answer>. Thinking… <answer>Paris</answer>", "answer"],
+    "returns": {
+      "ok": true,
+      "value": "Paris",
+      "attributes": {},
+      "issues": []
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["Format: <answer>X</answer>. Thinking… <answer>Paris</answer>", "answer"],
+    "opts": {
+      "pick": "first"
+    },
+    "returns": {
+      "ok": true,
+      "value": "X",
+      "attributes": {},
+      "issues": []
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["<answer lang=\"en\" confidence='0.9' draft final=yes>Hi</answer>", "answer"],
+    "returns": {
+      "ok": true,
+      "value": "Hi",
+      "attributes": {
+        "lang": "en",
+        "confidence": "0.9",
+        "draft": "",
+        "final": "yes"
+      },
+      "issues": []
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["x <Answer>Yes</answer>", "ANSWER"],
+    "returns": {
+      "ok": true,
+      "value": "Yes",
+      "attributes": {},
+      "issues": [
+        {
+          "code": "tag_case_mismatch",
+          "at": 13
+        }
+      ]
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["<note>outer <note>inner</note> tail</note>", "note"],
+    "returns": {
+      "ok": true,
+      "value": "outer <note>inner</note> tail",
+      "attributes": {},
+      "issues": []
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["Use:\n```xml\n<answer>example</answer>\n```\n<answer>real</answer>", "answer"],
+    "opts": {
+      "pick": "first"
+    },
+    "returns": {
+      "ok": true,
+      "value": "real",
+      "attributes": {},
+      "issues": []
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["~~~~\n<answer>example</answer>\n~~~~\n<answer>real</answer>", "answer"],
+    "opts": {
+      "pick": "first"
+    },
+    "returns": {
+      "ok": true,
+      "value": "real",
+      "attributes": {},
+      "issues": []
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["<answer>real</answer>\n```\n<answer>example</answer>", "answer"],
+    "returns": {
+      "ok": true,
+      "value": "real",
+      "attributes": {},
+      "issues": []
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["````\n```\n<answer>example</answer>\n~~~~\n````\n<answer>real</answer>", "answer"],
+    "opts": {
+      "pick": "first"
+    },
+    "returns": {
+      "ok": true,
+      "value": "real",
+      "attributes": {},
+      "issues": []
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["Format: <answer>X</answer>\n<answer>\nFirst, heat the oven to 180", "answer"],
+    "returns": {
+      "ok": false,
+      "error": "truncated",
+      "partial": "First, heat the oven to 180"
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["No tags here, only a < b and </answer>.", "answer"],
+    "returns": {
+      "ok": false,
+      "error": "not_found"
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["<answer value=\"7\" />", "answer"],
+    "returns": {
+      "ok": true,
+      "value": "",
+      "attributes": {
+        "value": "7"
+      },
+      "issues": []
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["<answer>see <answer/> here</answer>", "answer"],
+    "returns": {
+      "ok": true,
+      "value": "see <answer/> here",
+      "attributes": {},
+      "issues": []
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["<answer>a &lt; b<br>c</answer>", "answer"],
+    "returns": {
+      "ok": true,
+      "value": "a &lt; b<br>c",
+      "attributes": {},
+      "issues": []
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["😀 <Answer>🌊 x</answer> 😀", "answer"],
+    "returns": {
+      "ok": true,
+      "value": "🌊 x",
+      "attributes": {},
+      "issues": [
+        {
+          "code": "tag_case_mismatch",
+          "at": 15
+        }
+      ]
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["<answer>\u00a0\ufeffx\u3000</answer>", "answer"],
+    "returns": {
+      "ok": true,
+      "value": "x",
+      "attributes": {},
+      "issues": []
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["<answer>\u0085x\u001c</answer>", "answer"],
+    "returns": {
+      "ok": true,
+      "value": "\u0085x\u001c",
+      "attributes": {},
+      "issues": []
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["<answer\u3000a=\"1\">x</answer>", "answer"],
+    "returns": {
+      "ok": true,
+      "value": "x",
+      "attributes": {
+        "a": "1"
+      },
+      "issues": []
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["<answer\u0085a=\"1\">x</answer>", "answer"],
+    "returns": {
+      "ok": false,
+      "error": "not_found"
+    }
+  },
+  {
+    "call": "extractTag",
+    "args": ["<answer a=١>x</answer>", "answer"],
+    "returns": {
+      "ok": true,
+      "value": "x",
+      "attributes": {
+        "a": "١"
+      },
+      "issues": []
+    }
+  },
+  {
+    "call": "extractAllTags",
+    "args": ["<thinking>plan <step>1</step></thinking>\n<answer>42</answer> <draft>"],
+    "returns": [
+      {
+        "name": "thinking",
+        "value": "plan <step>1</step>",
+        "attributes": {},
+        "start": 0,
+        "end": 40
+      },
+      {
+        "name": "answer",
+        "value": "42",
+        "attributes": {},
+        "start": 41,
+        "end": 60
+      }
+    ]
+  },
+  {
+    "call": "extractAllTags",
+    "args": ["<step>a <step>b</step></step> <step>c</step> <answer>x</answer>", "step"],
+    "returns": [
+      {
+        "name": "step",
+        "value": "a <step>b</step>",
+        "attributes": {},
+        "start": 0,
+        "end": 29
+      },
+      {
+        "name": "step",
+        "value": "c",
+        "attributes": {},
+        "start": 30,
+        "end": 44
+      }
+    ]
+  },
+  {
+    "call": "extractAllTags",
+    "args": ["<a>1 <b>2</a> 3</b>"],
+    "returns": [
+      {
+        "name": "a",
+        "value": "1 <b>2",
+        "attributes": {},
+        "start": 0,
+        "end": 13
+      },
+      {
+        "name": "b",
+        "value": "2</a> 3",
+        "attributes": {},
+        "start": 5,
+        "end": 19
+      }
+    ]
+  },
+  {
+    "call": "extractAllTags",
+    "args": ["</answer>\n```\n<answer>no</answer>\n```\n<answer>yes</answer>"],
+    "returns": [
+      {
+        "name": "answer",
+        "value": "yes",
+        "attributes": {},
+        "start": 38,
+        "end": 58
+      }
+    ]
+  },
+  {
+    "call": "extractAllTags",
+    "args": ["😀😀 <b k=\"🌊\">x</b> 😀 <c/>"],
+    "returns": [
+      {
+        "name": "b",
+        "value": "x",
+        "attributes": {
+          "k": "🌊"
+        },
+        "start": 5,
+        "end": 20
+      },
+      {
+        "name": "c",
+        "value": "",
+        "attributes": {},
+        "start": 24,
+        "end": 28
+      }
+    ]
+  }
+]
