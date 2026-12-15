@@ -838,3 +838,459 @@ creates its own adapter and decoder (ADR 0001). Free-threaded 3.14t runs the sui
 **A:** When 01–04 are merged, the maintainer tags `py-v0.1.0` after the trusted publisher exists.
 Nothing is published by the slices themselves.
 **Why:** settled: "0.1.0 ships when all are merged".
+
+## Part 2: specification
+
+Everything not stated here behaves as `docs/api.md` describes for `llmmend@0.6.0`, with the
+mapping rules of Part 1 (names Q16–Q18, types Q19–Q23, offsets Q37, text semantics Q38). Signatures
+are written as stubs; `T` is a `TypeVar`.
+
+### 2.1 Package layout
+
+```text
+python/
+  pyproject.toml          name "llmmend", version "0.1.0", requires-python ">=3.11", dependencies []
+  uv.lock
+  README.md               English; PyPI long description
+  docs/README.zh-CN.md
+  docs/README.ru.md
+  CHANGELOG.md
+  LICENSE                 copy of the root LICENSE
+  scripts/smoke.sh        wheel in a clean venv: py.typed, README doctests, import isolation
+  scripts/gen_graphemes.py
+  scripts/bench.py
+  src/llmmend/
+    __init__.py           lazy re-exports (PEP 562), __all__, TYPE_CHECKING imports
+    py.typed
+    _errors.py            LlmmendError, LlmmendJsonError, LlmmendHttpError, codes
+    _text.py              JavaScript character classes, js_trim, utf16_len, js_round
+    _usage.py             LlmUsage, Provider usage conversions (shared by sse and cost)
+    _wire.py              to_wire
+    json/                 __init__.py + _issue, _scanner, _parser, _locate, _partial_scan,
+                          _partial, _repair, _extract, _validate, _coerce, _position, _tags,
+                          _code_blocks
+    sse/                  __init__.py + _decoder, _parse, _events, _sources, _stream,
+                          _tool_calls, _stream_json, _stream_tool_calls, _serve,
+                          providers/{_anthropic, _openai, _openai_responses, _gemini, _auto, _shared}
+    chunk/                __init__.py + _tokens, _split, _truncate, _documents, _graphemes,
+                          _graphemes_data
+    prompt.py
+    cost.py
+    retry.py
+  tests/
+    fixtures.py           corpus paths, case runner, UTF-16 offset conversion, snake_case
+    typing/               files checked by mypy and pyright
+    data/GraphemeBreakTest.txt
+    test_*.py
+```
+
+`pyproject.toml` follows russkit's (ruff, mypy, pytest, coverage sections) with: description
+`Extract & repair JSON from LLM replies, parse SSE streams from any provider, token-aware text
+chunking, safe prompt templates, cost from usage, provider error classification. Pure Python,
+zero dependencies.`; the npm keywords; classifiers `Development Status :: 4 - Beta`, `Intended
+Audience :: Developers`, `Operating System :: OS Independent`, `Programming Language :: Python ::
+3 :: Only`, 3.11–3.14, `Topic :: Software Development :: Libraries`, `Topic :: Text Processing`,
+`Typing :: Typed`; URLs (Homepage `…/tree/main/python#readme`, Repository, Issues, Changelog
+`…/blob/main/python/CHANGELOG.md`); dev group `coverage[toml]`, `hypothesis`, `mypy`, `pytest`,
+`ruff`, `pyright[nodejs]`; group `bench` with `json-repair` and `partial-json-parser`; pytest
+markers `perf`; `[tool.coverage.run] source = ["llmmend"], branch = true`, `fail_under = 95`.
+
+### 2.2 Shared
+
+```python
+JsonValue: TypeAlias = "dict[str, JsonValue] | list[JsonValue] | str | int | float | bool | None"
+
+LlmmendErrorCode = Literal["not_found", "unparseable", "truncated", "schema_mismatch", "max_depth",
+                           "http_error", "async_schema", "unknown_provider"]
+
+class LlmmendError(Exception):
+    code: LlmmendErrorCode
+    def __init__(self, code: LlmmendErrorCode, message: str) -> None: ...
+
+class LlmmendJsonError(LlmmendError, ValueError):
+    code: ExtractError
+    issues: tuple[Issue, ...]
+    schema_issues: tuple[SchemaIssue, ...] | None
+    at: int | None          # code points
+    line: int | None        # from 1
+    column: int | None      # from 1, code points
+
+class LlmmendHttpError(LlmmendError):
+    code: Literal["http_error"]
+    status: int
+    headers: Mapping[str, str]   # lower-case names
+    body: str
+    # message: f"HTTP {status}"
+
+def to_wire(value: object) -> Any: ...   # Q24
+```
+
+### 2.3 `llmmend.json`
+
+```python
+IssueCode = Literal["stripped_wrapper", "trailing_comma", "single_quotes", "unquoted_key",
+                    "python_literal", "non_finite_number", "unescaped_control_char",
+                    "comment_removed", "truncated_closed", "tag_case_mismatch", "coerced"]
+CoercedType = Literal["string", "number", "boolean", "null"]
+ExtractError = Literal["not_found", "unparseable", "truncated", "schema_mismatch", "max_depth"]
+Pick = Literal["first", "last", "largest"]
+RepairLevel = Literal["full", "syntax", "none"]
+Expect = Literal["object", "array", "any"]
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Issue:
+    code: IssueCode
+    at: int | None = None               # every code except stripped_wrapper, truncated_closed, coerced
+    detail: str | None = None           # stripped_wrapper
+    closed: str | None = None           # truncated_closed
+    path: tuple[str | int, ...] | None = None   # coerced
+    from_type: CoercedType | None = None        # coerced; wire "from"
+    to_type: CoercedType | None = None          # coerced; wire "to"
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SchemaIssue:
+    message: str
+    path: tuple[str | int, ...] = ()
+
+class SchemaMismatch(ValueError):
+    issues: tuple[SchemaIssue, ...]
+    def __init__(self, issues: Iterable[SchemaIssue | str]) -> None: ...
+
+class ModelLike(Protocol[T_co]):
+    def model_validate(self, obj: Any, /) -> T_co: ...
+class AdapterLike(Protocol[T_co]):
+    def validate_python(self, obj: Any, /) -> T_co: ...
+Validator = ModelLike[T] | AdapterLike[T] | Callable[[Any], T]
+AsyncValidator = Validator[T] | Callable[[Any], Awaitable[T]]
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class JsonOk(Generic[T]):
+    ok: Literal[True] = True            # init=False
+    value: T
+    repaired: bool
+    issues: tuple[Issue, ...]
+    raw: str
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class JsonSchemaMismatch:
+    ok: Literal[False] = False          # init=False
+    error: Literal["schema_mismatch"] = "schema_mismatch"
+    issues: tuple[Issue, ...]
+    schema_issues: tuple[SchemaIssue, ...]
+    value: Any
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class JsonFailure:
+    ok: Literal[False] = False          # init=False
+    error: Literal["not_found", "unparseable", "truncated", "max_depth"]
+    issues: tuple[Issue, ...]
+    at: int | None = None
+
+ExtractResult = JsonOk[T] | JsonSchemaMismatch | JsonFailure
+
+@overload
+def extract_json(text: str, /, *, model: None = None, pick: Pick = "last",
+                 repair: RepairLevel = "full", expect: Expect = "any",
+                 coerce: bool = False) -> ExtractResult[Any]: ...
+@overload
+def extract_json(text: str, /, *, model: Validator[T], pick: Pick = "last",
+                 repair: RepairLevel = "full", expect: Expect = "any",
+                 coerce: bool = False) -> ExtractResult[T]: ...
+async def aextract_json(text: str, /, *, model: AsyncValidator[T] | None = None,
+                        ...same options) -> ExtractResult[T]: ...      # overloaded likewise
+def extract_json_or_raise(text: str, /, *, model: Validator[T] | None = None,
+                          ...same options) -> T: ...                    # raises LlmmendJsonError
+def extract_all_json(text: str, /, *, model: Validator[T] | None = None,
+                     repair: RepairLevel = "full", expect: Expect = "any",
+                     coerce: bool = False) -> list[T]: ...
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RepairedJson:
+    json: str
+    issues: tuple[Issue, ...]
+def repair_json(text: str, /) -> RepairedJson: ...                       # raises LlmmendJsonError
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PartialJson:
+    value: Any                          # None until an object or array starts
+    complete: bool
+def parse_partial_json(text: str, /) -> PartialJson: ...
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Tag:
+    name: str
+    value: str
+    attributes: Mapping[str, str]       # MappingProxyType; a bare attribute is ""
+    start: int
+    end: int
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TagOk:
+    ok: Literal[True] = True
+    value: str
+    attributes: Mapping[str, str]
+    issues: tuple[Issue, ...]
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TagTruncated:
+    ok: Literal[False] = False
+    error: Literal["truncated"] = "truncated"
+    partial: str
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TagNotFound:
+    ok: Literal[False] = False
+    error: Literal["not_found"] = "not_found"
+ExtractTagResult = TagOk | TagTruncated | TagNotFound
+def extract_tag(text: str, name: str, /, *, pick: Literal["first", "last"] = "last") -> ExtractTagResult: ...
+def extract_all_tags(text: str, name: str | None = None, /) -> list[Tag]: ...
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CodeBlock:
+    lang: str
+    info: str
+    code: str
+    start: int
+    end: int
+    complete: bool
+def extract_code_blocks(text: str, /, *, lang: str | None = None) -> list[CodeBlock]: ...
+
+# also exported: LlmmendError, LlmmendJsonError, LlmmendErrorCode, JsonValue
+```
+
+Constants as in TypeScript: maximum depth 512, the Candidate limit, `SIDE = 20` for snippets.
+
+### 2.4 `llmmend.sse`
+
+```python
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SSEEvent:
+    event: str                          # "message" when the event names none
+    data: str
+    id: str | None = None
+    retry: int | None = None            # milliseconds, the wire value
+
+StopReason = Literal["end", "max_tokens", "tool_use", "stop_sequence", "refused", "paused",
+                     "error", "unknown"]
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LlmUsage:                          # defined in llmmend/_usage.py, exported here and from cost
+    input_tokens: int | None = None      # cached tokens included
+    output_tokens: int | None = None
+    cache_read_tokens: int | None = None
+    cache_write_tokens: int | None = None
+    reasoning_tokens: int | None = None
+
+# Events: frozen, slots, kw_only; `type` has a default and init=False.
+class TextEvent:               type: Literal["text"];  index: int; text: str
+class ReasoningEvent:          type: Literal["reasoning"]; index: int; text: str; redacted: str | None = None
+class ReasoningSignatureEvent: type: Literal["reasoning_signature"]; index: int; signature: str; item_id: str | None = None
+class ToolCallStartEvent:      type: Literal["tool_call_start"]; index: int; id: str; name: str; custom: bool = False; item_id: str | None = None
+class ToolCallDeltaEvent:      type: Literal["tool_call_delta"]; index: int; args_delta: str
+class UsageEvent:              type: Literal["usage"]; input_tokens … reasoning_tokens: int | None = None
+class DoneEvent:               type: Literal["done"]; stop_reason: StopReason; raw_stop_reason: str | None = None; response_id: str | None = None
+class ErrorEvent:              type: Literal["error"]; message: str; raw: Any
+class OtherEvent:              type: Literal["other"]; raw: SSEEvent
+LlmEvent = TextEvent | ReasoningEvent | ReasoningSignatureEvent | ToolCallStartEvent | \
+           ToolCallDeltaEvent | UsageEvent | DoneEvent | ErrorEvent | OtherEvent
+
+class ProviderAdapter(Protocol):
+    name: str
+    def create(self) -> Callable[[SSEEvent], Sequence[LlmEvent]]: ...
+ProviderName = Literal["auto", "anthropic", "openai", "openai-responses", "gemini"]
+Provider = ProviderName | ProviderAdapter
+
+# Sources (Q43). Response shapes are structural Protocols, checked at run time by attributes.
+SyncSource = Iterable[bytes | str] | SyncResponseLike
+AsyncSource = AsyncIterable[bytes | str] | AsyncResponseLike
+
+def parse_sse(source: Iterable[bytes | str], /) -> Iterator[SSEEvent]: ...
+def aparse_sse(source: AsyncIterable[bytes | str], /) -> AsyncIterator[SSEEvent]: ...
+
+def stream_llm(source: SyncSource, /, *, provider: Provider = "auto") -> Iterator[LlmEvent]: ...
+def astream_llm(source: AsyncSource, /, *, provider: Provider = "auto") -> AsyncIterator[LlmEvent]: ...
+def stream_text(source: SyncSource, /, *, provider: Provider = "auto") -> Iterator[str]: ...
+def astream_text(source: AsyncSource, /, *, provider: Provider = "auto") -> AsyncIterator[str]: ...
+
+ToolCallError = Literal["truncated", "unparseable", "max_depth", "schema_mismatch", "unknown_tool"]
+class ToolCallOk:        ok: Literal[True]; index: int; id: str; name: str; custom: Literal[False]; args: Any; issues: tuple[Issue, ...]
+class CustomToolCallOk:  ok: Literal[True]; index: int; id: str; name: str; custom: Literal[True]; input: Any; issues: tuple[Issue, ...]
+class ToolCallFailed:    ok: Literal[False]; index: int; id: str; name: str; custom: bool; error: ToolCallError;
+                         args_text: str; issues: tuple[Issue, ...]; schema_issues: tuple[SchemaIssue, ...] | None = None
+ToolCall = ToolCallOk | CustomToolCallOk | ToolCallFailed
+
+class CollectedText:     text: str; stop_reason: StopReason; usage: LlmUsage | None = None;
+                         response_id: str | None = None; tool_calls: tuple[ToolCall, ...]
+def collect_text(source: SyncSource, /, *, provider: Provider = "auto",
+                 tools: Mapping[str, Validator[Any]] | None = None, coerce: bool = False) -> CollectedText: ...
+async def acollect_text(source: AsyncSource, /, *, provider: Provider = "auto",
+                        tools: Mapping[str, AsyncValidator[Any]] | None = None, coerce: bool = False) -> CollectedText: ...
+
+class StreamJsonPartial: done: Literal[False]; partial: Any; complete: bool
+class StreamJsonDone(Generic[T]):
+                         done: Literal[True]; partial: Any; complete: bool; result: ExtractResult[T];
+                         text: str; stop_reason: StopReason; raw_stop_reason: str | None = None;
+                         usage: LlmUsage | None = None; error: str | None = None
+StreamJsonItem = StreamJsonPartial | StreamJsonDone[T]
+def stream_json(source: SyncSource, /, *, provider: Provider = "auto", model: Validator[T] | None = None,
+                pick: Pick = "last", repair: RepairLevel = "full", expect: Expect = "any",
+                coerce: bool = False) -> Iterator[StreamJsonItem[T]]: ...
+def astream_json(source: AsyncSource, /, *, ..., model: AsyncValidator[T] | None = None, ...) -> AsyncIterator[StreamJsonItem[T]]: ...
+
+class ToolCallTextItem:    done: Literal[False]; type: Literal["text"]; text: str
+class ToolCallPartialItem: done: Literal[False]; type: Literal["tool_call"]; index: int; id: str; name: str;
+                           custom: bool = False; partial: Any
+class ToolCallsDone(CollectedText): done: Literal[True]
+StreamToolCallsItem = ToolCallTextItem | ToolCallPartialItem | ToolCallsDone
+def stream_tool_calls(source: SyncSource, /, *, provider: Provider = "auto",
+                      tools: Mapping[str, Validator[Any]] | None = None, coerce: bool = False) -> Iterator[StreamToolCallsItem]: ...
+def astream_tool_calls(...) -> AsyncIterator[StreamToolCallsItem]: ...
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SSEMessage:
+    data: Any
+    event: str | None = None
+    id: str | None = None
+    retry: int | None = None            # milliseconds
+SSE_HEADERS: Mapping[str, str]          # content-type, cache-control, x-accel-buffering
+def encode_sse(item: object, /) -> bytes: ...
+def serve_sse(source: Iterable[object], /) -> Iterator[bytes]: ...
+def aserve_sse(source: AsyncIterable[object], /, *, keep_alive: float | None = None) -> AsyncIterator[bytes]: ...
+
+# also exported: to_wire, LlmmendError, LlmmendHttpError, LlmmendErrorCode
+```
+
+Stream guarantees as in TypeScript: `done` exactly once and last; `error` is followed by
+`DoneEvent(stop_reason="error")`; a stream without a final event ends with
+`DoneEvent(stop_reason="unknown")`; `'auto'` holds at most 20 undecided events and then raises
+`LlmmendError("unknown_provider")`. Every public generator follows the cleanup rules of Q49.
+`ToolCallsDone` is a `CollectedText` with `done=True`, so the final item carries everything
+`collect_text` returns.
+
+Shared fixture files added in slice 02: `test/fixtures/sse/providers.json` (directory → Provider:
+`anthropic`, `gemini`, `ollama` → `openai`, `ollama-responses` → `openai-responses`, `openai`,
+`openai-responses`, `openrouter` → `openai`) and `test/fixtures/cases/sse.json` (SSE parsing edge
+cases and `encode_sse` cases).
+
+### 2.5 `llmmend.chunk`
+
+```python
+Tokenizer = Literal["o200k", "claude", "gemini"]
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Chunk:
+    text: str
+    start: int                          # code points; text == source[start:end]
+    end: int
+    tokens: int
+    index: int
+    oversized: bool = False
+    headings: tuple[str, ...] | None = None   # markdown mode only
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DocumentChunk(Chunk, Generic[M]):
+    doc: int
+    metadata: M                         # None when the document had none
+
+class ChunkDocument(TypedDict, Generic[M]):
+    text: str
+    metadata: NotRequired[M]
+
+def estimate_tokens(text: str, /, *, tokenizer: Tokenizer = "o200k") -> int: ...
+def chunk_text(text: str, /, *, max_tokens: int, overlap: int = 0,
+               count_tokens: Callable[[str], int] | None = None, tokenizer: Tokenizer = "o200k",
+               separators: Sequence[str | re.Pattern[str]] | None = None,
+               mode: Literal["text", "markdown"] = "text") -> list[Chunk]: ...
+def chunk_documents(docs: Iterable[ChunkDocument[M]], /, *, max_tokens: int, ...same options) -> list[DocumentChunk[M]]: ...
+def truncate_to_tokens(text: str, max_tokens: int, /, *, cut: Literal["end", "start", "middle"] = "end",
+                       ellipsis: str = "", count_tokens: Callable[[str], int] | None = None,
+                       tokenizer: Tokenizer = "o200k") -> str: ...
+```
+
+Default separators, Markdown separators, protected blocks and heading rules are TypeScript's,
+translated with JavaScript classes (Q38). Parity files: `test/fixtures/chunk/estimates.json` and
+`test/fixtures/chunk/chunks.json`, written by `scripts/parity.mjs` (Q14), offsets in code points.
+
+### 2.6 `llmmend.prompt`
+
+```python
+@dataclass(frozen=True, slots=True)
+class Trusted:
+    text: str
+def trusted(text: str, /) -> Trusted: ...
+def escape_tags(text: str, names: Iterable[str], /) -> str: ...
+def safe_prompt(template: str | Template, /, **values: object) -> str: ...
+```
+
+`Template` is `string.templatelib.Template` on 3.14+ (imported only under `TYPE_CHECKING` with a
+`sys.version_info` guard); at run time a template is recognised by its `strings` and
+`interpolations` attributes. Errors per Q62–Q63.
+
+### 2.7 `llmmend.cost`
+
+```python
+class PriceSet(TypedDict):
+    input: float
+    output: float
+    cache_read: NotRequired[float]
+    cache_write: NotRequired[float]
+class PriceTier(TypedDict, total=False):
+    above: Required[int]
+    input: float
+    output: float
+    cache_read: float
+    cache_write: float
+class Prices(PriceSet, total=False):
+    tiers: Sequence[PriceTier]
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Cost:
+    total: float
+    input: float
+    cache_read: float
+    cache_write: float
+    output: float
+    missing: tuple[Literal["input", "output"], ...] = ()
+
+def estimate_cost(usage: LlmUsage | None, prices: Prices, /) -> Cost: ...
+def to_usage(raw: object, /) -> LlmUsage: ...
+# also exported: LlmUsage
+```
+
+### 2.8 `llmmend.retry`
+
+```python
+ErrorKind = Literal["rate_limit", "quota", "overloaded", "server", "timeout", "network",
+                    "context_length", "auth", "invalid_request", "aborted", "unknown"]
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ErrorClass:
+    kind: ErrorKind
+    retryable: bool
+    message: str
+    retry_after: float | None = None    # seconds; wire "retryAfter" in milliseconds
+    status: int | None = None
+
+def classify_error(error: object, /) -> ErrorClass: ...
+```
+
+Recognition order per Q68; shared expectations in `test/fixtures/errors/expected.json` (fixture id
+→ kind) and `test/fixtures/cases/retry.json` (stream error events, headers, Gemini details).
+
+### 2.9 Root
+
+`llmmend.__all__` is the union of the six modules' `__all__` plus the shared names; names are
+unique. `__getattr__` imports the owning module on first access; `__dir__` returns `__all__`.
+There is no `__version__`: `importlib.metadata.version("llmmend")` is the one source.
+
+### 2.10 Import isolation (the size budget)
+
+| Import                      | May load (llmmend)                                   | Must not load                                   |
+| --------------------------- | ---------------------------------------------------- | ----------------------------------------------- |
+| `import llmmend`            | `llmmend`                                            | any submodule                                   |
+| `import llmmend.json`       | `json`, `_errors`, `_text`, `_wire`                  | `asyncio`, `email`, `http`, `urllib`, `importlib.metadata` |
+| `import llmmend.sse`        | `sse`, `json`, `_errors`, `_text`, `_usage`, `_wire` | same                                            |
+| `import llmmend.chunk`      | `chunk`, `_text`                                     | same                                            |
+| `import llmmend.prompt`     | `prompt`, `_text`                                    | same                                            |
+| `import llmmend.cost`       | `cost`, `_usage`                                     | same                                            |
+| `import llmmend.retry`      | `retry`, `_errors`, `_usage`                         | same                                            |
+| all of `llmmend.__all__`    | all six modules                                      | `asyncio`, `importlib.metadata`                 |
+
+Wheel size budget: 120 kB, checked after `uv build` in the `check` job and the release `build` job.
