@@ -373,7 +373,7 @@ For every generated history `H` in any shape, budget `b ≥ 0` and strategy:
 
 1. `messages` and `dropped` partition `H`: every object exactly once, each list in input order, input unmutated.
 2. `tokens = Σ count(m) for m in messages`; `tokens ≤ b` or `oversized`.
-3. No orphans: every result in `messages` that has a call in `H` has that call in `messages`; every call in `messages` whose result is in `H` has that result in `messages`; a glued item in `messages` is followed by its next item.
+3. No orphans: every result in `messages` that has a call in `H` has that call in `messages`; every call in `messages` whose result is in `H` has that result in `messages`; a glued item and the item after it are both kept or both dropped, adjacent in `messages`.
 4. The first non-pinned kept message is never a tool result.
 5. `keep-system`: every system message of `H` is kept.
 6. The last message of a non-empty `H` is kept; the newest turn start is kept.

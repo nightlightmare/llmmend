@@ -77,12 +77,16 @@ export function trimHistory<M extends object>(
   }
 
   const pinned = (i: number) => strategy === 'keep-system' && classes[i] === 'system'
-  // Cut points (spec §2.3) and the newest turn start that is one.
+  // The class of the first message from i on that is not pinned: a pinned message must not hide
+  // a tool result whose call is missing, so the kept history never starts with one.
+  const ahead: (MessageClass | undefined)[] = []
+  for (let i = n - 1; i >= 0; i--) ahead[i] = pinned(i) ? ahead[i + 1] : classes[i]
+  // Cut points (spec §2.3, §2.5) and the newest turn start that is one.
   const cuts: boolean[] = []
   let newest = -1
   for (let i = 0, reach = -1; i < n; i++) {
     if (i) reach = Math.max(reach, ends[i - 1]!)
-    cuts.push(!i || (reach < i && classes[i] !== 'result' && classes[i - 1] !== 'glued'))
+    cuts.push(!i || (reach < i && ahead[i] !== 'result' && classes[i - 1] !== 'glued'))
     if (cuts[i] && classes[i] === 'turn') newest = i
   }
 

@@ -21,21 +21,23 @@ const fixtures = [...fixtureDir('messages/trim')]
 
 describe('trimHistory fixtures', () => {
   it('covers every shape and edge case the issue lists', () => {
-    expect(fixtures.map(([name]) => name).sort()).toEqual([
-      'agent-loop.json',
-      'ai-sdk-tool-messages.json',
-      'anthropic-results-then-text.json',
-      'budget-infinity.json',
-      'budget-zero.json',
-      'call-without-result.json',
-      'chat-parallel-tool-calls.json',
-      'empty.json',
-      'gemini-no-ids.json',
-      'ollama-native.json',
-      'responses-reasoning-function-call.json',
-      'result-without-call.json',
-      'system-over-budget.json',
-    ])
+    expect(new Set(fixtures.map(([name]) => name))).toEqual(
+      new Set([
+        'agent-loop.json',
+        'ai-sdk-tool-messages.json',
+        'anthropic-results-then-text.json',
+        'budget-infinity.json',
+        'budget-zero.json',
+        'call-without-result.json',
+        'chat-parallel-tool-calls.json',
+        'empty.json',
+        'gemini-no-ids.json',
+        'ollama-native.json',
+        'responses-reasoning-function-call.json',
+        'result-without-call.json',
+        'system-over-budget.json',
+      ]),
+    )
   })
 
   describe.each(fixtures)('%s', (_, text) => {
@@ -50,10 +52,10 @@ describe('trimHistory fixtures', () => {
       })
       expect(result.messages).toEqual(c.kept.map((i) => f.messages[i]))
       result.messages.forEach((m, i) => expect(m).toBe(f.messages[c.kept[i]!]))
-      expect(result.dropped).toEqual(f.messages.filter((_, i) => !c.kept.includes(i)))
+      expect(result.dropped).toEqual(f.messages.filter((_m, i) => !c.kept.includes(i)))
       expect(result.tokens).toBe(c.tokens)
       expect('oversized' in result).toBe(c.oversized)
-      if (c.oversized) expect(result.oversized).toBe(true)
+      expect(result.oversized).toBe(c.oversized || undefined)
       expect(input).toEqual(f.messages)
       expect(JSON.stringify(f.messages)).toBe(before)
     })
@@ -62,6 +64,16 @@ describe('trimHistory fixtures', () => {
 
 const user = (content: string) => ({ role: 'user', content })
 const assistant = (content: string) => ({ role: 'assistant', content })
+const one = () => 1
+const call = (id: string) => ({
+  role: 'assistant',
+  tool_calls: [{ id, type: 'function', function: { name: 'f', arguments: '{}' } }],
+})
+const boom = () => {
+  throw new Error('boom')
+}
+const bad = (messages: unknown, options: object) => () =>
+  trimHistory(messages as object[], options as { budget: number })
 
 describe('trimHistory', () => {
   it('counts with estimateMessageTokens and its options by default', () => {
@@ -85,7 +97,6 @@ describe('trimHistory', () => {
       user('three'),
       assistant('four'),
     ]
-    const one = () => 1
     expect(trimHistory(history, { budget: 3, countMessage: one }).messages).toEqual([
       history[2],
       history[3],
@@ -104,10 +115,6 @@ describe('trimHistory', () => {
   })
 
   it('pairs a repeated call id with its first call, so the exchange covers both', () => {
-    const call = (id: string) => ({
-      role: 'assistant',
-      tool_calls: [{ id, type: 'function', function: { name: 'f', arguments: '{}' } }],
-    })
     const history = [
       user('a'),
       call('x'),
@@ -132,6 +139,23 @@ describe('trimHistory', () => {
     ])
   })
 
+  it('never lets a pinned message hide a result whose call is missing', () => {
+    // Found by the property tests: cutting before the system message would make the orphan
+    // result the first message the Provider sees after the system prompt.
+    const history = [
+      assistant('a'),
+      { role: 'system', content: 's' },
+      { role: 'tool', content: '?' },
+    ]
+    expect(trimHistory(history, { budget: 0, countMessage: one })).toMatchObject({
+      messages: history,
+      oversized: true,
+    })
+    expect(
+      trimHistory(history, { budget: 0, countMessage: one, strategy: 'drop-oldest' }).messages,
+    ).toEqual(history.slice(1))
+  })
+
   it('starts at a model message when there is no turn start (Responses items)', () => {
     const history = [
       { type: 'reasoning', summary: [] },
@@ -152,16 +176,11 @@ describe('trimHistory', () => {
   })
 
   it('propagates an error thrown by countMessage or countTokens', () => {
-    const boom = () => {
-      throw new Error('boom')
-    }
     expect(() => trimHistory([user('a')], { budget: 1, countMessage: boom })).toThrow('boom')
     expect(() => trimHistory([user('a')], { budget: 1, countTokens: boom })).toThrow('boom')
   })
 
   it('throws TypeError and RangeError for programmer errors (spec §2.6)', () => {
-    const bad = (messages: unknown, options: object) => () =>
-      trimHistory(messages as object[], options as { budget: number })
     expect(bad('x', { budget: 1 })).toThrow(new TypeError('trimHistory: messages must be an array'))
     expect(bad([user('a'), null], { budget: 1 })).toThrow(
       new TypeError('trimHistory: message 1 is not an object'),
