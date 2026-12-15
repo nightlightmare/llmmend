@@ -96,8 +96,18 @@ describe('toolParts: the tool call and tool result table (spec §2.3)', () => {
     const result = {
       role: 'tool',
       content: [
-        { type: 'tool-result', toolCallId: 't1', toolName: 'f', output: { type: 'text', value: '' } },
-        { type: 'tool-result', toolCallId: 't2', toolName: 'g', output: { type: 'text', value: '' } },
+        {
+          type: 'tool-result',
+          toolCallId: 't1',
+          toolName: 'f',
+          output: { type: 'text', value: '' },
+        },
+        {
+          type: 'tool-result',
+          toolCallId: 't2',
+          toolName: 'g',
+          output: { type: 'text', value: '' },
+        },
       ],
     }
     expect(toolParts(result)).toEqual([[], ['t1', 't2']])

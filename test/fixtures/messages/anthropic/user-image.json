@@ -1,0 +1,25 @@
+{
+  "source": "https://docs.claude.com/en/docs/build-with-claude/vision",
+  "tokenizer": "claude",
+  "message": {
+    "role": "user",
+    "content": [
+      {
+        "type": "image",
+        "source": {
+          "type": "base64",
+          "media_type": "image/png",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+        }
+      },
+      {
+        "type": "text",
+        "text": "Describe this image."
+      }
+    ]
+  },
+  "counted": ["Describe this image."],
+  "media": 1,
+  "toolParts": 0,
+  "expected": 1577
+}

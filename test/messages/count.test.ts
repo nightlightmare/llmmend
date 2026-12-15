@@ -152,7 +152,10 @@ describe('estimateMessageTokens', () => {
     })
 
     it('walks an Anthropic document with a text or content source', () => {
-      const text = { type: 'document', source: { type: 'text', media_type: 'text/plain', data: 'A' } }
+      const text = {
+        type: 'document',
+        source: { type: 'text', media_type: 'text/plain', data: 'A' },
+      }
       expect(counted(text)).toEqual(['A'])
       const content = {
         type: 'document',
@@ -183,7 +186,10 @@ describe('estimateMessageTokens', () => {
         type: 'tool-result',
         toolCallId: 't',
         toolName: 'f',
-        output: { type: 'content', value: [{ type: 'media', data: 'iVBOR', mediaType: 'image/png' }] },
+        output: {
+          type: 'content',
+          value: [{ type: 'media', data: 'iVBOR', mediaType: 'image/png' }],
+        },
       }
       expect(counted(aiSdk)).toEqual(['f', '{"type":"content","value":[null]}'])
       expect(estimateMessageTokens({ output: { type: 'image', data: 'x' } }, media)).toBe(3 + 100)

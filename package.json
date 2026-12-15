@@ -108,6 +108,16 @@
         "default": "./dist/retry/index.cjs"
       }
     },
+    "./messages": {
+      "import": {
+        "types": "./dist/messages/index.d.ts",
+        "default": "./dist/messages/index.js"
+      },
+      "require": {
+        "types": "./dist/messages/index.d.cts",
+        "default": "./dist/messages/index.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -243,6 +253,11 @@
       "name": "llmmend/retry",
       "path": "dist/retry/index.js",
       "limit": "1.5 kB"
+    },
+    {
+      "name": "llmmend/messages",
+      "path": "dist/messages/index.js",
+      "limit": "2 kB"
     }
   ],
   "engines": {

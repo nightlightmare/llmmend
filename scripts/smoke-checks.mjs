@@ -174,4 +174,18 @@ export const checks = {
     })
     assert.equal(m.classifyError(new TypeError('fetch failed')).kind, 'network')
   },
+  './messages': (m) => {
+    const chars = { countTokens: (text) => text.length }
+    const call = {
+      role: 'assistant',
+      content: [{ type: 'tool_use', id: 'toolu_1', name: 'f', input: { q: 'x' } }],
+    }
+    // 3 per message, 3 per tool part, then the name and the input's JSON.
+    assert.equal(m.estimateMessageTokens(call, chars), 3 + 3 + 1 + 9)
+    const image = {
+      role: 'user',
+      parts: [{ inlineData: { mimeType: 'image/png', data: 'iVBOR' } }],
+    }
+    assert.equal(m.estimateMessageTokens(image, { tokenizer: 'gemini' }), 3 + 1120)
+  },
 }

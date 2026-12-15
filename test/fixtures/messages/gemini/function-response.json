@@ -1,0 +1,27 @@
+{
+  "source": "https://ai.google.dev/gemini-api/docs/function-calling#step-4",
+  "tokenizer": "gemini",
+  "message": {
+    "role": "user",
+    "parts": [
+      {
+        "functionResponse": {
+          "name": "schedule_meeting",
+          "response": {
+            "result": {
+              "status": "scheduled",
+              "meeting_time": "10:00"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "counted": [
+    "schedule_meeting",
+    "{\"result\":{\"status\":\"scheduled\",\"meeting_time\":\"10:00\"}}"
+  ],
+  "media": 0,
+  "toolParts": 1,
+  "expected": 34
+}
