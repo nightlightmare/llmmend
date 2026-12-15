@@ -122,6 +122,21 @@ Tokens are estimated without a vocabulary, for the tokenizer you name: `tokenize
 
 Every preset is within ±15 % on every 1,000-character window of the calibration corpus. For an exact budget, pass `countTokens`.
 
+## History that fits the context window
+
+```ts
+import { trimHistory } from 'llmmend/messages'
+
+declare const history: { role: string; content: unknown }[] // your messages, as you send them
+
+const { messages, dropped, oversized } = trimHistory(history, {
+  budget: 128_000 - 4_000 - 2_000, // context window − max output − tools and margin
+})
+// messages: the system prompt and the newest turns that fit; dropped: the rest, in order
+```
+
+`trimHistory` drops the oldest messages until a conversation fits `budget` tokens, in the shape you already send: Anthropic, OpenAI Chat Completions and Responses, Gemini, Ollama, the AI SDK. It keeps or drops whole messages, and never parts a tool call from its result. Whole turns go first, then an agent loop's oldest tool exchanges. The system prompt (with the default `keep-system`), the newest user message and the last message always stay; if even they don't fit, you get them back with `oversized: true`.
+
 ## Prompts that input cannot break out of
 
 ```ts
@@ -231,7 +246,7 @@ Checked on 2026-10-24 with jsonrepair 3.15.0, partial-json 0.1.7, best-effort-js
 | `llmmend/prompt`   | `safePrompt`, `trusted`, `escapeTags`                                                                                                                            |
 | `llmmend/cost`     | `estimateCost`, `toUsage`                                                                                                                                        |
 | `llmmend/retry`    | `classifyError`                                                                                                                                                  |
-| `llmmend/messages` | `estimateMessageTokens`                                                                                                                                          |
+| `llmmend/messages` | `trimHistory`, `estimateMessageTokens`                                                                                                                           |
 
 Everything is also re-exported from the root: `import { extractJson } from 'llmmend'` stays tree-shakeable.
 
@@ -249,7 +264,7 @@ For AI coding assistants: [llms.txt](https://github.com/nightlightmare/llmmend/b
 | `llmmend/prompt`   | ~0.6 kB                                                                   |
 | `llmmend/cost`     | ~0.7 kB                                                                   |
 | `llmmend/retry`    | ~1.4 kB                                                                   |
-| `llmmend/messages` | ~1.5 kB                                                                   |
+| `llmmend/messages` | ~2.1 kB                                                                   |
 
 ## Contributing
 

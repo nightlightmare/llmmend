@@ -743,6 +743,109 @@ const { text } = await withRetry(async () =>
 
 ## llmmend/messages
 
+### trimHistory
+
+```ts
+import { estimateTokens } from 'llmmend/chunk'
+import { trimHistory } from 'llmmend/messages'
+
+declare const system: string // Anthropic 的 `system`，在消息列表之外
+declare const toolTokens: number // 你的工具定义，估算一次即可
+declare const history: { role: 'user' | 'assistant'; content: unknown }[]
+
+const budget =
+  200_000 - // 上下文窗口
+  8_000 - // max_tokens
+  estimateTokens(system, { tokenizer: 'claude' }) -
+  toolTokens -
+  10_000 // 为估算误差留的余量
+
+const { messages, dropped, tokens, oversized } = trimHistory(history, {
+  budget,
+  tokenizer: 'claude',
+})
+```
+
+`trimHistory(messages, { budget, strategy?, tokenizer?, countTokens?, mediaTokens?, countMessage? })` 从最早的消息开始丢弃，直到对话放得进 `budget` 个 token。消息保持服务商自己的形式，即 `estimateMessageTokens` 能识别的那些形式：无需转换，返回的也是同一批对象。
+
+| 选项           | 默认值          | 含义                                                                                                                            |
+| -------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `budget`       | 必填            | 保留的消息最多可占的 token 数。`Infinity` 保留全部。                                                                            |
+| `strategy`     | `'keep-system'` | `'keep-system'` 把每条 `system` 和 `developer` 消息原位保留。`'drop-oldest'` 一条也不保留：系统消息随它所在的那段历史一起丢弃。 |
+| `tokenizer`    | `'o200k'`       | 与 `estimateMessageTokens` 相同：决定估算方式、开销和媒体常量。                                                                 |
+| `countTokens`  |                 | 精确计数文本，与 `estimateMessageTokens` 相同。                                                                                 |
+| `mediaTokens`  | 随 `tokenizer`  | 每个图片、音频或文件部分的 token 数。                                                                                           |
+| `countMessage` |                 | 一条消息的精确 token 数（含开销），替代估算。在这里用 `WeakMap`，智能体循环每一步都不必重新计数不断增长的历史（见下文）。       |
+
+返回 `{ messages, dropped, tokens, oversized? }`：保留的消息和丢弃的消息，各是一个按输入顺序排列的新数组，两者合起来恰好包含每条输入消息一次；`tokens` 是保留消息的计数之和；当连永不丢弃的部分都超出预算时，带有 `oversized: true`。
+
+预算是消息列表可以占用的量：上下文窗口，减去回复的最大输出 token 数，减去放在列表之外的系统提示词（Anthropic 的 `system`、Gemini 的 `systemInstruction`、Responses 的 `instructions`），减去工具定义，再减去为估算留的余量。
+
+丢弃顺序，从最早开始：
+
+1. 整个轮次。一个轮次是一条不含工具结果的用户消息，加上到下一条这样的消息之前的所有内容。
+2. 只剩最新的轮次时，丢弃它最早的工具交换，但保留开启这一轮的用户消息。智能体循环就是一个很长的轮次：请求留下，旧的工具调用和结果被丢弃。
+3. 不再丢弃。剩下的是最小集合，如果仍超出预算，就标记 `oversized`。
+
+保证：
+
+- 消息要么整条保留，要么整条丢弃，不会被修改，所以签名和加密的推理内容原样送回。输入数组和其中的消息永远不会被改动。
+- 历史永远不会在工具交换内部被截断：工具调用和它的结果一起保留或一起丢弃，按 id 配对；没有 id 的形式（不带 `id` 的 Gemini、Ollama 原生 API）按先进先出配对。保留的历史永远不会以工具结果开头，Responses 的 `reasoning` 项始终和它后面的那一项在一起。
+- 严格从最早开始：保留的是历史的末尾，加上系统消息和最新轮次的开头消息。预算越大，保留的消息不会越少；用同样的预算再修剪一次结果，不会再丢弃任何消息。
+- 没有结果的工具调用（模型的最后一条消息请求了工具）不构成任何约束。调用缺失的工具结果留在原位，但历史永远不会以它开头。
+
+永不丢弃的最小集合：`keep-system` 下的每条系统消息和开发者消息、开启最新轮次的用户消息，以及最后一条消息连同它所属的工具交换或 `reasoning` 项。缺了它们的请求在任何服务商那里都没用或无效。
+
+当最小集合本身就超出预算时，它会带着 `oversized: true` 返回，`tokens` 大于 `budget`：`trimHistory` 从不截断消息，也从不因消息内容抛错。最常见的原因是系统提示词太长；用 `llmmend/chunk` 的 `truncateToTokens` 缩短它，再修剪一次。在 `drop-oldest` 下，系统提示词和其他历史一样，会随它所在的轮次一起丢弃。
+
+`messages` 不是数组、某一项不是对象、`strategy` 或 `tokenizer` 未知，会抛出 `TypeError`；`budget` 不是 ≥ 0 的数字，会抛出 `RangeError`。`countTokens` 或 `countMessage` 抛出的错误会原样传给你。
+
+大部分时间花在计数上：使用默认估算时每 MB 历史约 0.2 秒，修剪本身只需几毫秒。在每一步都修剪不断增长的历史的智能体循环中，每条消息只计数一次：
+
+```ts
+import { estimateMessageTokens, trimHistory } from 'llmmend/messages'
+
+declare const history: object[]
+
+const counts = new WeakMap<object, number>()
+function countMessage(message: object): number {
+  let tokens = counts.get(message)
+  if (tokens === undefined) {
+    tokens = estimateMessageTokens(message, { tokenizer: 'claude' })
+    counts.set(message, tokens)
+  }
+  return tokens
+}
+
+trimHistory(history, { budget: 150_000, tokenizer: 'claude', countMessage })
+```
+
+如果想把丢弃的内容总结下来而不是直接丢掉：用你自己的模型调用总结 `dropped`，计算总结的大小，再用剩下的预算修剪一次。`trimHistory` 没有总结钩子：它保持同步，模型调用、重试和费用仍由你掌控。
+
+```ts
+import { estimateMessageTokens, trimHistory } from 'llmmend/messages'
+
+type Message = { role: 'user' | 'assistant'; content: unknown }
+declare const history: Message[]
+declare const budget: number
+declare function summarize(messages: Message[]): Promise<string> // 你自己的模型调用
+
+let { messages, dropped } = trimHistory(history, { budget, tokenizer: 'claude' })
+if (dropped.length) {
+  const summary: Message = {
+    role: 'user',
+    content: `Summary of the earlier conversation: ${await summarize(dropped)}`,
+  }
+  const rest = trimHistory(messages, {
+    budget: budget - estimateMessageTokens(summary, { tokenizer: 'claude' }),
+    tokenizer: 'claude',
+  })
+  messages = [summary, ...rest.messages]
+}
+```
+
+总结放在哪里取决于服务商：这里是 Anthropic 的写法，作为开头的一条用户消息；用 OpenAI 时也可以把它追加到系统提示词中。
+
 ### estimateMessageTokens
 
 ```ts
@@ -813,4 +916,4 @@ llmmend 抛出的所有错误都继承自带有 `code` 的 `LlmmendError`：
 
 ## 版本策略
 
-你会 `switch` 的联合类型（`Issue['code']`、`ExtractError`、`StopReason`、`LlmEvent['type']`、`LlmmendError['code']`）是封闭的，因此 TypeScript 会检查你的 `switch`。新增成员属于次版本；删除或重命名属于主版本。请保留 `default` 分支。
+你会 `switch` 的联合类型（`Issue['code']`、`ExtractError`、`StopReason`、`LlmEvent['type']`、`LlmmendError['code']`、`TrimStrategy`）是封闭的，因此 TypeScript 会检查你的 `switch`。新增成员属于次版本；删除或重命名属于主版本。请保留 `default` 分支。

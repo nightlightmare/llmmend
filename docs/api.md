@@ -743,6 +743,109 @@ With `p-retry` or `promisepilot`, pass `classifyError(error).retryable` as the r
 
 ## llmmend/messages
 
+### trimHistory
+
+```ts
+import { estimateTokens } from 'llmmend/chunk'
+import { trimHistory } from 'llmmend/messages'
+
+declare const system: string // Anthropic's `system`, outside the message list
+declare const toolTokens: number // your tool definitions, estimated once
+declare const history: { role: 'user' | 'assistant'; content: unknown }[]
+
+const budget =
+  200_000 - // context window
+  8_000 - // max_tokens
+  estimateTokens(system, { tokenizer: 'claude' }) -
+  toolTokens -
+  10_000 // margin for the estimate
+
+const { messages, dropped, tokens, oversized } = trimHistory(history, {
+  budget,
+  tokenizer: 'claude',
+})
+```
+
+`trimHistory(messages, { budget, strategy?, tokenizer?, countTokens?, mediaTokens?, countMessage? })` drops the oldest messages of a conversation until it fits `budget` tokens. The messages stay in the Provider's own shape, the shapes `estimateMessageTokens` recognises: nothing to convert, and the same objects come back.
+
+| Option         | Default         | Meaning                                                                                                                                                                |
+| -------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `budget`       | required        | The most tokens the kept messages may take. `Infinity` keeps everything.                                                                                               |
+| `strategy`     | `'keep-system'` | `'keep-system'` keeps every `system` and `developer` message where it is. `'drop-oldest'` keeps none: a system message goes with the part of the history it is in.     |
+| `tokenizer`    | `'o200k'`       | As in `estimateMessageTokens`: the estimate, the overhead and the media constant.                                                                                      |
+| `countTokens`  |                 | Counts text exactly, as in `estimateMessageTokens`.                                                                                                                    |
+| `mediaTokens`  | per `tokenizer` | Tokens per image, audio or file part.                                                                                                                                  |
+| `countMessage` |                 | Exact tokens of one message, overhead included; replaces the estimate. A `WeakMap` here saves recounting a growing history on every step of an agent loop (see below). |
+
+It returns `{ messages, dropped, tokens, oversized? }`: the kept messages and the dropped ones, each a new array in input order and together every input message once; `tokens`, the sum of the kept messages' counts; and `oversized: true` when even what is never dropped is over budget.
+
+The budget is what the message list may take: the context window, minus the reply's maximum output tokens, minus a system prompt kept outside the list (Anthropic `system`, Gemini `systemInstruction`, Responses `instructions`), minus the tool definitions, minus a margin for the estimate.
+
+It drops, oldest first:
+
+1. Whole turns. A turn is a user message that holds no tool result, and everything up to the next one.
+2. When only the newest turn is left, its oldest tool exchanges, keeping the user message that opened it. An agent loop is one long turn: the request stays, old tool calls and results go.
+3. Nothing more. What is left is the minimal set, flagged `oversized` if it is still over budget.
+
+Guarantees:
+
+- Whole messages are kept or dropped; none is edited, so signatures and encrypted reasoning go back as they came. The input array and its messages are never changed.
+- The history is never cut inside a tool exchange: a tool call and its result are kept or dropped together, paired by id, or first in, first out where the shape has no ids (Gemini without `id`, Ollama's native API). The kept history never starts with a tool result, and a Responses `reasoning` item stays with the item after it.
+- Strictly oldest first: what is kept is the end of the history, plus the system messages and the newest turn's opening message. A larger budget never keeps fewer messages, and trimming the result again with the same budget drops nothing.
+- A tool call without a result (the model's last message asked for a tool) constrains nothing. A tool result whose call is missing stays where it is, but the history never starts with it.
+
+Never dropped, the minimal set: every system and developer message under `keep-system`, the user message that opened the newest turn, and the last message with the tool exchange or `reasoning` item it belongs to. A request without them is useless or invalid on every Provider.
+
+When the minimal set alone is over budget, it comes back with `oversized: true` and `tokens` over `budget`: `trimHistory` never truncates a message and never throws on its contents. Most often the cause is a long system prompt; shorten it with `truncateToTokens` from `llmmend/chunk` and trim again. Under `drop-oldest` the system prompt is history like any other and goes when its turn goes.
+
+`messages` not being an array, an entry that is not an object, or an unknown `strategy` or `tokenizer` throws a `TypeError`; a `budget` that is not a number ≥ 0 throws a `RangeError`. An error from `countTokens` or `countMessage` reaches you unchanged.
+
+Counting is most of the time: with the default estimator about 0.2 s per MB of history, the trimming itself a few milliseconds. In an agent loop that trims a growing history on every step, count each message once:
+
+```ts
+import { estimateMessageTokens, trimHistory } from 'llmmend/messages'
+
+declare const history: object[]
+
+const counts = new WeakMap<object, number>()
+function countMessage(message: object): number {
+  let tokens = counts.get(message)
+  if (tokens === undefined) {
+    tokens = estimateMessageTokens(message, { tokenizer: 'claude' })
+    counts.set(message, tokens)
+  }
+  return tokens
+}
+
+trimHistory(history, { budget: 150_000, tokenizer: 'claude', countMessage })
+```
+
+To summarize what was dropped instead of losing it, summarize `dropped` with your own model call, size the summary, and trim again with what is left of the budget. `trimHistory` has no summarize hook: it stays synchronous, and the model call, its retries and its cost stay yours.
+
+```ts
+import { estimateMessageTokens, trimHistory } from 'llmmend/messages'
+
+type Message = { role: 'user' | 'assistant'; content: unknown }
+declare const history: Message[]
+declare const budget: number
+declare function summarize(messages: Message[]): Promise<string> // your own model call
+
+let { messages, dropped } = trimHistory(history, { budget, tokenizer: 'claude' })
+if (dropped.length) {
+  const summary: Message = {
+    role: 'user',
+    content: `Summary of the earlier conversation: ${await summarize(dropped)}`,
+  }
+  const rest = trimHistory(messages, {
+    budget: budget - estimateMessageTokens(summary, { tokenizer: 'claude' }),
+    tokenizer: 'claude',
+  })
+  messages = [summary, ...rest.messages]
+}
+```
+
+Where the summary goes depends on the Provider: this is the Anthropic form, a user message at the start; with OpenAI you may append it to the system prompt instead.
+
 ### estimateMessageTokens
 
 ```ts
@@ -813,4 +916,4 @@ Each class has its own `name`, so errors can be told apart without `instanceof` 
 
 ## Versioning
 
-The unions you `switch` on (`Issue['code']`, `ExtractError`, `StopReason`, `LlmEvent['type']`, `LlmmendError['code']`) are closed, so TypeScript checks your `switch`. Adding a member is a minor release; removing or renaming one is a major release. Keep a `default` branch.
+The unions you `switch` on (`Issue['code']`, `ExtractError`, `StopReason`, `LlmEvent['type']`, `LlmmendError['code']`, `TrimStrategy`) are closed, so TypeScript checks your `switch`. Adding a member is a minor release; removing or renaming one is a major release. Keep a `default` branch.
