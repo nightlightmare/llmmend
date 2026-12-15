@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-import llmmend.json
 from fixtures import Case, check, load, params
+
+import llmmend.json
 from llmmend.json._position import line_and_column, snippet
 
 JSON = SimpleNamespace(

@@ -6,8 +6,8 @@ import json
 from typing import Any
 
 import pytest
-
 from fixtures import FIXTURES, kwargs, read, run
+
 from llmmend.json import (
     JsonOk,
     LlmmendJsonError,
@@ -53,10 +53,11 @@ def test_extract(text: str, expected: dict[str, Any], mode: str) -> None:
 
 @pytest.mark.parametrize(("text", "expected"), corpus("repair-"))
 def test_repair(text: str, expected: dict[str, Any]) -> None:
-    try:
-        repaired = repair_json(text)
-    except LlmmendJsonError as error:
-        assert {"error": error.code} == expected
+    if "error" in expected:
+        with pytest.raises(LlmmendJsonError) as caught:
+            repair_json(text)
+        assert caught.value.code == expected["error"]
         return
+    repaired = repair_json(text)
     actual = {"value": json.loads(repaired.json), "issues": [i.code for i in repaired.issues]}
     assert actual == expected

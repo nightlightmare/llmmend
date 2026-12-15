@@ -104,9 +104,7 @@ def _shape_issues(shape: Any, value: Any, path: tuple[str | int, ...]) -> list[S
     if not isinstance(value, dict):
         return [SchemaIssue(message="expected object", path=path)]
     return [
-        i
-        for k, s in shape.items()
-        for i in _shape_issues(s, value.get(k, _MISSING), (*path, k))
+        i for k, s in shape.items() for i in _shape_issues(s, value.get(k, _MISSING), (*path, k))
     ]
 
 
@@ -131,7 +129,7 @@ def code_points(text: str, utf16: int) -> int:
     for i, ch in enumerate(text):
         if units >= utf16:
             return i
-        units += 2 if ch > "￿" else 1
+        units += 2 if ch > "\uffff" else 1
     return len(text)
 
 
@@ -140,7 +138,7 @@ def offsets(value: Any, text: str) -> Any:
 
     Only when `text` has a character above U+FFFF; `value` fields (parsed data) are left alone.
     """
-    if not any(ch > "￿" for ch in text):
+    if not any(ch > "\uffff" for ch in text):
         return value
     if isinstance(value, list):
         return [offsets(v, text) for v in value]

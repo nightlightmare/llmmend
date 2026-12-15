@@ -1,0 +1,102 @@
+"""Linear scaling (design Q76): doubling the input at most ~2.5x the time.
+
+Marked `perf` and left out of the coverage run, where tracing makes timings meaningless.
+"""
+
+from __future__ import annotations
+
+import gc
+import time
+from collections.abc import Callable
+
+import pytest
+
+from llmmend.json import (
+    extract_all_tags,
+    extract_code_blocks,
+    extract_json,
+    extract_tag,
+    parse_partial_json,
+)
+from llmmend.json._parser import parse_json
+
+pytestmark = pytest.mark.perf
+
+
+def best_of(run: Callable[[], object]) -> float:
+    """Best of several runs after a warm-up, without the garbage collector's pauses."""
+    run()
+    best = float("inf")
+    gc.collect()
+    gc.disable()
+    try:
+        for _ in range(7):
+            start = time.perf_counter()
+            run()
+            best = min(best, time.perf_counter() - start)
+    finally:
+        gc.enable()
+    return best
+
+
+def expect_linear(
+    make: Callable[[int], str], run: Callable[[str], object], size: int = 50_000
+) -> None:
+    small, large = make(size), make(2 * size)
+    # Below a millisecond, timer noise dominates: compare at least that much work.
+    ratio = best_of(lambda: run(large)) / max(best_of(lambda: run(small)), 1e-3)
+    assert ratio < 2.5, f"doubling the input took {ratio:.1f}x the time"
+
+
+REPLIES = {
+    "markdown links": lambda n: "[link](https://example.com) " * (n // 28) + '{"found": true}',
+    "unmatched brackets": lambda n: "[[[[{{{{" * (n // 8),
+    "brackets in prose": lambda n: "see [1], {x} and [y]. " * (n // 22),
+    "one cut-off string": lambda n: '{"a": "' + "x" * n,
+    "nested starts": lambda n: '[{"a": [' * (n // 8),
+    "wide array": lambda n: "[" + "0," * (n // 2) + "0]",
+    "many escapes": lambda n: '{"a": "' + "\\n" * (n // 2) + '"}',
+    "many keys": lambda n: "{" + '"k":1,' * (n // 6) + '"k":1}',
+    "single quotes and comments": lambda n: "{'k': 'v', // c\n" * (n // 16),
+}
+
+
+@pytest.mark.parametrize("make", REPLIES.values(), ids=REPLIES.keys())
+def test_extract_json_scales_linearly(make: Callable[[int], str]) -> None:
+    expect_linear(make, extract_json)
+
+
+@pytest.mark.parametrize("make", REPLIES.values(), ids=REPLIES.keys())
+def test_parse_partial_json_scales_linearly(make: Callable[[int], str]) -> None:
+    expect_linear(make, parse_partial_json)
+
+
+def test_parse_json_scales_linearly_on_deep_nesting() -> None:
+    expect_linear(lambda n: "[" * n, lambda t: parse_json(t, repair="full"))
+
+
+TAGS = {
+    "an unclosed tag with many attributes": lambda n: "<answer" + " a=1" * (n // 4),
+    "many opening tags": lambda n: "<answer>" * (n // 8),
+    "many closed tags": lambda n: "<a>x</a>" * (n // 8),
+    "many code fences": lambda n: "```\n<a>x</a>\n```\n" * (n // 18),
+    "angle brackets in prose": lambda n: "a < b and c<d " * (n // 14),
+}
+
+
+@pytest.mark.parametrize("make", TAGS.values(), ids=TAGS.keys())
+def test_tags_scale_linearly(make: Callable[[int], str]) -> None:
+    expect_linear(make, lambda t: extract_tag(t, "answer"))
+    expect_linear(make, extract_all_tags)
+
+
+BLOCKS = {
+    "many small blocks": lambda n: "```js\nx\n```\n" * (n // 13),
+    "one unclosed block": lambda n: "```js\n" + "x = 1\n" * (n // 6),
+    "fence-like lines": lambda n: "``\n`` `\n" * (n // 8),
+}
+
+
+@pytest.mark.parametrize("make", BLOCKS.values(), ids=BLOCKS.keys())
+def test_code_blocks_scale_linearly(make: Callable[[int], str]) -> None:
+    expect_linear(make, extract_code_blocks)
