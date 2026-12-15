@@ -92,6 +92,8 @@ warn_unused_ignores = true
 pythonVersion = "3.11"
 typeCheckingMode = "strict"
 reportUnnecessaryTypeIgnoreComment = "error"
+# `# type: ignore` is for mypy; pyright has its own `# pyright: ignore` (tests/typing).
+enableTypeIgnoreComments = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "src", "README.md"]
