@@ -187,5 +187,18 @@ export const checks = {
       parts: [{ inlineData: { mimeType: 'image/png', data: 'iVBOR' } }],
     }
     assert.equal(m.estimateMessageTokens(image, { tokenizer: 'gemini' }), 3 + 1120)
+    // An agent loop is one turn: the old exchange goes, the user's request and the system stay.
+    const history = [
+      { role: 'system', content: 'Be brief.' },
+      { role: 'user', content: 'Fix the test.' },
+      call,
+      { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: 'x' }] },
+      { role: 'assistant', content: 'Done.' },
+    ]
+    const trimmed = m.trimHistory(history, { budget: 3, countMessage: () => 1 })
+    assert.deepEqual(trimmed.messages, [history[0], history[1], history[4]])
+    assert.deepEqual(trimmed.dropped, [history[2], history[3]])
+    assert.equal(trimmed.tokens, 3)
+    assert.equal(trimmed.oversized, undefined)
   },
 }
