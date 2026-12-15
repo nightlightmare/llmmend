@@ -216,12 +216,13 @@ Rationale: the two entries nearly coincide because `trimHistory` needs the whole
 
 **Q40. Test strategy?**
 Adopted:
+
 - Unit tests per shape (Anthropic, Chat Completions, Ollama native, Responses, Gemini with and without ids, AI SDK), from documented examples, as JSON fixtures in `test/fixtures/messages/` so the Python port can reuse them.
 - Property tests with `fast-check` (already a dev dependency) over generated histories in every shape, for the invariants in spec §2.7.
 - A counting accuracy test against recorded exact counts (slice 03).
 - A one-off validity check: trimmed histories sent to Anthropic's `count_tokens`, Gemini's `countTokens` and OpenAI's `responses/input_tokens`, which reject orphaned tool results without generating anything (slice 03).
 - A `*.perf.test.ts`: 2,000 messages, 1 MB of text, trimmed in under 50 ms on Node.
-Rationale: the invariants are the product; property tests find the orphan cases hand-written ones miss.
+  Rationale: the invariants are the product; property tests find the orphan cases hand-written ones miss.
 
 **Q41. Coverage?**
 Options: (a) the global thresholds (95/90); (b) 100 % for `src/messages/**`, like the scanner and decoder.
@@ -295,25 +296,25 @@ function estimateMessageTokens(message: object, options?: MessageTokenOptions): 
 
 For message `m` (an object; anything else throws `TypeError`):
 
-| Class                 | When                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------ |
-| system                | `m.role` is `'system'` or `'developer'`                                                    |
-| tool result           | it holds at least one tool result (§2.3), or `m.role` is `'tool'` or `'function'`          |
-| turn start            | `m.role === 'user'` and not a tool result                                                  |
-| glued                 | `m.type === 'reasoning'` (Responses): cannot be separated from the message after it       |
-| other                 | anything else (assistant / model messages, unknown objects, Responses items without role) |
+| Class       | When                                                                                      |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| system      | `m.role` is `'system'` or `'developer'`                                                   |
+| tool result | it holds at least one tool result (§2.3), or `m.role` is `'tool'` or `'function'`         |
+| turn start  | `m.role === 'user'` and not a tool result                                                 |
+| glued       | `m.type === 'reasoning'` (Responses): cannot be separated from the message after it       |
+| other       | anything else (assistant / model messages, unknown objects, Responses items without role) |
 
 ### 2.3 Tool calls and results
 
 Calls (id may be `null` where marked):
 
-| Shape            | Call                                                              | Result                                                                    |
-| ---------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Chat Completions | `m.tool_calls[i].id` (absent in Ollama native → `null`)           | `m.role === 'tool'`: `m.tool_call_id` (absent → `null`)                   |
-| Anthropic        | `m.content[i]` with `type: 'tool_use'`: `.id`                     | `m.content[i]` with `type: 'tool_result'`: `.tool_use_id`                 |
-| Gemini           | `m.parts[i].functionCall`: `.id` (absent → `null`)                | `m.parts[i].functionResponse`: `.id` (absent → `null`)                    |
-| Responses        | item `m.type` ending in `_call` with string `m.call_id`           | item `m.type` ending in `_call_output`: `m.call_id`                       |
-| AI SDK           | `m.content[i]` with `type: 'tool-call'`: `.toolCallId`            | `m.content[i]` with `type: 'tool-result'`: `.toolCallId`                  |
+| Shape            | Call                                                    | Result                                                    |
+| ---------------- | ------------------------------------------------------- | --------------------------------------------------------- |
+| Chat Completions | `m.tool_calls[i].id` (absent in Ollama native → `null`) | `m.role === 'tool'`: `m.tool_call_id` (absent → `null`)   |
+| Anthropic        | `m.content[i]` with `type: 'tool_use'`: `.id`           | `m.content[i]` with `type: 'tool_result'`: `.tool_use_id` |
+| Gemini           | `m.parts[i].functionCall`: `.id` (absent → `null`)      | `m.parts[i].functionResponse`: `.id` (absent → `null`)    |
+| Responses        | item `m.type` ending in `_call` with string `m.call_id` | item `m.type` ending in `_call_output`: `m.call_id`       |
+| AI SDK           | `m.content[i]` with `type: 'tool-call'`: `.toolCallId`  | `m.content[i]` with `type: 'tool-result'`: `.toolCallId`  |
 
 Server-side tools that return in the same message (Anthropic `server_tool_use`, Responses `web_search_call`, `mcp_call`) are not calls: nothing to pair.
 
@@ -354,12 +355,12 @@ Return `messages` = `K` in input order, `dropped` = the rest in input order, `to
 
 ### 2.6 Errors
 
-| Condition                                                   | Error                                                    |
-| ----------------------------------------------------------- | -------------------------------------------------------- |
-| `messages` is not an array                                  | `TypeError('trimHistory: messages must be an array')`    |
-| an entry is not a non-null object                           | `TypeError('trimHistory: message 3 is not an object')`   |
-| `budget` is not a number, is `NaN` or negative              | `RangeError('trimHistory: budget must be a number ≥ 0')` |
-| `strategy` / `tokenizer` not one of the names               | `TypeError('trimHistory: unknown strategy "x"')`         |
+| Condition                                      | Error                                                    |
+| ---------------------------------------------- | -------------------------------------------------------- |
+| `messages` is not an array                     | `TypeError('trimHistory: messages must be an array')`    |
+| an entry is not a non-null object              | `TypeError('trimHistory: message 3 is not an object')`   |
+| `budget` is not a number, is `NaN` or negative | `RangeError('trimHistory: budget must be a number ≥ 0')` |
+| `strategy` / `tokenizer` not one of the names  | `TypeError('trimHistory: unknown strategy "x"')`         |
 
 `estimateMessageTokens` throws the same `TypeError`s for a non-object message and an unknown tokenizer. Nothing else throws; a throwing `countTokens` or `countMessage` propagates.
 
@@ -383,7 +384,10 @@ For every generated history `H` in any shape, budget `b ≥ 0` and strategy:
 ```ts
 const { messages, dropped } = trimHistory(history, { budget, tokenizer: 'claude' })
 if (dropped.length) {
-  const summary = { role: 'user', content: `Summary of the earlier conversation: ${await summarize(dropped)}` }
+  const summary = {
+    role: 'user',
+    content: `Summary of the earlier conversation: ${await summarize(dropped)}`,
+  }
   const rest = trimHistory(messages, {
     budget: budget - estimateMessageTokens(summary, { tokenizer: 'claude' }),
     tokenizer: 'claude',
