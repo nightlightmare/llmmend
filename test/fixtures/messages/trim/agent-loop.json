@@ -1,0 +1,112 @@
+{
+  "description": "An agent loop is one turn: its oldest tool exchanges go first, its opening user message stays.",
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a coding agent."
+    },
+    {
+      "role": "user",
+      "content": "Fix the failing test."
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_1",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\":\"a.ts\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_1",
+      "content": "…a.ts…"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_2",
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "arguments": "{\"path\":\"a.test.ts\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_2",
+      "content": "…a.test.ts…"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_3",
+          "type": "function",
+          "function": {
+            "name": "run_tests",
+            "arguments": "{}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_3",
+      "content": "…1 failed…"
+    },
+    {
+      "role": "assistant",
+      "content": "The test expects UTC; fixed."
+    }
+  ],
+  "tokens": [5, 10, 10, 100, 10, 100, 10, 100, 10],
+  "cases": [
+    {
+      "strategy": "keep-system",
+      "budget": 355,
+      "kept": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      "tokens": 355,
+      "oversized": false
+    },
+    {
+      "strategy": "keep-system",
+      "budget": 300,
+      "kept": [0, 1, 4, 5, 6, 7, 8],
+      "tokens": 245,
+      "oversized": false
+    },
+    {
+      "strategy": "keep-system",
+      "budget": 100,
+      "kept": [0, 1, 8],
+      "tokens": 25,
+      "oversized": false
+    },
+    {
+      "strategy": "keep-system",
+      "budget": 10,
+      "kept": [0, 1, 8],
+      "tokens": 25,
+      "oversized": true
+    },
+    {
+      "strategy": "drop-oldest",
+      "budget": 240,
+      "kept": [1, 4, 5, 6, 7, 8],
+      "tokens": 240,
+      "oversized": false
+    }
+  ]
+}

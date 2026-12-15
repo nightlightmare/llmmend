@@ -1,0 +1,131 @@
+{
+  "description": "Gemini: function calls and responses without ids pair first in, first out.",
+  "source": "https://ai.google.dev/gemini-api/docs/function-calling",
+  "messages": [
+    {
+      "role": "user",
+      "parts": [
+        {
+          "text": "Weather in Paris and Tokyo?"
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "get_weather",
+            "args": {
+              "city": "Paris"
+            }
+          },
+          "thoughtSignature": "CiQB0e2Kb"
+        },
+        {
+          "functionCall": {
+            "name": "get_weather",
+            "args": {
+              "city": "Tokyo"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "name": "get_weather",
+            "response": {
+              "temp": 18
+            }
+          }
+        },
+        {
+          "functionResponse": {
+            "name": "get_weather",
+            "response": {
+              "temp": 24
+            }
+          }
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "text": "Paris 18°C, Tokyo 24°C."
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "text": "And Rome?"
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "get_weather",
+            "args": {
+              "city": "Rome"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "name": "get_weather",
+            "response": {
+              "temp": 21
+            }
+          }
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "text": "Rome is 21°C."
+        }
+      ]
+    }
+  ],
+  "tokens": [10, 10, 10, 10, 10, 10, 10, 10],
+  "cases": [
+    {
+      "strategy": "keep-system",
+      "budget": 40,
+      "kept": [4, 5, 6, 7],
+      "tokens": 40,
+      "oversized": false
+    },
+    {
+      "strategy": "keep-system",
+      "budget": 30,
+      "kept": [4, 7],
+      "tokens": 20,
+      "oversized": false
+    },
+    {
+      "strategy": "drop-oldest",
+      "budget": 80,
+      "kept": [0, 1, 2, 3, 4, 5, 6, 7],
+      "tokens": 80,
+      "oversized": false
+    }
+  ]
+}

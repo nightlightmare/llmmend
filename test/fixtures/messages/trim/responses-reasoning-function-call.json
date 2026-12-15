@@ -1,0 +1,107 @@
+{
+  "description": "OpenAI Responses: a reasoning item stays glued to the item after it; function_call_output stays with its function_call.",
+  "source": "https://platform.openai.com/docs/guides/reasoning#keeping-reasoning-items-in-context",
+  "messages": [
+    {
+      "role": "developer",
+      "content": "Use the tools."
+    },
+    {
+      "role": "user",
+      "content": "Weather in Paris?"
+    },
+    {
+      "type": "reasoning",
+      "id": "rs_1",
+      "summary": [],
+      "encrypted_content": "gAAAAAB1"
+    },
+    {
+      "type": "function_call",
+      "id": "fc_1",
+      "call_id": "call_1",
+      "name": "get_weather",
+      "arguments": "{\"city\":\"Paris\"}"
+    },
+    {
+      "type": "function_call_output",
+      "call_id": "call_1",
+      "output": "18°C"
+    },
+    {
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "18°C in Paris."
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "And Tokyo?"
+    },
+    {
+      "type": "reasoning",
+      "id": "rs_2",
+      "summary": [
+        {
+          "type": "summary_text",
+          "text": "Call the tool again."
+        }
+      ]
+    },
+    {
+      "type": "function_call",
+      "id": "fc_2",
+      "call_id": "call_2",
+      "name": "get_weather",
+      "arguments": "{\"city\":\"Tokyo\"}"
+    },
+    {
+      "type": "function_call_output",
+      "call_id": "call_2",
+      "output": "24°C"
+    },
+    {
+      "type": "reasoning",
+      "id": "rs_3",
+      "summary": []
+    },
+    {
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "24°C in Tokyo."
+        }
+      ]
+    }
+  ],
+  "tokens": [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+  "cases": [
+    {
+      "strategy": "keep-system",
+      "budget": 70,
+      "kept": [0, 6, 7, 8, 9, 10, 11],
+      "tokens": 70,
+      "oversized": false
+    },
+    {
+      "strategy": "keep-system",
+      "budget": 45,
+      "kept": [0, 6, 10, 11],
+      "tokens": 40,
+      "oversized": false
+    },
+    {
+      "strategy": "drop-oldest",
+      "budget": 35,
+      "kept": [6, 10, 11],
+      "tokens": 30,
+      "oversized": false
+    }
+  ]
+}

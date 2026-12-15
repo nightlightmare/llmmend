@@ -1,0 +1,84 @@
+{
+  "description": "A tool call without a result constrains nothing: neither a stray one mid-history nor the model's last message.",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Hi"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_lost",
+          "type": "function",
+          "function": {
+            "name": "get_weather",
+            "arguments": "{\"city\":\"Paris\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "Weather?"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_1",
+          "type": "function",
+          "function": {
+            "name": "get_weather",
+            "arguments": "{\"city\":\"Paris\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_1",
+      "content": "18°C"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_2",
+          "type": "function",
+          "function": {
+            "name": "get_weather",
+            "arguments": "{\"city\":\"Paris\"}"
+          }
+        }
+      ]
+    }
+  ],
+  "tokens": [10, 10, 10, 10, 10, 10],
+  "cases": [
+    {
+      "strategy": "keep-system",
+      "budget": 40,
+      "kept": [2, 3, 4, 5],
+      "tokens": 40,
+      "oversized": false
+    },
+    {
+      "strategy": "keep-system",
+      "budget": 39,
+      "kept": [2, 5],
+      "tokens": 20,
+      "oversized": false
+    },
+    {
+      "strategy": "keep-system",
+      "budget": 0,
+      "kept": [2, 5],
+      "tokens": 20,
+      "oversized": true
+    }
+  ]
+}

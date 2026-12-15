@@ -1,0 +1,21 @@
+{
+  "description": "Empty input.",
+  "messages": [],
+  "tokens": [],
+  "cases": [
+    {
+      "strategy": "keep-system",
+      "budget": 0,
+      "kept": [],
+      "tokens": 0,
+      "oversized": false
+    },
+    {
+      "strategy": "drop-oldest",
+      "budget": 100,
+      "kept": [],
+      "tokens": 0,
+      "oversized": false
+    }
+  ]
+}

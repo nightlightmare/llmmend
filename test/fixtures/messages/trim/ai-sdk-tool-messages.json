@@ -1,0 +1,101 @@
+{
+  "description": "AI SDK ModelMessage: a tool message holds tool-result parts answering tool-call parts.",
+  "source": "https://ai-sdk.dev/docs/reference/ai-sdk-core/model-message",
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are helpful."
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "text",
+          "text": "Weather in Paris?"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "reasoning",
+          "text": "I need the weather tool."
+        },
+        {
+          "type": "tool-call",
+          "toolCallId": "call_1",
+          "toolName": "weather",
+          "input": {
+            "city": "Paris"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": [
+        {
+          "type": "tool-result",
+          "toolCallId": "call_1",
+          "toolName": "weather",
+          "output": {
+            "type": "text",
+            "value": "18°C"
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "18°C in Paris."
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "text",
+          "text": "Thanks."
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "Any time."
+        }
+      ]
+    }
+  ],
+  "tokens": [10, 10, 10, 10, 10, 10, 10],
+  "cases": [
+    {
+      "strategy": "keep-system",
+      "budget": 69,
+      "kept": [0, 5, 6],
+      "tokens": 30,
+      "oversized": false
+    },
+    {
+      "strategy": "keep-system",
+      "budget": 70,
+      "kept": [0, 1, 2, 3, 4, 5, 6],
+      "tokens": 70,
+      "oversized": false
+    },
+    {
+      "strategy": "drop-oldest",
+      "budget": 29,
+      "kept": [5, 6],
+      "tokens": 20,
+      "oversized": false
+    }
+  ]
+}
