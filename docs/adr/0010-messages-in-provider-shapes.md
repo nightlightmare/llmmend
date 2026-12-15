@@ -9,3 +9,7 @@ This is surprising next to `llmmend/sse`, which does normalise every Provider in
 - **A neutral `Message` type with converters**: rejected, it is the conversion the maintainer ruled out (#22), and lossy.
 - **Accessor callbacks** (`getRole`, `getToolCalls`, `getToolResults`): rejected as the default, it hands every caller the hard part; the generic `countMessage` hook is the only callback.
 - **A generic rule over any `*_id` field**: rejected, ids of messages, files and responses would look like tool calls. Recognising a new Provider shape is a minor release.
+
+## Amendments
+
+- **Slice 01 (`estimateMessageTokens`)**: the table needed three additions the design left open, each found while writing the per-shape fixtures. An AI SDK tool message is `role: 'tool'` like a Chat Completions one, so the Chat result (`tool_call_id`) applies only when the message holds no `tool-result` part. Ollama's native API sends images as `images: [base64…]`, counted as media per entry rather than as text. The AI SDK's tool-output media parts (`media`, `image-data`, `file-data`, `image-url`, `file-url`) and media nested inside tool results (Responses `input_image` in a `function_call_output`) count as media, not as their base64. Spec §2.3 and §2.4 say so.

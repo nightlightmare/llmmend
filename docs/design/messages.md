@@ -316,6 +316,8 @@ Calls (id may be `null` where marked):
 | Responses        | item `m.type` ending in `_call` with string `m.call_id` | item `m.type` ending in `_call_output`: `m.call_id`       |
 | AI SDK           | `m.content[i]` with `type: 'tool-call'`: `.toolCallId`  | `m.content[i]` with `type: 'tool-result'`: `.toolCallId`  |
 
+The Chat Completions result applies only to a `role: 'tool'` message that holds no result part: an AI SDK tool message is also `role: 'tool'`, and its results are its `tool-result` parts (amended in slice 01, see ADR 0010).
+
 Server-side tools that return in the same message (Anthropic `server_tool_use`, Responses `web_search_call`, `mcp_call`) are not calls: nothing to pair.
 
 Pairing, in one pass in order: a call with an id opens it; a call with `null` joins a FIFO queue. A result with an id closes the open call with that id; a result with `null` closes the oldest queued call. A result that closes nothing is unmatched. Each closed pair `(c, r)` with `c < r` marks positions `c + 1 … r` as inside an exchange.
@@ -329,8 +331,9 @@ Pairing, in one pass in order: a call with an id opens it; a call with `null` jo
 - string: `countTokens(v)` (default `estimateTokens(v, { tokenizer })`);
 - number, boolean: `countTokens(String(v))`; `null`, `undefined`: 0;
 - array: sum of `walk` over elements;
-- media part: `mediaTokens`. A part is media when its `type` is `image`, `image_url`, `input_image`, `input_audio`, `file`, `input_file`, or `document` with a non-text `source`; or it has `inlineData` or `fileData`;
-- other object: for each own enumerable `[key, value]`: skip metadata keys (`type`, `role`, `id`, keys ending in `_id` or `Id`, `call_id`, `status`, `signature`, `thoughtSignature`, `encrypted_content`, `cache_control`, `providerOptions`, `providerMetadata`, `mimeType`, `media_type`, `mediaType`, `detail`); for tool arguments and structured results (`input`, `args`, `arguments`, `response`, `output` when the value is an object or array) count `countTokens(JSON.stringify(value))`; otherwise `walk(value)`.
+- media part: `mediaTokens`. A part is media when its `type` is `image`, `image_url`, `input_image`, `input_audio`, `file`, `input_file`, the AI SDK's tool-output media parts (`media`, `image-data`, `file-data`, `image-url`, `file-url`), or `document` with a `source` whose `type` is neither `text` nor `content` (those two hold text and are walked); or it has `inlineData` or `fileData`. Ollama's native `images` (a list of base64 strings) counts `mediaTokens` per entry;
+- other object: for each own enumerable `[key, value]`: skip metadata keys (`type`, `role`, `id`, keys ending in `_id` or `Id`, `call_id`, `status`, `signature`, `thoughtSignature`, `encrypted_content`, `cache_control`, `providerOptions`, `providerMetadata`, `mimeType`, `media_type`, `mediaType`, `detail`); for tool arguments and structured results (`input`, `args`, `arguments`, `response`, `output` when the value is an object or array) count `countTokens(JSON.stringify(value))`; otherwise `walk(value)`; media parts inside that value count `mediaTokens` and are left out of the JSON (a Responses `function_call_output` may hold `input_image` parts).
+- an object already on the current path (a cycle) counts 0; a value `JSON.stringify` rejects (a cycle, a `BigInt`) is walked instead; other types (`bigint`, functions, symbols) count 0. Message contents never throw.
 
 Reasoning text (`thinking`, Responses `summary`, AI SDK `reasoning` text) counts as text. Anthropic drops earlier turns' thinking from the context, so the estimate errs high there; the docs say so.
 
