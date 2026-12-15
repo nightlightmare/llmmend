@@ -1,8 +1,9 @@
 // Checks that the translations of each user-facing doc stay in step with the English source
 // (ADR 0003): the same headings in the same order, and the same code blocks once comments,
 // which are translated, are stripped. Also checks that the READMEs use only absolute links,
-// because npm does not resolve relative ones, and that the root has no README besides README.md:
-// npm would take any root `README.*` as the package README.
+// because npm and PyPI do not resolve relative ones, and that the root and python/ have no
+// README besides README.md: npm would take any root `README.*` as the package README, and the
+// Python README translations live in python/docs/ by the same rule (ADR 0009).
 //
 //   node scripts/check-i18n.mjs              the docs of this repo
 //   node scripts/check-i18n.mjs a.md ...     English files given by hand (each with .zh-CN, .ru)
@@ -21,13 +22,15 @@ function translationOf(doc, lang) {
 
 const root = new URL('../', import.meta.url)
 
+/** Languages whose comments start with `#`. */
+const HASH_COMMENTS = new Set(['bash', 'sh', 'python', 'pycon'])
+
 /** Code without comments and blank lines, so translated comments compare equal. */
 function stripComments(code, lang) {
-  const stripped =
-    lang === 'bash' || lang === 'sh'
-      ? code.replace(/(^|\s)#.*$/gm, '')
-      : // `//` after a colon is a URL, not a comment.
-        code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1')
+  const stripped = HASH_COMMENTS.has(lang)
+    ? code.replace(/(^|\s)#.*$/gm, '')
+    : // `//` after a colon is a URL, not a comment.
+      code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1')
   return stripped
     .split('\n')
     .map((line) => line.trimEnd())
@@ -82,7 +85,7 @@ function relativeLinks(text, name) {
 const given = process.argv.slice(2)
 const docs = given.length
   ? given.map((f) => pathToFileURL(f))
-  : [new URL('README.md', root), new URL('docs/api.md', root)]
+  : [new URL('README.md', root), new URL('docs/api.md', root), new URL('python/README.md', root)]
 
 const problems = []
 if (!given.length) {
@@ -91,6 +94,10 @@ if (!given.length) {
       problems.push(
         `${file}: move it to docs/; npm may pick any root README.* as the package README`,
       )
+  }
+  for (const file of readdirSync(new URL('python/', root))) {
+    if (/^readme\./i.test(file) && file !== 'README.md')
+      problems.push(`python/${file}: move it to python/docs/, where the Python translations live`)
   }
 }
 for (const doc of docs) {
