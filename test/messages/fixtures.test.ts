@@ -22,10 +22,13 @@ const MEDIA: Record<Tokenizer, number> = { o200k: 765, claude: 1568, gemini: 112
 describe.each(SHAPES)('fixtures: %s', (shape) => {
   const files = [...fixtureDir(`messages/${shape}`)]
 
-  it('has fixtures with a tool call, a tool result and an image', () => {
+  it('has fixtures with a tool call, a tool result, an image and reasoning', () => {
     const fixtures = files.map(([, text]) => JSON.parse(text) as Fixture)
     expect(fixtures.some((f) => f.media > 0)).toBe(true)
     expect(fixtures.filter((f) => f.toolParts > 0).length).toBeGreaterThanOrEqual(2)
+    expect(
+      fixtures.some((f) => /thinking|reasoning|"thought"/.test(JSON.stringify(f.message))),
+    ).toBe(true)
   })
 
   it.each(files)('%s', (_, text) => {
