@@ -81,7 +81,8 @@ Options: (a) eagerly import every module and re-export (russkit); (b) re-export 
 module-level `__getattr__` (PEP 562), with the imports repeated under `if TYPE_CHECKING:` for type
 checkers and `__all__` listing every name.
 **A:** (b). `from llmmend import extract_json` works and is typed, and `import llmmend.json` does
-not load `sse`, `chunk` or the others.
+not load `sse`, `chunk` or the others. **Principle override:** the scope asks to mirror russkit,
+whose root is eager (option a); that would break P2, so the lazy root is adopted.
 **Why:** in Python, importing `llmmend.json` always runs `llmmend/__init__.py`; an eager root would
 make every import load the whole package, which breaks P2's "importing one function does not pull
 in other modules". ADR 0004.
@@ -361,7 +362,7 @@ whitespace, digits), because a per-character Python loop is 50–100× slower th
 must be linear (no nested quantifiers, no backtracking over the same text); the hypothesis and
 timing tests of Q75–Q76 guard it. Behaviour stays that of the TypeScript scanner.
 **Why:** the rule exists against ReDoS and unpredictable time; linear patterns keep both
-properties.
+properties. This amends an implementation decision of #2, not a principle: P4 and P8 still hold.
 
 **37. Q:** What do `at`, `start` and `end` count?
 Options: (a) UTF-16 code units, like TypeScript; (b) code points, Python's `str` indices.
@@ -605,7 +606,9 @@ Then: `Trusted` goes in as is; `str` is escaped; `dict`, `list` and `tuple` beco
 expression); anything else is `str(value)`, escaped. So `True` is `True`, not TypeScript's
 `true`.
 **Why:** a Python caller expects f-string text for scalars; JSON for containers as in TypeScript.
-Scalar spelling is per language and stays out of the shared cases.
+Scalar spelling is per language and stays out of the shared cases. **Principle check:** P9 is
+about what llmmend does (escaping, dedent, JSON for containers), which is identical; how a
+language prints a scalar is the language binding, like offsets (Q37).
 
 **64. Q:** Dedent rule?
 **A:** TypeScript's, over the literal parts (between substitutions): drop a blank first and last
@@ -678,7 +681,8 @@ Gemini's `RetryInfo.retryDelay`. `to_wire` gives milliseconds, so shared cases c
 **71. Q:** What replaces the min+brotli budgets ("typical import + full subpath")?
 Options: (a) none; (b) import-cost rules checked in CI: what each typical import loads, plus a
 wheel size budget for the whole package.
-**A:** (b):
+**A:** (b). **Principle override:** russkit, which the scope asks to mirror, has no Python budget
+(option a); P2 requires one, so the analogue below is adopted.
 - **Typical import** = `import llmmend.<module>`: a test runs each import in a fresh interpreter
   and checks `sys.modules`. Allowed llmmend modules: `json` → `_errors`, `_text`;
   `sse` → `json`, `_errors`, `_text`, `_usage`, `_wire`; `chunk` → `_text`; `prompt` → `_text`;
@@ -1295,3 +1299,14 @@ There is no `__version__`: `importlib.metadata.version("llmmend")` is the one so
 | all of `llmmend.__all__`    | all six modules                                      | `asyncio`, `importlib.metadata`                 |
 
 Wheel size budget: 120 kB, checked after `uv build` in the `check` job and the release `build` job.
+
+## Part 3: what needs the maintainer
+
+- **PyPI trusted publisher** for `llmmend` (owner `nightlightmare`, repository `llmmend`, workflow
+  `release-python.yml`, environment `pypi`), the GitHub environment `pypi`, optionally a `py-v*`
+  tag ruleset, and pushing `py-v0.1.0` once slices 01–04 are merged (Q84, Q88).
+- **Python 3.15**: released in October 2026 and tested by russkit, but outside the settled
+  3.11–3.14. Adding it is one matrix entry and one classifier; it would also run the
+  `unicodedata.iter_graphemes` cross-check (Q57) in CI (Q5).
+- **Native-speaker review** of `python/docs/README.zh-CN.md` and `python/docs/README.ru.md`:
+  welcome, never blocking (ADR 0003).
