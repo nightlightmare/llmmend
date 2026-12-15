@@ -73,5 +73,5 @@ async def async_inference() -> None:
 
 
 def misuse() -> None:
-    extract_json("{}", model=42)  # type: ignore[call-overload]  # pyright: ignore[reportCallIssue]
+    extract_json("{}", model=42)  # type: ignore[call-overload]  # pyright: ignore[reportCallIssue, reportArgumentType]
     extract_json("{}", pick="middle")  # type: ignore[call-overload]  # pyright: ignore[reportArgumentType]
