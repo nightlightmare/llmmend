@@ -133,6 +133,7 @@ moving 500 files buys nothing a path constant does not. ADR 0005.
 
 **10. Q:** Which existing files form the shared contract, and how does Python read each?
 **A:**
+
 - `llm-replies/{extract,real}-*.txt` + `.expected.json` → `extract_json(text, **options)`;
   `repair-*` → `repair_json`. Values compared after `json.loads` of the expectation, issues as code
   lists, errors as codes. `options` keys are converted to snake_case.
@@ -142,6 +143,7 @@ moving 500 files buys nothing a path constant does not. ADR 0005.
 - `errors/<provider>/<case>.json` → `classify_error(LlmmendHttpError(...))`.
 - `chunk/counts`, `chunk/corpus`, `chunk/repo` → the parity files of Q14.
 - `*.meta.json` are ignored by both suites' assertions.
+
 **Why:** these are already language-neutral; only the expectations kept inside TypeScript tests
 need a new home (Q11).
 
@@ -463,6 +465,7 @@ catches `CancelledError` (Q28).
 
 **49. Q:** Cleanup rules?
 **A:**
+
 - Every llmmend generator closes the iterator it pulls from when it is closed, raises or ends
   early: `close()` on a sync iterator, `aclose()` on an async one, if it has the method. An
   exception from that cleanup is suppressed only while another exception is propagating.
@@ -472,6 +475,7 @@ catches `CancelledError` (Q28).
 - In CPython a `break` out of a sync `for` closes the generator at once. A `break` out of `async
   for` leaves an async generator to the event loop's finaliser, so the docs recommend
   `contextlib.aclosing(astream_llm(...))` where prompt cleanup matters.
+
 **Why:** mirrors "leaving the loop early cancels the source" without taking over the caller's
 connection.
 
@@ -646,6 +650,7 @@ else, `None` included, gives `LlmUsage()`. Never raises.
 **68. Q:** What does `classify_error` read in Python?
 **A:** Any `BaseException` or object, never raising (every attribute access guarded), in this
 order:
+
 1. `asyncio.CancelledError` (by class name in the MRO, so `asyncio` is not imported) → `aborted`;
 2. `TimeoutError` or a class whose MRO has a name containing `Timeout` (`httpx.TimeoutException`,
    `requests.Timeout`, the SDKs' `APITimeoutError`, `aiohttp.ServerTimeoutError`) → `timeout`;
@@ -660,6 +665,7 @@ order:
    (`httpx.ConnectError`, `requests.ConnectionError`, the SDKs' `APIConnectionError`,
    `aiohttp.ClientConnectionError`) → `network`;
 6. anything else → `unknown`, `message=str(error)`.
+
 The body rules (`kindOf`, `readBody`) are TypeScript's.
 **Why:** TypeScript's `TypeError`-is-`network` rule is a `fetch` artefact; in Python a `TypeError`
 is a bug and stays `unknown`.
@@ -683,6 +689,7 @@ Options: (a) none; (b) import-cost rules checked in CI: what each typical import
 wheel size budget for the whole package.
 **A:** (b). **Principle override:** russkit, which the scope asks to mirror, has no Python budget
 (option a); P2 requires one, so the analogue below is adopted.
+
 - **Typical import** = `import llmmend.<module>`: a test runs each import in a fresh interpreter
   and checks `sys.modules`. Allowed llmmend modules: `json` → `_errors`, `_text`;
   `sse` → `json`, `_errors`, `_text`, `_usage`, `_wire`; `chunk` → `_text`; `prompt` → `_text`;
@@ -692,6 +699,7 @@ wheel size budget for the whole package.
   modules, nothing else forbidden.
 - **Wheel budget**: the built wheel ≤ 120 kB (checked in CI after `uv build`); a slice may lower
   it to its measured size + 10 %, raising it needs an ADR amendment (russkit's ADR 0017 rule).
+
 **Why:** in Python the cost of an import is the code it loads, not bytes shipped to a browser;
 these checks catch the same regressions the size-limit entries catch. ADR 0004.
 
@@ -715,6 +723,7 @@ small `run()` helper); no `pytest-asyncio`. Each fixture test is parametrised ov
 
 **75. Q:** Property-based tests (hypothesis, mirroring fast-check)?
 **A:** At least:
+
 - `json`: `json.dumps` of any JSON value round-trips through `extract_json` with no Issues;
   arbitrary text never raises from `extract_json`, `parse_partial_json`, `extract_tag`,
   `extract_code_blocks`; every prefix of a valid JSON text gives a `parse_partial_json` value whose
@@ -729,6 +738,7 @@ small `run()` helper); no `pytest-asyncio`. Each fixture test is parametrised ov
 - `prompt`: no substitution can open or close a tag the template uses.
 - `cost`: parts are non-negative and sum to `total`.
 - `retry`: `classify_error` never raises on arbitrary objects, nested dicts and exceptions.
+
 Hypothesis settings: `deadline=None`, a `ci` profile with `derandomize=True` so CI failures
 reproduce.
 **Why:** P8; mirrored suites catch different bugs from the same invariants.
@@ -829,6 +839,7 @@ creates its own adapter and decoder (ADR 0001). Free-threaded 3.14t runs the sui
 
 **87. Q:** How is the work cut?
 **A:** As the comment orders, four issue drafts in `.scratch/python/`:
+
 1. `01` scaffold + CI + release workflow + `llmmend.json` (with the shared case files for `json`,
    the fixture loader and the parity-file mechanism's format);
 2. `02` `llmmend.sse` (depends on 01);
@@ -837,6 +848,7 @@ creates its own adapter and decoder (ADR 0001). Free-threaded 3.14t runs the sui
 4. `04` `llmmend.prompt`, `llmmend.cost`, `llmmend.retry` and 0.1.0 release prep (the `prompt`
    part can start after 01; `cost` and `retry` need 02's `_usage.py`, `LlmUsage`, `ErrorEvent` and
    `LlmmendHttpError`; the release prep needs all).
+
 **Why:** the settled order; 02 and 03 touch different files and can run in parallel.
 
 **88. Q:** What does "0.1.0 ships" mean?
@@ -1287,16 +1299,16 @@ There is no `__version__`: `importlib.metadata.version("llmmend")` is the one so
 
 ### 2.10 Import isolation (the size budget)
 
-| Import                      | May load (llmmend)                                   | Must not load                                   |
-| --------------------------- | ---------------------------------------------------- | ----------------------------------------------- |
-| `import llmmend`            | `llmmend`                                            | any submodule                                   |
-| `import llmmend.json`       | `json`, `_errors`, `_text`                           | `asyncio`, `email`, `http`, `urllib`, `importlib.metadata` |
-| `import llmmend.sse`        | `sse`, `json`, `_errors`, `_text`, `_usage`, `_wire` | same                                            |
-| `import llmmend.chunk`      | `chunk`, `_text`                                     | same                                            |
-| `import llmmend.prompt`     | `prompt`, `_text`                                    | same                                            |
-| `import llmmend.cost`       | `cost`, `_usage`                                     | same                                            |
-| `import llmmend.retry`      | `retry`, `_errors`                                   | same                                            |
-| all of `llmmend.__all__`    | all six modules                                      | `asyncio`, `importlib.metadata`                 |
+| Import                   | May load (llmmend)                                   | Must not load                                              |
+| ------------------------ | ---------------------------------------------------- | ---------------------------------------------------------- |
+| `import llmmend`         | `llmmend`                                            | any submodule                                              |
+| `import llmmend.json`    | `json`, `_errors`, `_text`                           | `asyncio`, `email`, `http`, `urllib`, `importlib.metadata` |
+| `import llmmend.sse`     | `sse`, `json`, `_errors`, `_text`, `_usage`, `_wire` | same                                                       |
+| `import llmmend.chunk`   | `chunk`, `_text`                                     | same                                                       |
+| `import llmmend.prompt`  | `prompt`, `_text`                                    | same                                                       |
+| `import llmmend.cost`    | `cost`, `_usage`                                     | same                                                       |
+| `import llmmend.retry`   | `retry`, `_errors`                                   | same                                                       |
+| all of `llmmend.__all__` | all six modules                                      | `asyncio`, `importlib.metadata`                            |
 
 Wheel size budget: 120 kB, checked after `uv build` in the `check` job and the release `build` job.
 
