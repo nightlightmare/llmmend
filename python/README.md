@@ -909,6 +909,12 @@ match extract_json(reply):
 - **Units**: `retry_after` is in seconds; `to_wire(error_class)` gives TypeScript's `retryAfter` in milliseconds. Prices and costs are plain `float`s, unrounded.
 - **Scalars in prompts** are written as Python writes them (`True`, not `true`); containers are JSON, as in TypeScript.
 
+## More from nightlightmare
+
+- [promisepilot](https://github.com/nightlightmare/promisepilot): retry, limiter, debounce, circuit breaker and fetch, AbortSignal-first, zero dependencies
+- [frontstash](https://github.com/nightlightmare/frontstash): typed browser storage, CSV and XLSX export that opens correctly in Excel, downloads
+- [russkit](https://github.com/nightlightmare/russkit): Russian requisites, amounts in words, plurals, phones and name declension (TypeScript and Python)
+
 ## License
 
 [MIT](https://github.com/nightlightmare/llmmend/blob/main/python/LICENSE)

@@ -3,6 +3,7 @@
 # llmmend
 
 [![npm](https://img.shields.io/npm/v/llmmend)](https://www.npmjs.com/package/llmmend)
+[![PyPI](https://img.shields.io/pypi/v/llmmend)](https://pypi.org/project/llmmend/)
 [![downloads](https://img.shields.io/npm/dm/llmmend)](https://www.npmjs.com/package/llmmend)
 [![GitHub stars](https://img.shields.io/github/stars/nightlightmare/llmmend)](https://github.com/nightlightmare/llmmend/stargazers)
 [![bundle size](https://img.shields.io/bundlejs/size/llmmend)](https://bundlejs.com/?q=llmmend)
@@ -287,6 +288,14 @@ if res.ok:
 ## Участие
 
 Нашли ответ модели, с которым `llmmend` не справляется? [Откройте issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.yml) с исходным текстом: он станет тестовой фикстурой. То же для потока, который не разбирается: [сообщите о потоке](https://github.com/nightlightmare/llmmend/issues/new?template=broken-stream.yml).
+
+Настройка окружения, правила для фикстур и как прислать pull request: [CONTRIBUTING.md](https://github.com/nightlightmare/llmmend/blob/main/CONTRIBUTING.md) (на английском).
+
+## Другие библиотеки nightlightmare
+
+- [promisepilot](https://github.com/nightlightmare/promisepilot): повторы, лимиты, debounce, circuit breaker и fetch, с AbortSignal в основе, без зависимостей
+- [frontstash](https://github.com/nightlightmare/frontstash): типизированное хранилище в браузере, экспорт в CSV и XLSX, который правильно открывается в Excel, скачивание файлов
+- [russkit](https://github.com/nightlightmare/russkit): российские реквизиты, суммы прописью, склонение по числам, телефоны и склонение ФИО (TypeScript и Python)
 
 ## Лицензия
 

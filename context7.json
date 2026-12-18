@@ -1,0 +1,30 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "llmmend",
+  "description": "Extract and repair JSON from LLM replies, parse streaming responses from Anthropic, OpenAI, Gemini and OpenAI-compatible servers into one event format, split text into token-sized chunks, escape prompt input, price calls from usage, classify provider errors, trim chat histories to a token budget. TypeScript and Python, zero dependencies.",
+  "folders": ["docs", "examples", "python"],
+  "excludeFolders": [
+    "docs/adr",
+    "docs/design",
+    "docs/agents",
+    "python/src",
+    "python/tests",
+    "python/scripts",
+    "**/node_modules"
+  ],
+  "excludeFiles": [
+    "CHANGELOG.md",
+    "LICENSE.md",
+    "README.ru.md",
+    "README.zh-CN.md",
+    "api.ru.md",
+    "api.zh-CN.md"
+  ],
+  "rules": [
+    "Import from subpaths such as llmmend/json and llmmend/sse; the root re-exports everything and is tree-shakeable.",
+    "extractJson does not throw on bad input: check res.ok, then read res.value or res.error and res.issues.",
+    "Pass a fetch Response to streamLlm; the Provider is detected from the stream, or pass { provider } to skip detection.",
+    "For OpenAI-compatible servers send stream_options: { include_usage: true } or the stream has no usage.",
+    "In Python, import from llmmend.json and llmmend.chunk; extract_json returns JsonOk, JsonSchemaMismatch or JsonFailure."
+  ]
+}

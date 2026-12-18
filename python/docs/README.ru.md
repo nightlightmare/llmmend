@@ -909,6 +909,12 @@ match extract_json(reply):
 - **Единицы**: `retry_after` — в секундах; `to_wire(error_class)` даёт `retryAfter` из TypeScript в миллисекундах. Цены и стоимости — обычные `float` без округления.
 - **Скаляры в промптах** записываются так, как их пишет Python (`True`, а не `true`); контейнеры — JSON, как в TypeScript.
 
+## Другие библиотеки nightlightmare
+
+- [promisepilot](https://github.com/nightlightmare/promisepilot): повторы, лимиты, debounce, circuit breaker и fetch, с AbortSignal в основе, без зависимостей
+- [frontstash](https://github.com/nightlightmare/frontstash): типизированное хранилище в браузере, экспорт в CSV и XLSX, который правильно открывается в Excel, скачивание файлов
+- [russkit](https://github.com/nightlightmare/russkit): российские реквизиты, суммы прописью, склонение по числам, телефоны и склонение ФИО (TypeScript и Python)
+
 ## Лицензия
 
 [MIT](https://github.com/nightlightmare/llmmend/blob/main/python/LICENSE)
