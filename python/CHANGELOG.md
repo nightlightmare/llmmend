@@ -15,3 +15,12 @@ Matches the behaviour of `llmmend` 0.6.0 on npm.
   `extract_code_blocks`, with validation through `model=` (Pydantic models, `TypeAdapter`s or any
   callable), `coerce`, and error positions in code points.
 - `LlmmendError`, `LlmmendJsonError` and `LlmmendErrorCode`.
+- `llmmend.sse`: `stream_llm`, `stream_text`, `collect_text`, `stream_json`, `stream_tool_calls`,
+  `parse_sse` and `serve_sse`, each with an async twin (`astream_llm`, …, `aserve_sse` with
+  `keep_alive`), over one sans-I/O core; adapters for Anthropic, OpenAI Chat Completions, the
+  OpenAI Responses API and Gemini, format detection, and custom adapters. They read iterables of
+  bytes or text and httpx, requests, aiohttp and Anthropic / OpenAI SDK raw streaming responses;
+  `encode_sse` and `SSE_HEADERS` serve SSE from any framework. The async twins run under any
+  event loop.
+- `LlmmendHttpError` (code `http_error`) for a response whose status is not 2xx, `LlmUsage`, and
+  `to_wire` for the events and results of `llmmend.sse`.
