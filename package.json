@@ -255,9 +255,15 @@
       "limit": "1.5 kB"
     },
     {
+      "name": "llmmend/messages (import { trimHistory })",
+      "path": "dist/messages/index.js",
+      "import": "{ trimHistory }",
+      "limit": "2.2 kB"
+    },
+    {
       "name": "llmmend/messages",
       "path": "dist/messages/index.js",
-      "limit": "2 kB"
+      "limit": "2.2 kB"
     }
   ],
   "engines": {

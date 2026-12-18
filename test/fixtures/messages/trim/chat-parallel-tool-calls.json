@@ -1,0 +1,96 @@
+{
+  "description": "Chat Completions: two parallel tool calls answered by two tool messages stay together.",
+  "source": "https://platform.openai.com/docs/guides/function-calling",
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a weather assistant."
+    },
+    {
+      "role": "user",
+      "content": "Hi!"
+    },
+    {
+      "role": "assistant",
+      "content": "Hello! How can I help?"
+    },
+    {
+      "role": "user",
+      "content": "Weather in Paris and Tokyo?"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_1",
+          "type": "function",
+          "function": {
+            "name": "get_weather",
+            "arguments": "{\"city\":\"Paris\"}"
+          }
+        },
+        {
+          "id": "call_2",
+          "type": "function",
+          "function": {
+            "name": "get_weather",
+            "arguments": "{\"city\":\"Tokyo\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_1",
+      "content": "18°C, cloudy"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_2",
+      "content": "24°C, sunny"
+    },
+    {
+      "role": "assistant",
+      "content": "Paris is 18°C and cloudy; Tokyo is 24°C and sunny."
+    }
+  ],
+  "tokens": [10, 10, 10, 10, 10, 10, 10, 10],
+  "cases": [
+    {
+      "strategy": "keep-system",
+      "budget": 80,
+      "kept": [0, 1, 2, 3, 4, 5, 6, 7],
+      "tokens": 80,
+      "oversized": false
+    },
+    {
+      "strategy": "keep-system",
+      "budget": 65,
+      "kept": [0, 3, 4, 5, 6, 7],
+      "tokens": 60,
+      "oversized": false
+    },
+    {
+      "strategy": "keep-system",
+      "budget": 59,
+      "kept": [0, 3, 7],
+      "tokens": 30,
+      "oversized": false
+    },
+    {
+      "strategy": "drop-oldest",
+      "budget": 55,
+      "kept": [3, 4, 5, 6, 7],
+      "tokens": 50,
+      "oversized": false
+    },
+    {
+      "strategy": "drop-oldest",
+      "budget": 49,
+      "kept": [3, 7],
+      "tokens": 20,
+      "oversized": false
+    }
+  ]
+}

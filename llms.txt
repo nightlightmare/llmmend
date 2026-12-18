@@ -52,12 +52,13 @@ Install with `npm i llmmend`. Import from `llmmend/json`, `llmmend/sse`, `llmmen
 
 ## llmmend/messages
 
+- [trimHistory](https://github.com/nightlightmare/llmmend/blob/main/docs/api.md#trimhistory): `trimHistory(messages, { budget, strategy?, tokenizer?, countTokens?, mediaTokens?, countMessage? })` drops the oldest messages of a conversation until it fits `budget` tokens.
 - [estimateMessageTokens](https://github.com/nightlightmare/llmmend/blob/main/docs/api.md#estimatemessagetokens): `estimateMessageTokens(message, { tokenizer?, countTokens?, mediaTokens? })` estimates the tokens one message takes, in the shape the Provider's API takes it, as you already keep it: nothing to convert.
 
 ## Reference
 
 - [Errors](https://github.com/nightlightmare/llmmend/blob/main/docs/api.md#errors): Every error llmmend throws extends `LlmmendError`, which has a `code`
-- [Versioning](https://github.com/nightlightmare/llmmend/blob/main/docs/api.md#versioning): The unions you `switch` on (`Issue['code']`, `ExtractError`, `StopReason`, `LlmEvent['type']`, `LlmmendError['code']`) are closed, so TypeScript checks your `switch`.
+- [Versioning](https://github.com/nightlightmare/llmmend/blob/main/docs/api.md#versioning): The unions you `switch` on (`Issue['code']`, `ExtractError`, `StopReason`, `LlmEvent['type']`, `LlmmendError['code']`, `TrimStrategy`) are closed, so TypeScript checks your `switch`.
 
 ## Optional
 

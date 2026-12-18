@@ -1,0 +1,42 @@
+{
+  "description": "budget 0 returns the minimal set, flagged oversized.",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Be brief."
+    },
+    {
+      "role": "user",
+      "content": "Hi"
+    },
+    {
+      "role": "assistant",
+      "content": "Hello"
+    },
+    {
+      "role": "user",
+      "content": "Bye"
+    },
+    {
+      "role": "assistant",
+      "content": "Goodbye"
+    }
+  ],
+  "tokens": [10, 10, 10, 10, 10],
+  "cases": [
+    {
+      "strategy": "keep-system",
+      "budget": 0,
+      "kept": [0, 3, 4],
+      "tokens": 30,
+      "oversized": true
+    },
+    {
+      "strategy": "drop-oldest",
+      "budget": 0,
+      "kept": [3, 4],
+      "tokens": 20,
+      "oversized": true
+    }
+  ]
+}

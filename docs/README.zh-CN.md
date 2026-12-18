@@ -122,6 +122,21 @@ token 数无需词表即可估算，并按你指定的分词器估算：在 `chu
 
 在校准语料的每个 1000 字符窗口上，每个预设的误差都在 ±15 % 以内。需要精确预算时，请传入 `countTokens`。
 
+## 放得进上下文窗口的对话历史
+
+```ts
+import { trimHistory } from 'llmmend/messages'
+
+declare const history: { role: string; content: unknown }[] // 你的消息，保持发送时的形式
+
+const { messages, dropped, oversized } = trimHistory(history, {
+  budget: 128_000 - 4_000 - 2_000, // 上下文窗口 − 最大输出 − 工具和余量
+})
+// messages：系统提示词和放得下的最新几轮；dropped：其余部分，按原顺序
+```
+
+`trimHistory` 从最早的消息开始丢弃，直到对话放得进 `budget` 个 token，消息保持你本来发送的形式：Anthropic、OpenAI Chat Completions 和 Responses、Gemini、Ollama、AI SDK。它只整条保留或整条丢弃消息，永远不会把工具调用和它的结果分开。先丢弃整个轮次，再丢弃智能体循环中最早的工具交换。系统提示词（默认的 `keep-system` 下）、最新的用户消息和最后一条消息始终保留；如果连它们都放不下，它们会带着 `oversized: true` 返回。
+
 ## 输入无法逃逸的提示词
 
 ```ts
@@ -231,7 +246,7 @@ const { text } = await withRetry(async () =>
 | `llmmend/prompt`   | `safePrompt`, `trusted`, `escapeTags`                                                                                                                            |
 | `llmmend/cost`     | `estimateCost`, `toUsage`                                                                                                                                        |
 | `llmmend/retry`    | `classifyError`                                                                                                                                                  |
-| `llmmend/messages` | `estimateMessageTokens`                                                                                                                                          |
+| `llmmend/messages` | `trimHistory`, `estimateMessageTokens`                                                                                                                           |
 
 所有内容也从根模块重新导出：`import { extractJson } from 'llmmend'` 依然支持 tree-shaking。
 
@@ -249,7 +264,7 @@ const { text } = await withRetry(async () =>
 | `llmmend/prompt`   | ~0.6 kB                                                                  |
 | `llmmend/cost`     | ~0.7 kB                                                                  |
 | `llmmend/retry`    | ~1.4 kB                                                                  |
-| `llmmend/messages` | ~1.5 kB                                                                  |
+| `llmmend/messages` | ~2.1 kB                                                                  |
 
 ## 参与贡献
 

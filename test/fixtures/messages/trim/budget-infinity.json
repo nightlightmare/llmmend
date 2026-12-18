@@ -1,0 +1,34 @@
+{
+  "description": "budget Infinity keeps everything.",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Be brief."
+    },
+    {
+      "role": "user",
+      "content": "Hi"
+    },
+    {
+      "role": "assistant",
+      "content": "Hello"
+    }
+  ],
+  "tokens": [10, 10, 10],
+  "cases": [
+    {
+      "strategy": "keep-system",
+      "budget": "Infinity",
+      "kept": [0, 1, 2],
+      "tokens": 30,
+      "oversized": false
+    },
+    {
+      "strategy": "drop-oldest",
+      "budget": "Infinity",
+      "kept": [0, 1, 2],
+      "tokens": 30,
+      "oversized": false
+    }
+  ]
+}
