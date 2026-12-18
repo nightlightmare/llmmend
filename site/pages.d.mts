@@ -6,4 +6,4 @@ export function writePages(
   dir: string,
   options: { version: string; goatcounter: string },
 ): Record<string, string>
-export function sitemap(): string
+export function sitemap(options?: { date?: string }): string

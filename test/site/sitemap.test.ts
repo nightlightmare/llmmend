@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, resolveConfig } from 'vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-// @ts-expect-error: plain JavaScript, no declarations
 import { sitemap } from '../../site/pages.mjs'
 
 const site = (path: string) => fileURLToPath(new URL(`../../site/${path}`, import.meta.url))
