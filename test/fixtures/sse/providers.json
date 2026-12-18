@@ -1,0 +1,9 @@
+{
+  "anthropic": "anthropic",
+  "gemini": "gemini",
+  "ollama": "openai",
+  "ollama-responses": "openai-responses",
+  "openai": "openai",
+  "openai-responses": "openai-responses",
+  "openrouter": "openai"
+}

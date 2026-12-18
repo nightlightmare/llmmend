@@ -33,28 +33,7 @@ afterEach(() => {
 })
 
 describe('createSSEStream', () => {
-  it('writes events and plain values', async () => {
-    const stream = createSSEStream(
-      from<unknown>(
-        { data: 'hi', event: 'greeting', id: '1', retry: 3000 },
-        'plain text',
-        { type: 'text', index: 0, text: 'x' },
-        [1, 2],
-      ),
-    )
-    expect(await wire(stream)).toBe(
-      'event: greeting\nid: 1\nretry: 3000\ndata: hi\n\n' +
-        'data: plain text\n\n' +
-        'data: {"type":"text","index":0,"text":"x"}\n\n' +
-        'data: [1,2]\n\n',
-    )
-  })
-
-  it('splits multi-line data into data lines', async () => {
-    expect(await wire(createSSEStream(from({ data: 'a\nb\r\nc\rd' })))).toBe(
-      'data: a\ndata: b\ndata: c\ndata: d\n\n',
-    )
-  })
+  // How single items are encoded is shared with the Python suite: test/fixtures/cases/sse.json.
 
   it('reads back through parseSSE as it was sent', async () => {
     const message = fc.record(
@@ -79,12 +58,6 @@ describe('createSSEStream', () => {
         expect(events.map((e) => e.event)).toEqual(messages.map((m) => m.event ?? 'message'))
       }),
     )
-  })
-
-  it('refuses an event name or id that would break the event apart', async () => {
-    await expect(wire(createSSEStream(from({ data: 1, event: 'a\nb' })))).rejects.toThrow(TypeError)
-    await expect(wire(createSSEStream(from({ data: 1, id: 'a\rb' })))).rejects.toThrow(TypeError)
-    await expect(wire(createSSEStream(from({ data: 1, retry: 1.5 })))).rejects.toThrow(TypeError)
   })
 
   it('errors the stream when the source throws', async () => {

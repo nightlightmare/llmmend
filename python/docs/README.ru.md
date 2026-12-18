@@ -7,7 +7,7 @@
 [![CI](https://github.com/nightlightmare/llmmend/actions/workflows/python.yml/badge.svg)](https://github.com/nightlightmare/llmmend/actions/workflows/python.yml)
 [![license](https://img.shields.io/pypi/l/llmmend)](https://github.com/nightlightmare/llmmend/blob/main/python/LICENSE)
 
-**Чинит то, что вернула LLM.** Извлекает и исправляет JSON из ответов модели, читает JSON, который ещё приходит потоком, достаёт теги и блоки кода, режет текст под бюджет токенов. Чистый Python, без зависимостей, с типами.
+**Чинит то, что вернула LLM.** Извлекает и исправляет JSON из ответов модели, читает JSON, который ещё приходит потоком, достаёт теги и блоки кода, читает поток любого провайдера как один набор событий, режет текст под бюджет токенов. Чистый Python, без зависимостей, с типами.
 
 ```bash
 pip install llmmend
@@ -20,7 +20,7 @@ Python-пакет ведёт себя как [`llmmend` 0.6.0 в npm](https://gi
 | Модуль           | Что делает                                                                         |
 | ---------------- | ---------------------------------------------------------------------------------- |
 | `llmmend.json`   | Извлечение, исправление и проверка JSON из Ответа; неполный JSON; теги; блоки кода |
-| `llmmend.sse`    | Появится в 0.1.0: SSE-потоки любого провайдера как один набор событий              |
+| `llmmend.sse`    | SSE-потоки любого провайдера как один набор событий; отдача SSE                    |
 | `llmmend.chunk`  | Оценка токенов, разбиение и обрезка текста под бюджет токенов                      |
 | `llmmend.prompt` | Появится в 0.1.0: шаблоны промптов, экранирующие подставленное                     |
 | `llmmend.cost`   | Появится в 0.1.0: стоимость вызова по usage                                        |
@@ -216,6 +216,342 @@ TagTruncated(ok=False, error='truncated', partial='First, heat the oven')
 
 `Issue(code, at, detail, closed, path, from_type, to_type)` — один неизменяемый dataclass; каждый код заполняет поля из [таблицы Issues](https://github.com/nightlightmare/llmmend/blob/main/docs/api.ru.md#issues), где `from` и `to` переименованы в `from_type` и `to_type`.
 
+## `llmmend.sse`
+
+Читает поток server-sent events (SSE) любого провайдера как один набор событий, собирает его, читает JSON и вызовы инструментов, пока они приходят, и отдаёт SSE обратно в браузер. У каждой функции есть асинхронный двойник с `a` в начале (`stream_llm` и `astream_llm`); оба работают на одном коде, поэтому выдают одни и те же события. Асинхронные двойники работают в любом событийном цикле (asyncio, trio, anyio); только `aserve_sse(keep_alive=...)` нужен asyncio.
+
+### Источники
+
+| Источник                              | Синхронные функции                                    | Асинхронные функции           |
+| ------------------------------------- | ----------------------------------------------------- | ----------------------------- |
+| Итерируемые объекты                   | `Iterable[bytes \| str]`                              | `AsyncIterable[bytes \| str]` |
+| httpx                                 | ответ `client.stream(...)`                            | ответ `client.stream(...)`    |
+| requests                              | `requests.post(..., stream=True)`                     |                               |
+| aiohttp                               |                                                       | ответ `session.post(...)`     |
+| SDK Anthropic и OpenAI (сырые потоки) | `client.with_streaming_response.<method>.create(...)` | то же на асинхронном клиенте  |
+
+Ответ со статусом не 2xx бросает `LlmmendHttpError` до первого события, с `status`, `headers` (имена в нижнем регистре) и `body`. llmmend никогда не закрывает ответ: это делает блок `with`, который его открыл. Синхронная функция, получившая асинхронный источник, и наоборот, бросает `TypeError` с именем двойника. Разобранные объекты событий SDK (`stream=True` без `with_streaming_response`) источниками не являются: их поля отличаются от формата на проводе.
+
+### `stream_llm`
+
+```python
+import os
+
+import httpx
+from llmmend.sse import stream_llm
+
+body = {
+    "model": "claude-opus-5-5",
+    "max_tokens": 1024,
+    "stream": True,
+    "messages": [{"role": "user", "content": "Write a haiku about the sea."}],
+}
+headers = {"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"}
+
+with httpx.Client() as client:
+    with client.stream(
+        "POST", "https://api.anthropic.com/v1/messages", json=body, headers=headers
+    ) as res:
+        for ev in stream_llm(res):
+            if ev.type == "text":
+                print(ev.text, end="")
+            elif ev.type == "tool_call_start":
+                print("\ncalling", ev.name)
+            elif ev.type == "tool_call_delta":
+                print(ev.args_delta, end="")
+            elif ev.type == "done":
+                print("\nstop:", ev.stop_reason)
+            # в минорных версиях могут появиться новые типы событий
+```
+
+С асинхронным клиентом httpx:
+
+```python
+from llmmend.sse import astream_llm
+
+async with httpx.AsyncClient() as client:
+    async with client.stream(
+        "POST", "https://api.anthropic.com/v1/messages", json=body, headers=headers
+    ) as res:
+        async for ev in astream_llm(res):
+            if ev.type == "text":
+                print(ev.text, end="")
+```
+
+Без сети подойдёт любой итерируемый объект с кусками; кусок может кончаться где угодно, даже внутри символа UTF-8:
+
+```pycon
+>>> from llmmend.sse import stream_llm
+>>> chunks = [
+...     b'data: {"choices":[{"delta":{"content":"Hel"}}]}\n\ndata: {"choices":[{"del',
+...     b'ta":{"content":"lo"},"finish_reason":"stop"}]}\n\n',
+...     b"data: [DONE]\n\n",
+... ]
+>>> for ev in stream_llm(chunks):
+...     print(ev)
+TextEvent(type='text', index=0, text='Hel')
+TextEvent(type='text', index=0, text='lo')
+DoneEvent(type='done', stop_reason='end', raw_stop_reason='stop', response_id=None)
+
+```
+
+`stream_llm(source, *, provider="auto")` выдаёт LLM-события. `provider` — это `"auto"` (определить формат по потоку), `"anthropic"`, `"openai"` (Chat Completions, а также OpenRouter, Groq, Ollama, vLLM, LM Studio), `"openai-responses"`, `"gemini"` или свой адаптер; что читает каждый, описано в [`streamLlm`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.ru.md#streamllm). Неизвестное имя бросает `LlmmendError` с кодом `unknown_provider`.
+
+События — неизменяемые dataclass, различаются по `type`:
+
+| `type`                | Класс                     | Поля                                                                                           |
+| --------------------- | ------------------------- | ---------------------------------------------------------------------------------------------- |
+| `text`                | `TextEvent`               | `index`, `text`                                                                                |
+| `reasoning`           | `ReasoningEvent`          | `index`, `text`, `redacted`                                                                    |
+| `reasoning_signature` | `ReasoningSignatureEvent` | `index`, `signature`, `item_id`                                                                |
+| `tool_call_start`     | `ToolCallStartEvent`      | `index`, `id`, `name`, `custom`, `item_id`                                                     |
+| `tool_call_delta`     | `ToolCallDeltaEvent`      | `index`, `args_delta`                                                                          |
+| `usage`               | `UsageEvent`              | `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `reasoning_tokens` |
+| `done`                | `DoneEvent`               | `stop_reason`, `raw_stop_reason`, `response_id`                                                |
+| `error`               | `ErrorEvent`              | `message`, `raw`                                                                               |
+| `other`               | `OtherEvent`              | `raw` (`SSEEvent`)                                                                             |
+
+Что значит каждое поле и какие причины остановки (`end`, `max_tokens`, `tool_use`, `stop_sequence`, `refused`, `paused`, `error`, `unknown`) бывают у каждого провайдера, описано в [LLM-событиях](https://github.com/nightlightmare/llmmend/blob/main/docs/api.ru.md#llm-события). `done` приходит ровно один раз и всегда последним. Ошибка провайдера посреди потока приходит как `error`, затем `done` с `stop_reason="error"`; исключение не бросается.
+
+> **Usage у OpenAI:** передайте в запросе `"stream_options": {"include_usage": True}`, иначе OpenAI вообще не пришлёт usage.
+
+### `stream_text`, `collect_text` и вызовы инструментов
+
+```pycon
+>>> from llmmend.sse import collect_text, stream_text
+>>> list(stream_text(chunks))
+['Hel', 'lo']
+>>> collect_text(chunks)
+CollectedText(text='Hello', stop_reason='end', usage=None, response_id=None, tool_calls=())
+
+```
+
+`stream_text(source, *, provider="auto")` выдаёт только текст. `collect_text(source, *, provider="auto", tools=None, coerce=False)` читает весь поток и возвращает `CollectedText(text, stop_reason, usage, response_id, tool_calls)`; `usage` — последний `LlmUsage`, присланный провайдером. `acollect_text` — её асинхронный двойник.
+
+Каждый вызов инструмента проходит синтаксическое исправление и попадает в `tool_calls` в порядке блоков:
+
+```pycon
+>>> calls = [
+...     b'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_1","function":{"name":"weather","arguments":"{\\"city\\": \\"Par"}}]}}]}\n\n',
+...     b'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"is\\",}"}}]},"finish_reason":"tool_calls"}]}\n\n',
+...     b"data: [DONE]\n\n",
+... ]
+>>> res = collect_text(calls)
+>>> res.stop_reason
+'tool_use'
+>>> call = res.tool_calls[0]
+>>> call.ok, call.name, call.args, [issue.code for issue in call.issues]
+(True, 'weather', {'city': 'Paris'}, ['trailing_comma'])
+
+```
+
+`tools` сопоставляет каждому имени инструмента модель, как её принимает `model=` у `extract_json`; `coerce` повторяет то, что модель отвергла, как там же. С Pydantic:
+
+```python
+import httpx
+from pydantic import BaseModel
+from llmmend.sse import collect_text
+
+
+class Weather(BaseModel):
+    city: str
+    days: int = 1
+
+
+with httpx.Client() as client:
+    with client.stream("POST", URL, json=body, headers=headers) as response:
+        result = collect_text(response, tools={"get_weather": Weather})
+
+for call in result.tool_calls:
+    if call.ok is False:
+        print(call.name, call.error)  # верните как tool result с ошибкой
+    elif call.custom is False and isinstance(call.args, Weather):
+        print(call.args.city, call.args.days)
+```
+
+Пригодный вызов — `ToolCallOk(ok=True, index, id, name, custom=False, args, issues)`; у кастомного инструмента OpenAI Responses — `CustomToolCallOk(ok=True, custom=True, ..., input)` с его свободным текстом. Вызов, которым нельзя воспользоваться, — `ToolCallFailed(ok=False, index, id, name, custom, error, args_text, issues, schema_issues)`, где `error` — одно из `truncated` (никогда не дополняется: половину вызова выполнять небезопасно), `unparseable`, `max_depth`, `schema_mismatch` и `unknown_tool` (`tools` передан, но этого имени в нём нет); см. [Вызовы инструментов](https://github.com/nightlightmare/llmmend/blob/main/docs/api.ru.md#вызовы-инструментов). Модели, проверяющей асинхронно, нужна `acollect_text`; `collect_text` бросает `LlmmendError` с кодом `async_schema`.
+
+### `stream_json`
+
+```pycon
+>>> from llmmend.sse import stream_json
+>>> json_chunks = [
+...     b'data: {"choices":[{"delta":{"content":"{\\"items\\": [1,"}}]}\n\n',
+...     b'data: {"choices":[{"delta":{"content":" 2]}"},"finish_reason":"stop"}]}\n\n',
+...     b"data: [DONE]\n\n",
+... ]
+>>> for item in stream_json(json_chunks):
+...     if item.done:
+...         print(item.result.value, item.stop_reason)
+...     else:
+...         print(item.partial)
+{'items': [1]}
+{'items': [1, 2]}
+{'items': [1, 2]} end
+
+```
+
+`stream_json(source, *, provider="auto", model=None, pick="last", repair="full", expect="any", coerce=False)` выдаёт `StreamJsonPartial(done=False, partial, complete)` каждый раз, когда меняется частичное значение JSON в тексте, затем один `StreamJsonDone(done=True, partial, complete, result, text, stop_reason, raw_stop_reason, usage, error)`, где `result` — `extract_json` по всему Ответу с теми же опциями. Каждый кусок текста просматривается один раз, поэтому длинный Ответ стримится за линейное время. См. [`streamJson`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.ru.md#streamjson).
+
+### `stream_tool_calls`
+
+```pycon
+>>> from llmmend.sse import stream_tool_calls
+>>> for item in stream_tool_calls(calls):
+...     if item.done:
+...         print(item.stop_reason, item.tool_calls[0].ok)
+...     elif item.type == "tool_call":
+...         print(item.name, item.partial)
+weather {'city': 'Par'}
+weather {'city': 'Paris'}
+tool_use True
+
+```
+
+`stream_tool_calls(source, *, provider="auto", tools=None, coerce=False)` — для интерфейсов, которые показывают вызов, пока модель его пишет: выдаёт `ToolCallTextItem(type="text", text)` на каждый кусок текста, `ToolCallPartialItem(type="tool_call", index, id, name, custom, partial)` каждый раз, когда меняются частичные аргументы вызова, затем один `ToolCallsDone(done=True, ...)` со всем, что возвращает `collect_text`.
+
+### `parse_sse`
+
+```pycon
+>>> from llmmend.sse import parse_sse
+>>> list(parse_sse([b"event: ping\ndata: {}\n\nid: 7\ndata: a\n", b"data: b\n\n"]))
+[SSEEvent(event='ping', data='{}', id=None, retry=None), SSEEvent(event='message', data='a\nb', id='7', retry=None)]
+
+```
+
+`parse_sse(source)` и `aparse_sse(source)` принимают только итерируемые объекты и выдают `SSEEvent(event, data, id, retry)` так, как их читает [спецификация SSE](https://html.spec.whatwg.org/multipage/server-sent-events.html#event-stream-interpretation); `retry` остаётся в миллисекундах. См. [`parseSSE`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.ru.md#parsesse).
+
+### Свои адаптеры
+
+```pycon
+>>> import json
+>>> from llmmend.sse import DoneEvent, TextEvent
+>>> class MyProvider:
+...     """A Provider that sends {"t": "..."} pieces and {"end": true} at the end."""
+...
+...     name = "my-provider"
+...
+...     def create(self):
+...         def map_event(event):
+...             data = json.loads(event.data)
+...             if data.get("end"):
+...                 return [DoneEvent(stop_reason="end")]
+...             return [TextEvent(index=0, text=data["t"])] if data.get("t") else []
+...
+...         return map_event
+>>> collect_text([b'data: {"t": "Hi"}\n\ndata: {"end": true}\n\n'], provider=MyProvider()).text
+'Hi'
+
+```
+
+У адаптера есть `name` и `create()`, который вызывается один раз на поток и возвращает функцию, превращающую каждый `SSEEvent` в список LLM-событий; состояние потока держите в её замыкании. `stream_llm` добавляет гарантии сверху: останавливается после `done`, добавляет `done` после `error` и добавляет `done`, если поток закончился без него.
+
+### Отдача SSE
+
+```pycon
+>>> from llmmend.sse import SSEMessage, encode_sse, serve_sse
+>>> encode_sse(TextEvent(index=0, text="Hi"))
+b'data: {"type":"text","index":0,"text":"Hi"}\n\n'
+>>> b"".join(serve_sse(["plain text", SSEMessage(data={"a": 1}, event="note", id="7")]))
+b'data: plain text\n\nevent: note\nid: 7\ndata: {"a":1}\n\n'
+
+```
+
+`serve_sse(source)` и `aserve_sse(source, *, keep_alive=None)` превращают элементы в байты SSE, по одному `encode_sse(item)` на элемент: `str` идёт как есть, dataclass llmmend — как JSON из `to_wire` (тот JSON, что отправляет TypeScript-пакет), модель Pydantic — как её JSON, всё остальное — через `json.dumps`; `SSEMessage(data, event=None, id=None, retry=None)` задаёт остальные поля. Отправляйте их с `SSE_HEADERS` (`content-type: text/event-stream`, `cache-control: no-cache`, `x-accel-buffering: no`). Любой фреймворк стримит итератор байтов. Открывайте запрос к провайдеру внутри генератора, чтобы ушедший клиент его закрыл.
+
+FastAPI или Starlette:
+
+```python
+import httpx
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+from llmmend.sse import SSE_HEADERS, astream_llm, aserve_sse
+
+app = FastAPI()
+
+
+@app.post("/chat")
+async def chat() -> StreamingResponse:
+    async def events():
+        async with httpx.AsyncClient() as client:
+            async with client.stream("POST", URL, json=body, headers=headers) as res:
+                async for chunk in aserve_sse(astream_llm(res), keep_alive=15):
+                    yield chunk
+
+    return StreamingResponse(events(), headers=SSE_HEADERS)
+```
+
+Flask:
+
+```python
+import httpx
+from flask import Flask, Response
+from llmmend.sse import SSE_HEADERS, serve_sse, stream_llm
+
+app = Flask(__name__)
+
+
+@app.post("/chat")
+def chat() -> Response:
+    def events():
+        with httpx.Client() as client:
+            with client.stream("POST", URL, json=body, headers=headers) as res:
+                yield from serve_sse(stream_llm(res))
+
+    return Response(events(), headers=SSE_HEADERS)
+```
+
+Django:
+
+```python
+import httpx
+from django.http import StreamingHttpResponse
+from llmmend.sse import SSE_HEADERS, aserve_sse, astream_llm
+
+
+async def chat(request):
+    async def events():
+        async with httpx.AsyncClient() as client:
+            async with client.stream("POST", URL, json=body, headers=headers) as res:
+                async for chunk in aserve_sse(astream_llm(res)):
+                    yield chunk
+
+    return StreamingHttpResponse(events(), headers=SSE_HEADERS)
+```
+
+aiohttp:
+
+```python
+from aiohttp import ClientSession, web
+from llmmend.sse import SSE_HEADERS, aserve_sse, astream_llm
+
+
+async def chat(request: web.Request) -> web.StreamResponse:
+    out = web.StreamResponse(headers=SSE_HEADERS)
+    await out.prepare(request)
+    async with ClientSession() as session:
+        async with session.post(URL, json=body, headers=headers) as res:
+            async for chunk in aserve_sse(astream_llm(res)):
+                await out.write(chunk)
+    await out.write_eof()
+    return out
+```
+
+`keep_alive` — число секунд: если за это время не пришло ни одного элемента, `aserve_sse` отправляет строку-комментарий `:`, чтобы прокси не закрывали соединение. Ему нужен asyncio; у `serve_sse` его нет, потому что синхронный генератор ничего не может отправить, пока ждёт свой источник.
+
+### Отмена и очистка
+
+Опции `signal` нет. Чтобы остановиться, выйдите из цикла или отмените задачу (`asyncio.timeout`, группы задач); llmmend никогда не перехватывает `CancelledError`. Каждый генератор llmmend закрывает итератор, из которого читает, когда заканчивается, падает или закрывается. `break` из синхронного `for` закрывает генератор сразу; `break` из `async for` оставляет асинхронный генератор событийному циклу, поэтому закрывайте его сами, где важна быстрая очистка:
+
+```python
+import contextlib
+
+async with contextlib.aclosing(astream_llm(res)) as events:
+    async for ev in events:
+        if ev.type == "text" and "STOP" in ev.text:
+            break  # источник закрывается здесь, а не позже
+```
+
 ## `llmmend.chunk`
 
 Режет текст под бюджет токенов: для эмбеддингов и поиска (RAG) или для контекстного окна.
@@ -352,7 +688,7 @@ match extract_json(reply):
 
 - **Асинхронные валидаторы.** mypy выводит тип результата `aextract_json` из асинхронного валидатора, чей параметр аннотирован как `object`; с `Any` он откатывается к `Any`. pyright выводит тип в обоих случаях.
 - **Числа** читаются так же, как в `json.loads`: целые остаются точными `int`, остальные — `float`.
-- **Ошибки**: `LlmmendError` (с `code`) и `LlmmendJsonError`, который ещё и `ValueError`. Неверное использование, например `model`, который не модель и не вызываемый объект, бросает `TypeError`.
+- **Ошибки**: `LlmmendError` (с `code`); `LlmmendJsonError`, который ещё и `ValueError`; и `LlmmendHttpError` (код `http_error`) для потока, чей ответ не 2xx. Неверное использование, например `model`, который не модель и не вызываемый объект, бросает `TypeError`.
 
 ## Лицензия
 

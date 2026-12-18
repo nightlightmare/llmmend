@@ -18,6 +18,13 @@ ALLOWED = {
     "llmmend": set(),
     "llmmend.json": {"llmmend._errors", "llmmend._text"},
     "llmmend.chunk": {"llmmend._text"},
+    "llmmend.sse": {
+        "llmmend.json",
+        "llmmend._errors",
+        "llmmend._text",
+        "llmmend._usage",
+        "llmmend._wire",
+    },
 }
 
 PROBE = """
@@ -52,7 +59,8 @@ def problems() -> list[str]:
         own = {m for m in modules if m.startswith("llmmend.")}
         if target != "llmmend":  # a package's own private files are its own
             own = {m for m in own if m != target and not m.startswith(target + ".")}
-        extra = own - allowed
+        # An allowed package may load its own private files.
+        extra = {m for m in own if not any(m == a or m.startswith(a + ".") for a in allowed)}
         if extra:
             found.append(f"import {target} loads {sorted(extra)}")
         bad = [m for m in modules if m.split(".")[0] in FORBIDDEN or m in FORBIDDEN]

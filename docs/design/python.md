@@ -428,7 +428,7 @@ async `iter_bytes()` (the Anthropic and OpenAI SDKs' streaming responses), or `s
 `content.iter_any()` (aiohttp). A response whose status is not 2xx raises `LlmmendHttpError` before
 any event, with the body read (`read()`/`aread()`, `.text`, `await text()`, decoded with
 replacement). A sync function given an async iterable, or the reverse, raises `TypeError` naming
-the twin. `parse_sse` / `aparse_sse` take iterables only, as `parseSSE` takes streams only.
+the twin. A bare `bytes` or `str` is one chunk. `parse_sse` / `aparse_sse` take iterables only, as `parseSSE` takes streams only.
 **Why:** settled ("requests, httpx, SDK streams"); matches `streamLlm(response)` and its HTTP
 error (P4) without importing any client (P1). ADR 0008.
 
@@ -522,7 +522,7 @@ propagates. The docs show Starlette/FastAPI (`StreamingResponse`), Flask (`Respo
 generator serves all of them without depending on any (P1). ADR 0008.
 
 **54. Q:** `keep_alive`?
-**A:** Seconds (`float | None`, default off), async only. After that long without an item,
+**A:** Seconds (`float | None`, default off; `0` is off too, a negative value raises `ValueError`), async only. After that long without an item,
 `aserve_sse` yields `b":\n\n"`. It keeps one pending `anext()` task across keep-alive ticks
 (`asyncio.wait` with a timeout, never `wait_for`, which would cancel the source mid-item); on
 close it cancels that task and closes the source. It imports `asyncio` lazily and therefore needs

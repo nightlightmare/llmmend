@@ -17,3 +17,10 @@ In Python, streams come from many HTTP clients, half of them synchronous, and th
 - **A `cancel` callback or a `signal`-like object**: rejected, Python has cancellation built in.
 - **Per-framework helpers** (`starlette_response(...)`): rejected, each would need its framework at import time or a growing set of optional extras.
 - **Keep-alive in the sync generator with a background thread**: rejected, a thread per connection to send a comment is the wrong trade; `aserve_sse` is the answer for long-thinking models.
+
+## Amendments
+
+- **Slice `llmmend.sse` (issue #123)**: three details the design left open, settled closest to its intent.
+  - A bare `bytes` or `str` given to a sync function (`parse_sse(b"data: a\n\n")`) is read as one chunk, not iterated byte by byte or character by character, which would raise or misread; it is still a sync source, so the async twins reject it with the usual `TypeError`.
+  - The functions are typed as returning `Generator` / `AsyncGenerator` rather than `Iterator` / `AsyncIterator`, so `close()` and `aclose()` (and `contextlib.aclosing`) type-check on the result.
+  - `aserve_sse(keep_alive=0)` turns keep-alive off, as `keepAlive: 0` does in TypeScript; a negative value raises `ValueError`.

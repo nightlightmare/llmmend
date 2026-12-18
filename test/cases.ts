@@ -30,6 +30,13 @@ const NUMBERS: Record<string, number> = {
   '-0': -0,
 }
 
+/** Bytes from their hex digits. */
+function hexBytes(hex: string): Uint8Array {
+  const bytes = new Uint8Array(hex.length / 2)
+  for (let i = 0; i < bytes.length; i++) bytes[i] = Number.parseInt(hex.slice(2 * i, 2 * i + 2), 16)
+  return bytes
+}
+
 let segmenter: Intl.Segmenter | undefined
 
 /** The token counters a `{ $count }` names. */
@@ -40,14 +47,16 @@ const COUNTERS: Record<string, (text: string) => number> = {
 }
 
 /**
- * Replaces `{ $num }`, `{ $at }` (a UTF-16 offset, as is), `{ $shape }` (a schema), `{ $count }`
- * (a token counter) and `{ $regex }` (a regular expression).
+ * Replaces `{ $num }`, `{ $at }` (a UTF-16 offset, as is), `{ $shape }` (a schema), `{ $bytes }`
+ * (hex digits, as a `Uint8Array`), `{ $count }` (a token counter) and `{ $regex }` (a regular
+ * expression).
  */
 export function decode(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(decode)
   if (value !== null && typeof value === 'object') {
     const record = value as Record<string, unknown>
     if ('$num' in record) return NUMBERS[record.$num as string]
+    if ('$bytes' in record) return hexBytes(record.$bytes as string)
     if ('$at' in record) return record.$at
     if ('$shape' in record) return shapeSchema(record.$shape as Shape)
     if ('$count' in record) return COUNTERS[record.$count as string]
