@@ -21,7 +21,7 @@ from llmmend.json import (
 from llmmend.json._extract import follow_partial
 from llmmend.sse._events import LlmEvent, Provider, StopReason
 from llmmend.sse._sources import AClosing, AsyncSource, Closing, SyncSource
-from llmmend.sse._stream import astream_llm, stream_llm, usage_of
+from llmmend.sse._stream import aevents, events, usage_of
 
 T = TypeVar("T")
 
@@ -234,12 +234,12 @@ def stream_json(
     >>> [item.partial for item in stream_json(anthropic('{\\"a\\": [1', ', 2]}'))]
     [{'a': [1]}, {'a': [1, 2]}, {'a': [1, 2]}]
     """
-    events = stream_llm(source, provider=provider)
-    return _stream_json(events, model, pick, repair, expect, coerce)
+    stream = events(source, provider, "stream_json", "astream_json")
+    return _stream_json(stream, model, pick, repair, expect, coerce)
 
 
 def _stream_json(
-    events: Generator[LlmEvent, None, None],
+    stream: Generator[LlmEvent, None, None],
     model: Any,
     pick: Pick,
     repair: RepairLevel,
@@ -247,8 +247,8 @@ def _stream_json(
     coerce: bool,
 ) -> Generator[StreamJsonItem[Any], None, None]:
     follower = JsonFollower(pick, expect)
-    with Closing(events):
-        for event in events:
+    with Closing(stream):
+        for event in stream:
             item = follower.feed(event)
             if item is not None:
                 yield item
@@ -338,12 +338,12 @@ def astream_json(
     coerce: bool = False,
 ) -> AsyncGenerator[StreamJsonItem[Any], None]:
     """`stream_json` over an async source; the model may validate asynchronously."""
-    events = astream_llm(source, provider=provider)
-    return _astream_json(events, model, pick, repair, expect, coerce)
+    stream = aevents(source, provider, "astream_json", "stream_json")
+    return _astream_json(stream, model, pick, repair, expect, coerce)
 
 
 async def _astream_json(
-    events: AsyncGenerator[LlmEvent, None],
+    stream: AsyncGenerator[LlmEvent, None],
     model: Any,
     pick: Pick,
     repair: RepairLevel,
@@ -351,8 +351,8 @@ async def _astream_json(
     coerce: bool,
 ) -> AsyncGenerator[StreamJsonItem[Any], None]:
     follower = JsonFollower(pick, expect)
-    async with AClosing(events):
-        async for event in events:
+    async with AClosing(stream):
+        async for event in stream:
             item = follower.feed(event)
             if item is not None:
                 yield item

@@ -12,7 +12,7 @@ from llmmend.json._parser import ParseFailure, parse_json
 from llmmend.json._validate import AsyncValidator
 from llmmend.sse._events import LlmEvent, Provider
 from llmmend.sse._sources import AClosing, AsyncSource, Closing, SyncSource
-from llmmend.sse._stream import CollectedText, Collector, astream_llm, stream_llm
+from llmmend.sse._stream import CollectedText, Collector, aevents, events
 from llmmend.sse._tool_calls import afinish_tool_calls, finish_tool_calls
 
 
@@ -102,18 +102,18 @@ def stream_tool_calls(
     `ToolCallsDone` with everything `collect_text` returns (`tools` and `coerce` as there). Each
     delta re-parses that call's arguments.
     """
-    events = stream_llm(source, provider=provider)
-    return _stream_tool_calls(events, tools, coerce)
+    stream = events(source, provider, "stream_tool_calls", "astream_tool_calls")
+    return _stream_tool_calls(stream, tools, coerce)
 
 
 def _stream_tool_calls(
-    events: Generator[LlmEvent, None, None],
+    stream: Generator[LlmEvent, None, None],
     tools: Mapping[str, Any] | None,
     coerce: bool,
 ) -> Generator[StreamToolCallsItem, None, None]:
     follower = ToolCallFollower(tools)
-    with Closing(events):
-        for event in events:
+    with Closing(stream):
+        for event in stream:
             item = follower.feed(event)
             if item is not None:
                 yield item
@@ -131,18 +131,18 @@ def astream_tool_calls(
     coerce: bool = False,
 ) -> AsyncGenerator[StreamToolCallsItem, None]:
     """`stream_tool_calls` over an async source; tool models may validate asynchronously."""
-    events = astream_llm(source, provider=provider)
-    return _astream_tool_calls(events, tools, coerce)
+    stream = aevents(source, provider, "astream_tool_calls", "stream_tool_calls")
+    return _astream_tool_calls(stream, tools, coerce)
 
 
 async def _astream_tool_calls(
-    events: AsyncGenerator[LlmEvent, None],
+    stream: AsyncGenerator[LlmEvent, None],
     tools: Mapping[str, Any] | None,
     coerce: bool,
 ) -> AsyncGenerator[StreamToolCallsItem, None]:
     follower = ToolCallFollower(tools)
-    async with AClosing(events):
-        async for event in events:
+    async with AClosing(stream):
+        async for event in stream:
             item = follower.feed(event)
             if item is not None:
                 yield item

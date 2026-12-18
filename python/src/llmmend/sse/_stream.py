@@ -93,8 +93,15 @@ def stream_llm(
     >>> [ev.type for ev in stream_llm(chunks)]
     ['text', 'done']
     """
+    return events(source, provider, "stream_llm", "astream_llm")
+
+
+def events(
+    source: SyncSource, provider: Provider, name: str, twin: str
+) -> Generator[LlmEvent, None, None]:
+    """`stream_llm` for the function `name`, whose async twin is `twin` (for `TypeError`)."""
     adapter = resolve(provider)
-    return _stream(sync_source(source, "stream_llm", "astream_llm"), adapter)
+    return _stream(sync_source(source, name, twin), adapter)
 
 
 def _stream(open_chunks: Open, adapter: ProviderAdapter) -> Generator[LlmEvent, None, None]:
@@ -116,8 +123,15 @@ def astream_llm(
     Runs under any event loop. A `break` out of `async for` leaves the cleanup to the loop's
     finaliser: wrap the call in `contextlib.aclosing(...)` where prompt cleanup matters.
     """
+    return aevents(source, provider, "astream_llm", "stream_llm")
+
+
+def aevents(
+    source: AsyncSource, provider: Provider, name: str, twin: str
+) -> AsyncGenerator[LlmEvent, None]:
+    """`astream_llm` for the function `name`, whose sync twin is `twin` (for `TypeError`)."""
     adapter = resolve(provider)
-    return _astream(async_source(source, "astream_llm", "stream_llm"), adapter)
+    return _astream(async_source(source, name, twin), adapter)
 
 
 async def _astream(open_chunks: AOpen, adapter: ProviderAdapter) -> AsyncGenerator[LlmEvent, None]:
@@ -137,12 +151,12 @@ def stream_text(
     source: SyncSource, /, *, provider: Provider = "auto"
 ) -> Generator[str, None, None]:
     """Yield only the answer's text. Use `stream_llm` or `collect_text` to learn why it stopped."""
-    return _text(stream_llm(source, provider=provider))
+    return _text(events(source, provider, "stream_text", "astream_text"))
 
 
-def _text(events: Generator[LlmEvent, None, None]) -> Generator[str, None, None]:
-    with Closing(events):
-        for event in events:
+def _text(stream: Generator[LlmEvent, None, None]) -> Generator[str, None, None]:
+    with Closing(stream):
+        for event in stream:
             if event.type == "text":
                 yield event.text
 
@@ -151,12 +165,12 @@ def astream_text(
     source: AsyncSource, /, *, provider: Provider = "auto"
 ) -> AsyncGenerator[str, None]:
     """`stream_text` over an async source."""
-    return _atext(astream_llm(source, provider=provider))
+    return _atext(aevents(source, provider, "astream_text", "stream_text"))
 
 
-async def _atext(events: AsyncGenerator[LlmEvent, None]) -> AsyncGenerator[str, None]:
-    async with AClosing(events):
-        async for event in events:
+async def _atext(stream: AsyncGenerator[LlmEvent, None]) -> AsyncGenerator[str, None]:
+    async with AClosing(stream):
+        async for event in stream:
             if event.type == "text":
                 yield event.text
 
@@ -256,9 +270,9 @@ def collect_text(
     that validates asynchronously raises `LlmmendError("async_schema")`: use `acollect_text`.
     """
     collector = Collector()
-    events = stream_llm(source, provider=provider)
-    with Closing(events):
-        for event in events:
+    stream = events(source, provider, "collect_text", "acollect_text")
+    with Closing(stream):
+        for event in stream:
             collector.feed(event)
     calls = finish_tool_calls(collector.calls.values(), tools, coerce, "acollect_text")
     return CollectedText(**collector.fields(calls))
@@ -274,9 +288,9 @@ async def acollect_text(
 ) -> CollectedText:
     """`collect_text` over an async source; tool models may validate asynchronously."""
     collector = Collector()
-    events = astream_llm(source, provider=provider)
-    async with AClosing(events):
-        async for event in events:
+    stream = aevents(source, provider, "acollect_text", "collect_text")
+    async with AClosing(stream):
+        async for event in stream:
             collector.feed(event)
     calls = await afinish_tool_calls(collector.calls.values(), tools, coerce)
     return CollectedText(**collector.fields(calls))
