@@ -269,12 +269,16 @@ export function writePages(dir, options) {
   return inputs
 }
 
-/** sitemap.xml with every page and its translations. */
-export function sitemap() {
+/**
+ * sitemap.xml with every page and its translations, each dated `date` (YYYY-MM-DD, the build
+ * date by default): the pages change only when a build deploys them.
+ */
+export function sitemap({ date = new Date().toISOString().slice(0, 10) } = {}) {
   const entries = LANGS.flatMap((lang) =>
     TABS.map(
       (tab) => `  <url>
     <loc>${url(lang, tab)}</loc>
+    <lastmod>${date}</lastmod>
 ${LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${url(l, tab)}" />`).join('\n')}
   </url>`,
     ),

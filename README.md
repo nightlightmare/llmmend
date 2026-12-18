@@ -286,7 +286,7 @@ Docs: [python/README.md](https://github.com/nightlightmare/llmmend/blob/main/pyt
 
 ## Contributing
 
-Found a model reply that `llmmend` can't handle? [Open an issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.md) with the raw text: it becomes a test fixture.
+Found a model reply that `llmmend` can't handle? [Open an issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.yml) with the raw text: it becomes a test fixture. The same goes for a stream that doesn't parse: [report the stream](https://github.com/nightlightmare/llmmend/issues/new?template=broken-stream.yml).
 
 ## License
 
