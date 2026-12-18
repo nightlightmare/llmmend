@@ -4,7 +4,7 @@ The Python package `llmmend` is versioned independently of the npm package of th
 [ADR 0009](https://github.com/nightlightmare/llmmend/blob/main/docs/adr/0009-python-release-and-docs.md)).
 Each release states which npm version its behaviour matches. This file is written by hand.
 
-## 0.1.0
+## 0.1.0 — 2026-12-18
 
 The first release, with six modules: `json`, `sse`, `chunk`, `prompt`, `cost` and `retry`
 (`llmmend/messages` is TypeScript only for now). It has the behaviour of `llmmend` 0.6.0 on npm;
