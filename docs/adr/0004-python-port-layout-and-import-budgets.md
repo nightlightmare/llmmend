@@ -1,0 +1,14 @@
+# Python port in `python/`, with a lazy root and import isolation as its size budget
+
+The Python port of llmmend (issue #20) lives in this repository under `python/`: `pyproject.toml`, `uv.lock`, `src/llmmend/`, `tests/`, `scripts/`, its own `README.md`, `CHANGELOG.md` and a copy of `LICENSE` (a wheel can only include license files inside the project directory). It is pure Python for CPython 3.11–3.14 with no runtime dependencies, built with uv and the `uv_build` backend, linted and formatted with ruff, type-checked with mypy `--strict` (and pyright over the typing tests), tested with pytest and hypothesis. It is versioned independently of the npm package, starting at `0.1.0` (`0.0.1` only reserved the name), with a hand-written `python/CHANGELOG.md`; the README states which npm version the behaviour matches. This mirrors `nightlightmare/russkit` (its ADR 0013).
+
+Each TypeScript subpath is a Python module with the same name: packages `llmmend.json`, `llmmend.sse` and `llmmend.chunk` whose private files mirror the TypeScript files, and plain modules `llmmend.prompt`, `llmmend.cost`, `llmmend.retry`. The root package re-exports every public name **lazily** through a module-level `__getattr__` (PEP 562), with the same imports under `if TYPE_CHECKING:` for type checkers and `__all__` listing every name. In Python, `import llmmend.json` always executes `llmmend/__init__.py`; an eager root, as russkit has, would load the whole package for every import and break the rule that importing one module does not pull in the others.
+
+There is no bundle to measure, so the "typical import + full subpath" budget rule becomes **import isolation**: a test imports each module in a fresh interpreter and checks `sys.modules` against an allow-list (`llmmend.json` may load only `_errors` and `_text`; `llmmend.sse` may load `llmmend.json` and the shared modules; `chunk`, `prompt`, `cost` and `retry` load no other public module; no typical import loads `asyncio`, `email`, `http`, `urllib` or `importlib.metadata`), and touching every name in `llmmend.__all__` is the full-package entry. The whole package has one byte budget: the built wheel stays at or under 120 kB. As in russkit's ADR 0017, a slice may lower the limit to its measured size plus about 10 %; raising it needs an amendment to this ADR. The exact allow-lists are in `docs/design/python.md` §2.10.
+
+## Considered Options
+
+- **A separate repository with a shared fixtures submodule** (the original plan in #20): rejected when the issue was reopened; a behaviour change must update both implementations and the fixtures in one PR.
+- **An eager root like russkit's**: rejected, see above.
+- **Gating import time in CI**: rejected, CI timings are too noisy; the README reports the measured `-X importtime` figures at release instead.
+- **No budget at all for Python**: rejected, an accidental `import asyncio` or a cross-module import is exactly the regression the size-limit entries exist to catch.

@@ -12,17 +12,18 @@ export interface MessageTokenOptions {
   mediaTokens?: number
 }
 
-// Per tokenizer: tokens each message adds besides its content, tokens each tool call or result
-// part in it adds, and tokens per media part. Overheads are provisional: OpenAI documents 3 per
-// message for its chat models; the rest awaits measurement against the Providers' counting
-// endpoints. Media is a full-size image: 1024×1024 at high detail on OpenAI's tile models
-// (85 + 4 × 170), Claude's standard-tier image cap, Gemini 3's default image resolution. Errs
-// high, the safe side.
-const PRESETS: Record<Tokenizer, [message: number, toolPart: number, media: number]> = {
-  o200k: [3, 3, 765],
-  claude: [3, 3, 1568],
-  gemini: [3, 3, 1120],
+// Tokens each message adds besides its content, and each tool call or result part in it.
+// Provisional: OpenAI documents 3 per message for its chat models; the rest awaits measurement
+// against the Providers' counting endpoints.
+const OVERHEAD: Record<Tokenizer, { message: number; toolPart: number }> = {
+  o200k: { message: 3, toolPart: 3 },
+  claude: { message: 3, toolPart: 3 },
+  gemini: { message: 3, toolPart: 3 },
 }
+
+// A full-size image: 1024×1024 at high detail on OpenAI's tile models (85 + 4 × 170), Claude's
+// standard-tier image cap, Gemini 3's default image resolution. Errs high, the safe side.
+const MEDIA_TOKENS: Record<Tokenizer, number> = { o200k: 765, claude: 1568, gemini: 1120 }
 
 const METADATA =
   /^(?:type|role|id|status|signature|thoughtSignature|encrypted_content|cache_control|providerOptions|providerMetadata|mimeType|media_type|mediaType|detail)$|(?:_id|Id)$/
@@ -52,11 +53,11 @@ export function messageCounter(
   caller: string,
 ): (message: object) => number {
   const tokenizer = options.tokenizer ?? 'o200k'
-  if (!Object.hasOwn(PRESETS, tokenizer))
+  if (!Object.hasOwn(OVERHEAD, tokenizer))
     throw new TypeError(`${caller}: unknown tokenizer "${tokenizer}"`)
   const count = options.countTokens ?? ((text: string) => estimateTokens(text, { tokenizer }))
-  const [perMessage, toolPart, preset] = PRESETS[tokenizer]
-  const media = options.mediaTokens ?? preset
+  const media = options.mediaTokens ?? MEDIA_TOKENS[tokenizer]
+  const { message: perMessage, toolPart } = OVERHEAD[tokenizer]
   // The objects on the current path, so a cycle is walked once instead of forever.
   const path = new Set<object>()
 

@@ -1,0 +1,16 @@
+# Python release from `py-v*` tags with PyPI Trusted Publishing; Python docs in `python/` and `python/docs/`
+
+The Python package releases independently of npm, the way russkit does (its ADR 0016). Pushing a tag `py-v<version>` runs `.github/workflows/release-python.yml`. Its `build` job fails unless the tag equals `py-v` plus the version in `python/pyproject.toml` (`uv version --short`), then runs ruff, mypy and pytest, builds the sdist and wheel with `uv build`, checks the wheel size budget (ADR 0004), runs the smoke test (the wheel installed into a clean virtual environment, the README doctests, the import-isolation check) and uploads `python/dist/` as an artifact. The `publish` job, the only one with `id-token: write`, runs in the GitHub environment `pypi`, downloads the artifact and runs `pypa/gh-action-pypi-publish` with `attestations: true`. No token is stored anywhere. The npm release workflow runs on pushes to `main` only, so `py-v*` tags never trigger it, and npm's changesets play no part in Python releases: `python/CHANGELOG.md` is written by hand.
+
+Release steps: `uv version <x.y.z>` in `python/`, date that version's section in `python/CHANGELOG.md`, merge to `main`, tag the merge commit `py-v<x.y.z>`, push the tag. No GitHub Release is created for Python tags for now.
+
+One-time setup the maintainer does by hand: on pypi.org, project `llmmend` (it exists through the `0.0.1` name reservation) → Publishing → add a GitHub trusted publisher with owner `nightlightmare`, repository `llmmend`, workflow `release-python.yml`, environment `pypi`; create the environment `pypi` in the repository settings (optionally with required reviewers and a `py-v*` tag rule); optionally protect `py-v*` tags with a ruleset. Until the publisher exists, `publish` fails with an authentication error and nothing is uploaded.
+
+The Python docs follow ADR 0003, applied relative to the package root: `python/README.md` is English and the PyPI long description; its translations are `python/docs/README.zh-CN.md` and `python/docs/README.ru.md`, each opening with the language switcher in absolute GitHub links (PyPI does not resolve relative links). `scripts/check-i18n.mjs` checks the trio like the root docs, stripping `#` comments in `python` and `pycon` code blocks, and fails on any `python/README.*` besides `README.md`. There is no separate Python `docs/api.md`: the Python README is the reference for signatures, options, results and Python-specific rules, and links to `docs/api.md` sections for the shared semantics, which are identical by ADR 0005. The root README and its translations get a short Python section pointing to `python/README.md`.
+
+## Considered Options
+
+- **Publishing with an API token stored as a secret**: rejected, Trusted Publishing needs none and gives attestations.
+- **One version for npm and PyPI**: rejected, the packages ship on their own schedules; the Python README says which npm version its behaviour matches.
+- **Python README translations beside `python/README.md`**: rejected, PyPI would not pick them up by mistake (the README is named in `pyproject.toml`), but one rule for every README in the repository is easier to keep.
+- **A full Python API reference in three languages**: rejected, a second reference of the same behaviour would drift from `docs/api.md`.
