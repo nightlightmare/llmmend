@@ -16,7 +16,7 @@ Design: `docs/design/promo.md` Q3, Q4, Q11; ADR 0016.
   - a leading `markdown` element: "Accepted replies become test fixtures in the public repository."
 - Add `broken-stream.yml`: `title: "Broken stream: "`, `labels: [needs-triage]`; fields `stream` (textarea, `render: text`, required), `server` (dropdown: Anthropic, OpenAI, OpenAI Responses, Gemini, OpenRouter, Ollama, vLLM, llama.cpp server, LM Studio, Other), `provider` (input: the `provider` option used), `actual` (textarea, `render: text`), `expected` (textarea), `version`, `link`, `consent` (same as above, with "stream" for "reply").
 - README "Contributing" in all three languages: link `…/issues/new?template=broken-reply.yml`, and mention streams (`template=broken-stream.yml`). The README ships with npm, so this rides along with the next release; no changeset.
-- `test/site/issue-forms.test.ts`: parse both forms as YAML (`yaml` is already in the lockfile through tooling; if not, use a small devDependency or Node's JSON-compatible subset check) and assert: required top-level keys, unique `id`s matching `^[A-Za-z0-9_-]+$`, and the exact id set the playground will use (export the list from `site/src/report.ts` in slice 04; until then, a constant in the test).
+- `test/site/issue-forms.test.ts`: parse both forms with `yaml` (2.9.1 is already in the lockfile as a transitive dependency; add it as a direct devDependency, never import it transitively) and assert: required top-level keys, unique `id`s matching `^[A-Za-z0-9_-]+$`, and the exact id set the playground will use (export the list from `site/src/report.ts` in slice 04; until then, a constant in the test).
 
 ## Acceptance criteria
 
