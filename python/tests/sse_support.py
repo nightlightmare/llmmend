@@ -161,8 +161,9 @@ class FakeHttpx(_Response):
         self.stream = self._SyncStream()
 
     def iter_bytes(self, chunk_size: int | None = None) -> Tracked:
-        self.iterator = Tracked(split_at(self.body, [7, 50, 51]))
-        return self.iterator
+        iterator = Tracked(split_at(self.body, [7, 50, 51]))
+        self.iterator = iterator
+        return iterator
 
     def aiter_bytes(self) -> AsyncIterator[bytes]:
         raise RuntimeError("Attempted to call an async iterator on a sync stream.")
@@ -184,8 +185,9 @@ class FakeAsyncHttpx(_Response):
         self.stream = self._AsyncStream()
 
     def aiter_bytes(self, chunk_size: int | None = None) -> ATracked:
-        self.iterator = ATracked(split_at(self.body, [7, 50, 51]))
-        return self.iterator
+        iterator = ATracked(split_at(self.body, [7, 50, 51]))
+        self.iterator = iterator
+        return iterator
 
     def iter_bytes(self) -> Iterator[bytes]:
         raise RuntimeError("Attempted to call a sync iterator on an async stream.")
@@ -207,8 +209,9 @@ class FakeRequests(_Response):
 
     def iter_content(self, chunk_size: int | None = 1, decode_unicode: bool = False) -> Tracked:
         self.chunk_sizes.append(chunk_size)
-        self.iterator = Tracked(split_at(self.body, [3, 30]))
-        return self.iterator
+        iterator = Tracked(split_at(self.body, [3, 30]))
+        self.iterator = iterator
+        return iterator
 
     def __iter__(self) -> Iterator[bytes]:
         raise AssertionError("llmmend must read iter_content(chunk_size=None)")
@@ -226,8 +229,9 @@ class FakeAiohttp(_Response):
             self._owner = owner
 
         def iter_any(self) -> ATracked:
-            self._owner.iterator = ATracked(split_at(self._owner.body, [5, 9]))
-            return self._owner.iterator
+            iterator = ATracked(split_at(self._owner.body, [5, 9]))
+            self._owner.iterator = iterator
+            return iterator
 
     def __init__(self, body: bytes, status: int = 200, **kwargs: Any) -> None:
         super().__init__(body, status, **kwargs)
@@ -246,8 +250,9 @@ class FakeSdk(_Response):
         self.status_code = status
 
     def iter_bytes(self, chunk_size: int | None = None) -> Tracked:
-        self.iterator = Tracked(split_at(self.body, [11]))
-        return self.iterator
+        iterator = Tracked(split_at(self.body, [11]))
+        self.iterator = iterator
+        return iterator
 
     def read(self) -> bytes:
         return self.body
@@ -261,8 +266,9 @@ class FakeAsyncSdk(_Response):
         self.status_code = status
 
     def iter_bytes(self, chunk_size: int | None = None) -> ATracked:
-        self.iterator = ATracked(split_at(self.body, [11]))
-        return self.iterator
+        iterator = ATracked(split_at(self.body, [11]))
+        self.iterator = iterator
+        return iterator
 
     async def read(self) -> bytes:
         return self.body

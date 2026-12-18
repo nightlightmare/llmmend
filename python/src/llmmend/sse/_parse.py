@@ -79,7 +79,7 @@ class EventParser:
                 yield event
 
 
-def parse_sse(source: Iterable[bytes] | Iterable[str], /) -> Generator[SSEEvent, None, None]:
+def parse_sse(source: Iterable[bytes | str] | bytes, /) -> Generator[SSEEvent, None, None]:
     r"""Parse a server-sent event stream into events, per the WHATWG spec.
 
     Chunks (`bytes` or `str`) may split lines and UTF-8 characters anywhere. An event still
@@ -98,9 +98,7 @@ def _parse(chunks: Iterator[Chunk]) -> Generator[SSEEvent, None, None]:
             yield from parser.push(chunk)
 
 
-def aparse_sse(
-    source: AsyncIterable[bytes] | AsyncIterable[str], /
-) -> AsyncGenerator[SSEEvent, None]:
+def aparse_sse(source: AsyncIterable[bytes | str], /) -> AsyncGenerator[SSEEvent, None]:
     """`parse_sse` over an async iterable of `bytes` or `str`."""
     return _aparse(async_iterable(source, "aparse_sse", "parse_sse"))
 

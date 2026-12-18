@@ -420,7 +420,10 @@ def test_stream_json_options_and_models() -> None:
         return int(value["y"]) * 2
 
     items = alist(astream_json(aiterate(chunks), provider="anthropic", model=amodel))
-    assert items[-1].result.value == 44  # type: ignore[union-attr]
+    last = items[-1]
+    assert isinstance(last, StreamJsonDone)
+    assert last.result.ok is True
+    assert last.result.value == 44
     with pytest.raises(LlmmendError, match="use astream_json") as caught:
         list(stream_json(chunks, provider="anthropic", model=amodel))
     assert caught.value.code == "async_schema"

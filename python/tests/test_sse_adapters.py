@@ -23,7 +23,8 @@ def mapping(provider: str, *payloads: Any, event: str = "message") -> list[Any]:
     for p in payloads:
         data = p if isinstance(p, str) else json.dumps(p)
         out.extend(mapper(SSEEvent(event=event, data=data)))
-    return to_wire(out)
+    wire: list[Any] = to_wire(out)
+    return wire
 
 
 def types(events: list[Any]) -> list[str]:
@@ -660,7 +661,8 @@ def test_javascript_readers() -> None:
     assert parse_object("[1, 2]") == {}
     assert parse_object('"x"') is None
     assert parse_object("[" * 100_000) is None
-    assert [truthy(v) for v in (None, False, 0, 0.0, float("nan"), "", {}, [], "0", 1, True)] == [
+    values: list[Any] = [None, False, 0, 0.0, float("nan"), "", {}, [], "0", 1, True]
+    assert [truthy(v) for v in values] == [
         *[False] * 6,
         True,
         True,

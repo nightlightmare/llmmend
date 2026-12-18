@@ -156,7 +156,7 @@ def test_error_bodies_from_text_and_repeated_headers() -> None:
                 raise AssertionError("not read")
 
     with pytest.raises(LlmmendHttpError) as caught:
-        alist(astream_text(TextAttr()))  # type: ignore[arg-type]
+        alist(astream_text(TextAttr()))
     assert caught.value.body == "missing"
 
     class Nothing:
@@ -214,10 +214,10 @@ def test_a_sync_async_mismatch_names_the_twin(call: Any, source: Any, twin: str)
 
 def test_sdk_responses_of_the_wrong_kind() -> None:
     with pytest.raises(TypeError, match=r"use astream_llm\(\)"):
-        list(stream_llm(FakeAsyncSdk(TEXT)))
+        list(stream_llm(FakeAsyncSdk(TEXT)))  # type: ignore[arg-type]
     response = FakeSdk(TEXT)
     with pytest.raises(TypeError, match=r"use stream_llm\(\)"):
-        alist(astream_llm(response))
+        alist(astream_llm(response))  # type: ignore[arg-type]
     assert response.iterator.closed == 1
     assert response.closed == 0
 
@@ -230,7 +230,7 @@ def test_anything_else_is_a_type_error(call: Any) -> None:
 
 def test_a_bare_str_or_bytes_is_one_chunk() -> None:
     assert [e.data for e in parse_sse("data: a\n\n")] == ["a"]
-    assert [e.data for e in parse_sse(bytearray(b"data: b\n\n"))] == ["b"]
+    assert [e.data for e in parse_sse(bytearray(b"data: b\n\n"))] == ["b"]  # type: ignore[arg-type]
     assert [e.type for e in stream_llm(TEXT)] == ["text", "done"]
 
 

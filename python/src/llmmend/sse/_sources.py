@@ -57,15 +57,11 @@ class AiohttpResponse(Protocol):
     def content(self) -> _AiohttpContent: ...
 
 
-SyncSource: TypeAlias = Iterable[bytes] | Iterable[str] | IterBytesResponse | IterContentResponse
-"""What the sync stream functions read."""
+SyncSource: TypeAlias = Iterable[bytes | str] | bytes | IterBytesResponse | IterContentResponse
+"""What the sync stream functions read; a single `str` or `bytes` is one chunk."""
 
 AsyncSource: TypeAlias = (
-    AsyncIterable[bytes]
-    | AsyncIterable[str]
-    | AiterBytesResponse
-    | AsyncIterBytesResponse
-    | AiohttpResponse
+    AsyncIterable[bytes | str] | AiterBytesResponse | AsyncIterBytesResponse | AiohttpResponse
 )
 """What the async stream functions read."""
 
