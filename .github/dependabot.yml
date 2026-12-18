@@ -14,3 +14,10 @@ updates:
     groups:
       actions:
         patterns: ['*']
+  - package-ecosystem: uv
+    directory: /python
+    schedule:
+      interval: weekly
+    groups:
+      dev-dependencies:
+        patterns: ['*']

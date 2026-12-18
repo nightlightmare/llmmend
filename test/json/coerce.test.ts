@@ -2,6 +2,7 @@ import { type } from 'arktype'
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
+import * as api from '../../src/json/index'
 import {
   extractAllJson,
   extractJson,
@@ -10,6 +11,7 @@ import {
   type StandardSchemaV1,
 } from '../../src/json/index'
 import { collectText, streamJson } from '../../src/sse/index'
+import { cases, expectCase, named } from '../cases'
 
 /** The same shape in each library. */
 const schemas: [string, StandardSchemaV1][] = [
@@ -108,36 +110,14 @@ describe.each(schemas)('coerce with %s', (_, schema) => {
   })
 })
 
+// The examples that need no schema library are shared with the Python suite, with a schema
+// stand-in both can build: test/fixtures/cases/json-coerce.json. The tests above stay here because
+// they exercise zod, valibot and arktype; the ones below need an async schema or the SSE module.
+describe('coerce: shared cases', () => {
+  it.each(named(cases('json-coerce')))('%s', (_, c) => expectCase(api, c))
+})
+
 describe('coerce', () => {
-  it('leaves strings that are not numbers, booleans or null alone', () => {
-    const schema = z.object({ n: z.number() })
-    for (const text of ['" 42"', '"042"', '"1,5"', '"True"', '"NaN"']) {
-      expect(extractJson(`{"n": ${text}}`, { schema, coerce: true })).toMatchObject({
-        ok: false,
-        issues: [],
-      })
-    }
-  })
-
-  it('keeps a change only when the issue at its path goes away', () => {
-    const schema = z.object({ n: z.number().min(10) })
-    // 3 is still too small: the string stays, and nothing is recorded.
-    expect(extractJson('{"n": "3"}', { schema, coerce: true })).toMatchObject({
-      ok: false,
-      value: { n: '3' },
-      issues: [],
-    })
-  })
-
-  it('makes at most 32 changes', () => {
-    const keys = Array.from({ length: 40 }, (_, i) => `k${i}`)
-    const schema = z.object(Object.fromEntries(keys.map((k) => [k, z.number()])))
-    const text = JSON.stringify(Object.fromEntries(keys.map((k) => [k, '1'])))
-    const result = extractJson(text, { schema, coerce: true })
-    expect(result).toMatchObject({ ok: false, error: 'schema_mismatch' })
-    expect(result.issues.filter((i) => i.code === 'coerced')).toHaveLength(32)
-  })
-
   it('validates asynchronously when the schema does', async () => {
     const schema = z.object({ n: z.number() }).refine(async (o) => o.n > 0)
     expect(await extractJsonAsync('{"n": "3"}', { schema, coerce: true })).toMatchObject({

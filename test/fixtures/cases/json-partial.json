@@ -1,0 +1,293 @@
+[
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"title\": \"Hel"],
+    "returns": {
+      "value": {
+        "title": "Hel"
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"title\": \"Hello\""],
+    "returns": {
+      "value": {
+        "title": "Hello"
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"n\": 12"],
+    "returns": {
+      "value": {},
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"n\": 12,"],
+    "returns": {
+      "value": {
+        "n": 12
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"n\": 1."],
+    "returns": {
+      "value": {},
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"n\": -"],
+    "returns": {
+      "value": {},
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"ok\": tru"],
+    "returns": {
+      "value": {},
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"ok\": true"],
+    "returns": {
+      "value": {},
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"ok\": true "],
+    "returns": {
+      "value": {
+        "ok": true
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"a\": [1, 2"],
+    "returns": {
+      "value": {
+        "a": [1]
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"a\": [1, 2]"],
+    "returns": {
+      "value": {
+        "a": [1, 2]
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"a\": \"x\", \"b"],
+    "returns": {
+      "value": {
+        "a": "x"
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"a\": \"x\", \"b\":"],
+    "returns": {
+      "value": {
+        "a": "x"
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"a\": \"line\\"],
+    "returns": {
+      "value": {
+        "a": "line"
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"a\": \"caf\\u00"],
+    "returns": {
+      "value": {
+        "a": "caf"
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["["],
+    "returns": {
+      "value": [],
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{"],
+    "returns": {
+      "value": {},
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{'a': True"],
+    "returns": {
+      "value": {},
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"a\": -Inf"],
+    "returns": {
+      "value": {},
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["[-I"],
+    "returns": {
+      "value": [],
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{'a': True,"],
+    "returns": {
+      "value": {
+        "a": true
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{name: \"Ada\", tags: [\"x\""],
+    "returns": {
+      "value": {
+        "name": "Ada",
+        "tags": ["x"]
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"ok\": true}"],
+    "returns": {
+      "value": {
+        "ok": true
+      },
+      "complete": true
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["```json\n[1, 2]\n```\nDone"],
+    "returns": {
+      "value": [1, 2],
+      "complete": true
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["Here's the data:\n```json\n{\"title\": \"Hi"],
+    "returns": {
+      "value": {
+        "title": "Hi"
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"a\": 1}\n{\"b\": 2"],
+    "returns": {
+      "value": {
+        "a": 1
+      },
+      "complete": true
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["Fill in {placeholders}: {\"a\": \"x"],
+    "returns": {
+      "value": {
+        "a": "x"
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": [""],
+    "returns": {
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["Here is the \"answer\": 42"],
+    "returns": {
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"e\": \"\\ud83c"],
+    "returns": {
+      "value": {
+        "e": "\ud83c"
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["{\"e\": \"\\ud83c\\udf0a\""],
+    "returns": {
+      "value": {
+        "e": "🌊"
+      },
+      "complete": false
+    }
+  },
+  {
+    "call": "parsePartialJson",
+    "args": ["😀 [1, \"🌊"],
+    "returns": {
+      "value": [1, "🌊"],
+      "complete": false
+    }
+  }
+]

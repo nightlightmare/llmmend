@@ -1,0 +1,118 @@
+[project]
+name = "llmmend"
+version = "0.1.0"
+description = "Extract & repair JSON from LLM replies, parse SSE streams from any provider, token-aware text chunking, safe prompt templates, cost from usage, provider error classification. Pure Python, zero dependencies."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "nightlightmare" }]
+requires-python = ">=3.11"
+dependencies = []
+keywords = [
+  "anthropic",
+  "chunking",
+  "json",
+  "json-repair",
+  "llm",
+  "openai",
+  "partial-json",
+  "prompt-injection",
+  "rag",
+  "server-sent-events",
+  "sse",
+  "streaming",
+  "text-splitter",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Topic :: Software Development :: Libraries",
+  "Topic :: Text Processing",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/nightlightmare/llmmend/tree/main/python#readme"
+Repository = "https://github.com/nightlightmare/llmmend"
+Issues = "https://github.com/nightlightmare/llmmend/issues"
+Changelog = "https://github.com/nightlightmare/llmmend/blob/main/python/CHANGELOG.md"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+  "coverage[toml]>=7.10",
+  "hypothesis>=6.140",
+  "mypy>=1.18",
+  "pyright[nodejs]>=1.1.400",
+  "pytest>=8.4",
+  "ruff>=0.14",
+]
+bench = ["json-repair>=0.50", "partial-json-parser>=0.2.1"]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF", "PT", "C4", "PIE", "RET", "N", "D"]
+ignore = [
+  "D105", # magic methods
+  "D107", # __init__
+  "D203", # one blank line before class (conflicts with D211)
+  "D213", # multi-line summary on the second line (conflicts with D212)
+  "D401", # noun-phrase summaries, as in the TypeScript JSDoc the modules mirror
+  "N818", # SchemaMismatch is the name the design fixes
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+"scripts/**" = ["D"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src", "tests"]
+warn_unused_ignores = true
+
+[tool.pyright]
+pythonVersion = "3.11"
+typeCheckingMode = "strict"
+reportUnnecessaryTypeIgnoreComment = "error"
+# `# type: ignore` is for mypy; pyright has its own `# pyright: ignore` (tests/typing).
+enableTypeIgnoreComments = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "src", "README.md"]
+addopts = [
+  "--strict-markers",
+  "--strict-config",
+  "-ra",
+  "--doctest-modules",
+  "--doctest-glob=README.md",
+]
+markers = ["perf: timing tests, excluded from the coverage run (-m 'not perf')"]
+xfail_strict = true
+
+[tool.coverage.run]
+source = ["llmmend"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+skip_covered = false
+exclude_also = ["if TYPE_CHECKING:", "@overload", "raise AssertionError", "\\.\\.\\.$"]

@@ -1,69 +1,15 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
+import * as api from '../../src/json/index'
 import { parsePartialJson } from '../../src/json/index'
+import { cases, expectCase, named } from '../cases'
 
+// The examples are shared with the Python suite: test/fixtures/cases/json-partial.json.
 describe('parsePartialJson', () => {
-  it.each([
-    ['{"title": "Hel', { title: 'Hel' }],
-    ['{"title": "Hello"', { title: 'Hello' }],
-    ['{"n": 12', {}],
-    ['{"n": 12,', { n: 12 }],
-    ['{"n": 1.', {}],
-    ['{"n": -', {}],
-    ['{"ok": tru', {}],
-    ['{"ok": true', {}],
-    ['{"ok": true ', { ok: true }],
-    ['{"a": [1, 2', { a: [1] }],
-    ['{"a": [1, 2]', { a: [1, 2] }],
-    ['{"a": "x", "b', { a: 'x' }],
-    ['{"a": "x", "b":', { a: 'x' }],
-    ['{"a": "line\\', { a: 'line' }],
-    ['{"a": "caf\\u00', { a: 'caf' }],
-    ['[', []],
-    ['{', {}],
-    ["{'a': True", {}],
-    ['{"a": -Inf', {}],
-    ['[-I', []],
-    ["{'a': True,", { a: true }],
-    ['{name: "Ada", tags: ["x"', { name: 'Ada', tags: ['x'] }],
-  ])('reads %j as %j', (text, value) => {
-    expect(parsePartialJson(text)).toEqual({ value, complete: false })
-  })
+  it.each(named(cases('json-partial')))('%s', (_, c) => expectCase(api, c))
 
-  it('reports a finished value as complete', () => {
-    expect(parsePartialJson('{"ok": true}')).toEqual({ value: { ok: true }, complete: true })
-    expect(parsePartialJson('```json\n[1, 2]\n```\nDone')).toEqual({
-      value: [1, 2],
-      complete: true,
-    })
-  })
-
-  it('skips a preamble and a code fence', () => {
-    expect(parsePartialJson('Here\'s the data:\n```json\n{"title": "Hi')).toEqual({
-      value: { title: 'Hi' },
-      complete: false,
-    })
-  })
-
-  it('reads the first object or array only', () => {
-    expect(parsePartialJson('{"a": 1}\n{"b": 2')).toEqual({ value: { a: 1 }, complete: true })
-  })
-
-  it('skips prose brackets that cannot be JSON', () => {
-    expect(parsePartialJson('Fill in {placeholders}: {"a": "x')).toEqual({
-      value: { a: 'x' },
-      complete: false,
-    })
-  })
-
-  it('returns undefined until an object or array starts', () => {
-    expect(parsePartialJson('')).toEqual({ value: undefined, complete: false })
-    expect(parsePartialJson('Here is the "answer": 42')).toEqual({
-      value: undefined,
-      complete: false,
-    })
-  })
-
+  // Kept here rather than in the shared file, which would have to hold the 10,000 brackets; the
+  // Python suite has the same test.
   it('never throws on pathological input', () => {
     expect(parsePartialJson('['.repeat(10_000))).toEqual({ value: undefined, complete: false })
   })

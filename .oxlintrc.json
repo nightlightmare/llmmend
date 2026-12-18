@@ -10,7 +10,7 @@
     "vitest/expect-expect": [
       "error",
       {
-        "assertFunctionNames": ["expect", "expectInvariants", "expectFollowsLocate"]
+        "assertFunctionNames": ["expect", "expectInvariants", "expectFollowsLocate", "expectCase"]
       }
     ]
   },
