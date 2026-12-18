@@ -67,6 +67,9 @@ default-groups = ["dev"]
 line-length = 100
 target-version = "py311"
 
+# t-strings, imported by the tests on 3.14 only.
+per-file-target-version = { "tests/tstrings.py" = "py314" }
+
 [tool.ruff.format]
 # Generated range tables, packed many numbers per line (scripts/gen_graphemes.py).
 exclude = ["src/llmmend/chunk/_graphemes_data.py"]
@@ -90,6 +93,8 @@ ignore = [
 strict = true
 python_version = "3.11"
 files = ["src", "tests"]
+# t-strings: a syntax error for python_version 3.11 (tests/test_prompt.py imports it on 3.14).
+exclude = ['^tests/tstrings\.py$']
 warn_unused_ignores = true
 
 [tool.pyright]
