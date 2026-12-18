@@ -266,6 +266,24 @@ For AI coding assistants: [llms.txt](https://github.com/nightlightmare/llmmend/b
 | `llmmend/retry`    | ~1.4 kB                                                                   |
 | `llmmend/messages` | ~2.1 kB                                                                   |
 
+## Python
+
+The same JSON, SSE, chunk, prompt, cost and retry modules for Python 3.11 and newer: pure Python, zero dependencies, tested against the same fixtures (`llmmend/messages` is TypeScript only for now). Streams come in sync and async twins and read httpx, requests and aiohttp responses.
+
+```bash
+pip install llmmend
+```
+
+```python
+from llmmend.json import extract_json
+
+res = extract_json('Sure! {"city": "Paris", "temp": 21,}')
+if res.ok:
+    print(res.value)  # {'city': 'Paris', 'temp': 21}
+```
+
+Docs: [python/README.md](https://github.com/nightlightmare/llmmend/blob/main/python/README.md).
+
 ## Contributing
 
 Found a model reply that `llmmend` can't handle? [Open an issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.md) with the raw text: it becomes a test fixture.

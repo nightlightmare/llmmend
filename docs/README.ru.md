@@ -266,6 +266,24 @@ const { text } = await withRetry(async () =>
 | `llmmend/retry`    | ~1.4 kB                                                                          |
 | `llmmend/messages` | ~2.1 kB                                                                          |
 
+## Python
+
+Те же модули JSON, SSE, chunk, prompt, cost и retry для Python 3.11 и новее: чистый Python, без зависимостей, проверены на тех же фикстурах (`llmmend/messages` пока есть только в TypeScript). У стримов есть синхронные и асинхронные двойники, они читают ответы httpx, requests и aiohttp.
+
+```bash
+pip install llmmend
+```
+
+```python
+from llmmend.json import extract_json
+
+res = extract_json('Sure! {"city": "Paris", "temp": 21,}')
+if res.ok:
+    print(res.value)  # {'city': 'Paris', 'temp': 21}
+```
+
+Документация: [python/docs/README.ru.md](https://github.com/nightlightmare/llmmend/blob/main/python/docs/README.ru.md).
+
 ## Участие
 
 Нашли ответ модели, с которым `llmmend` не справляется? [Откройте issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.md) с исходным текстом: он станет тестовой фикстурой.

@@ -266,6 +266,24 @@ const { text } = await withRetry(async () =>
 | `llmmend/retry`    | ~1.4 kB                                                                  |
 | `llmmend/messages` | ~2.1 kB                                                                  |
 
+## Python
+
+同样的 JSON、SSE、chunk、prompt、cost 和 retry 模块也提供给 Python 3.11 及更高版本：纯 Python，零依赖，用同一套测试数据验证（`llmmend/messages` 目前只有 TypeScript 版）。流函数有同步和异步两个版本，可读取 httpx、requests 和 aiohttp 的响应。
+
+```bash
+pip install llmmend
+```
+
+```python
+from llmmend.json import extract_json
+
+res = extract_json('Sure! {"city": "Paris", "temp": 21,}')
+if res.ok:
+    print(res.value)  # {'city': 'Paris', 'temp': 21}
+```
+
+文档：[python/docs/README.zh-CN.md](https://github.com/nightlightmare/llmmend/blob/main/python/docs/README.zh-CN.md)。
+
 ## 参与贡献
 
 遇到 `llmmend` 处理不了的模型回复？[提交 issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.md) 并附上原始文本：它会成为一个测试用例。

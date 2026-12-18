@@ -64,6 +64,7 @@ index.push(
   `- [Full API reference in one file](${repo}/blob/main/llms-full.txt): the same as docs/api.md, without links to translations`,
   `- [README](${repo}#readme): overview, token estimate accuracy, comparison with other packages`,
   `- [Changelog](${repo}/blob/main/CHANGELOG.md)`,
+  `- [Python package](${repo}/blob/main/python/README.md): the same modules except messages for Python 3.11+ (\`pip install llmmend\`), with sync and async streams`,
   '- [Playground](https://nightlightmare.github.io/llmmend/): try JSON repair, SSE parsing, chunking, prompt escaping, cost and error classification in the browser',
   '',
 )
