@@ -1,0 +1,61 @@
+name: Broken stream
+description: A server-sent event stream that llmmend cannot parse correctly
+title: 'Broken stream: '
+labels: [needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: Accepted streams become test fixtures in the public repository.
+  - type: textarea
+    id: stream
+    attributes:
+      label: Raw stream (exactly as the server sent it)
+      description: A stream can contain your prompt's echo, ids and tool arguments. Remove keys, names, emails and anything private first.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: server
+    attributes:
+      label: Server
+      options:
+        - Anthropic
+        - OpenAI
+        - OpenAI Responses
+        - Gemini
+        - OpenRouter
+        - Ollama
+        - vLLM
+        - llama.cpp server
+        - LM Studio
+        - Other
+  - type: input
+    id: provider
+    attributes:
+      label: The provider option used
+      placeholder: auto
+  - type: textarea
+    id: actual
+    attributes:
+      label: What llmmend returned
+      description: The stop reason, the event types and the first error or unrecognised event.
+      render: text
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+  - type: input
+    id: version
+    attributes:
+      label: llmmend version
+  - type: input
+    id: link
+    attributes:
+      label: Playground link (optional)
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Consent
+      options:
+        - label: I removed anything private. The stream may be added to the public test fixtures under the MIT license.
+          required: true
