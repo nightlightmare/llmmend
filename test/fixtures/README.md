@@ -9,14 +9,14 @@ the paths from the repository root. A change here runs both CI workflows (`ci.ym
 
 ## What is here
 
-| Path                 | What                                                                                      |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| `llm-replies/`       | Replies (`*.txt`) with their expected outcome (`*.expected.json`)                         |
-| `cases/`             | Table-like call cases shared by both suites (format below)                                |
-| `sse/`               | Recorded and synthetic SSE streams, one directory per Provider                            |
-| `errors/`            | Recorded provider error responses                                                         |
-| `chunk/`             | The chunk calibration corpus, token counts, and the generated parity files                |
-| `messages/`          | Message shapes of each provider (TypeScript only for now)                                 |
+| Path           | What                                                                       |
+| -------------- | -------------------------------------------------------------------------- |
+| `llm-replies/` | Replies (`*.txt`) with their expected outcome (`*.expected.json`)          |
+| `cases/`       | Table-like call cases shared by both suites (format below)                 |
+| `sse/`         | Recorded and synthetic SSE streams, one directory per Provider             |
+| `errors/`      | Recorded provider error responses                                          |
+| `chunk/`       | The chunk calibration corpus, token counts, and the generated parity files |
+| `messages/`    | Message shapes of each provider (TypeScript only for now)                  |
 
 The SSE event snapshots live next to their test, in `test/sse/__snapshots__/`; Python reads them
 there too.
