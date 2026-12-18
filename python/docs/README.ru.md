@@ -755,7 +755,9 @@ Cost(total=3.0, input=3.0, cache_read=0.0, cache_write=0.0, output=0.0, missing=
 from llmmend.cost import estimate_cost
 from llmmend.sse import collect_text
 
-with httpx.stream("POST", "https://api.anthropic.com/v1/messages", headers=headers, json=body) as response:
+with httpx.stream(
+    "POST", "https://api.anthropic.com/v1/messages", headers=headers, json=body
+) as response:
     res = collect_text(response)
 cost = estimate_cost(res.usage, prices)
 print(f"{cost.total:.4f}", cost.missing)  # missing — ('output',), если стрим оборвался
@@ -774,12 +776,14 @@ print(f"{cost.total:.4f}", cost.missing)  # missing — ('output',), если с
 
 ```pycon
 >>> from llmmend.cost import to_usage
->>> to_usage({
-...     "input_tokens": 1_200,
-...     "cache_read_input_tokens": 40_000,
-...     "cache_creation_input_tokens": 0,
-...     "output_tokens": 800,
-... })
+>>> to_usage(
+...     {
+...         "input_tokens": 1_200,
+...         "cache_read_input_tokens": 40_000,
+...         "cache_creation_input_tokens": 0,
+...         "output_tokens": 800,
+...     }
+... )
 LlmUsage(input_tokens=41200, output_tokens=800, cache_read_tokens=40000, cache_write_tokens=0, reasoning_tokens=None)
 
 ```
@@ -835,7 +839,9 @@ async def with_retry(call, attempts=4):
             await asyncio.sleep(c.retry_after or backoff)
 
 
-message = await with_retry(lambda: client.messages.create(model=model, max_tokens=1024, messages=messages))
+message = await with_retry(
+    lambda: client.messages.create(model=model, max_tokens=1024, messages=messages)
+)
 ```
 
 С [tenacity](https://tenacity.readthedocs.io/) вся классификация — один предикат:
