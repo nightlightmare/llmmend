@@ -1,0 +1,21 @@
+{
+  "description": "Plain text from a small local model.",
+  "server": {
+    "hf": "Qwen/Qwen2.5-3B-Instruct-GGUF:Q4_K_M",
+    "args": ["--jinja", "--reasoning-format", "deepseek"]
+  },
+  "expectEvents": ["text", "usage"],
+  "body": {
+    "model": "qwen2.5-3b-instruct",
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write two short sentences about the sea. Include one emoji and one Cyrillic word."
+      }
+    ]
+  }
+}

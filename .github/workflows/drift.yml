@@ -1,7 +1,8 @@
 name: Drift
 
-# Replays the Ollama fixture requests (Chat Completions and Responses) against the latest Ollama and opens an issue when the
-# stream format has drifted. Free and without secrets; not a required check.
+# Replays the fixture requests of the local servers that run free in Actions (Ollama's Chat
+# Completions and Responses APIs, the llama.cpp server) against their latest release and opens an
+# issue per suite when the stream format has drifted. Free and without secrets; not a required check.
 on:
   schedule:
     - cron: '0 6 * * 1' # Mondays 06:00 UTC
@@ -17,14 +18,14 @@ permissions:
   issues: write
 
 jobs:
-  ollama:
+  drift:
+    name: drift (${{ matrix.suite }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    services:
-      ollama:
-        image: ollama/ollama:latest
-        ports:
-          - 11434:11434
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [ollama, llamacpp]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -34,29 +35,47 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+
+      - name: Start Ollama
+        if: matrix.suite == 'ollama'
+        run: |
+          docker run -d -p 11434:11434 ollama/ollama:latest
+          timeout 120 sh -c 'until curl -fsS http://localhost:11434/api/version; do sleep 2; done'
       - name: Pull the models the requests name
+        if: matrix.suite == 'ollama'
         run: |
           for model in $(jq -r '.body.model' fixtures/requests/ollama/*.json fixtures/requests/ollama-responses/*.json | sort -u); do
             curl -fsS http://localhost:11434/api/pull -d "{\"model\":\"$model\",\"stream\":false}"
             echo
           done
-      - run: pnpm drift
+      - if: matrix.suite == 'ollama'
+        run: pnpm drift --suite ollama --suite ollama-responses
         env:
           DRIFT_FORCE_FAILURE: ${{ inputs.force_failure }}
+
+      # The latest server, not the digest record-local.yml pins: drift is what this job looks for.
+      # One server per model group (the `server` key of the requests); see scripts/local-server.mjs.
+      - if: matrix.suite == 'llamacpp'
+        run: node scripts/local-server.mjs llamacpp -- pnpm drift --suite llamacpp --append
+        env:
+          DRIFT_FORCE_FAILURE: ${{ inputs.force_failure }}
+
       - name: Open or update the drift issue
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: 'Provider format drift: ${{ matrix.suite }}'
         run: |
           {
-            echo "The weekly drift check failed: $RUN_URL"
+            echo "The weekly drift check of \`${{ matrix.suite }}\` failed: $RUN_URL"
             echo
             cat drift-report.md 2>/dev/null || echo "The run failed before writing a report; see the log."
           } > body.md
-          issue=$(gh issue list --label drift --state open --json number --jq '.[0].number')
+          issue=$(gh issue list --label drift --state open --json number,title \
+            --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
           if [ -n "$issue" ]; then
             gh issue comment "$issue" --body-file body.md
           else
-            gh issue create --title "Provider format drift" --label drift --body-file body.md
+            gh issue create --title "$TITLE" --label drift --body-file body.md
           fi
