@@ -1,5 +1,0 @@
----
-'llmmend': minor
----
-
-`llmmend/messages` gains `trimHistory(messages, { budget, strategy?, tokenizer?, countTokens?, mediaTokens?, countMessage? })`, which drops the oldest messages of a conversation until it fits a token budget, in the Provider's own shape, and returns `{ messages, dropped, tokens, oversized? }` with the caller's own objects. It keeps or drops whole messages and never parts a tool call from its result (paired by id, or first in, first out where there are none), never starts the history with a tool result, and keeps a Responses `reasoning` item with the item after it. Whole turns go first, then the newest turn's oldest tool exchanges, keeping the user message that opened it. `keep-system` (the default) keeps every system and developer message; `drop-oldest` keeps none. When the system messages, the newest user message and the last message alone are over budget, they come back with `oversized: true`. New types `TrimStrategy`, `TrimHistoryOptions` and `TrimmedHistory`. The `llmmend/messages` size limit is now 2.2 kB.
