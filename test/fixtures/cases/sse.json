@@ -1,0 +1,587 @@
+[
+  {
+    "call": "parseSSE",
+    "args": [["data: YHOO\ndata: +2\ndata: 10\n\n"]],
+    "returns": [
+      {
+        "event": "message",
+        "data": "YHOO\n+2\n10"
+      }
+    ],
+    "comment": "multi-line data is joined with LF"
+  },
+  {
+    "call": "parseSSE",
+    "args": [
+      [
+        ": test stream\n\ndata: first event\nid: 1\n\ndata:second event\nid\n\ndata:  third event\n\n"
+      ]
+    ],
+    "returns": [
+      {
+        "event": "message",
+        "data": "first event",
+        "id": "1"
+      },
+      {
+        "event": "message",
+        "data": "second event"
+      },
+      {
+        "event": "message",
+        "data": " third event"
+      }
+    ],
+    "comment": "comments, ids, an empty id resetting the last one, and only one space removed after the colon"
+  },
+  {
+    "call": "parseSSE",
+    "args": [["data\n\ndata\ndata\n\ndata:"]],
+    "returns": [
+      {
+        "event": "message",
+        "data": ""
+      },
+      {
+        "event": "message",
+        "data": "\n"
+      }
+    ],
+    "comment": "empty data dispatches; an event cut off by the end of the stream does not"
+  },
+  {
+    "call": "parseSSE",
+    "args": [["data:test\n\ndata: test\n\n"]],
+    "returns": [
+      {
+        "event": "message",
+        "data": "test"
+      },
+      {
+        "event": "message",
+        "data": "test"
+      }
+    ]
+  },
+  {
+    "call": "parseSSE",
+    "args": [["event: add\ndata: 1\n\ndata: 2\n\n"]],
+    "returns": [
+      {
+        "event": "add",
+        "data": "1"
+      },
+      {
+        "event": "message",
+        "data": "2"
+      }
+    ],
+    "comment": "the event type resets after each event"
+  },
+  {
+    "call": "parseSSE",
+    "args": [["event: x\n\ndata: y\n\n"]],
+    "returns": [
+      {
+        "event": "message",
+        "data": "y"
+      }
+    ],
+    "comment": "a block without data resets the event type"
+  },
+  {
+    "call": "parseSSE",
+    "args": [["data: a\nevent\n\n"]],
+    "returns": [
+      {
+        "event": "message",
+        "data": "a"
+      }
+    ],
+    "comment": "a field without a colon has an empty value"
+  },
+  {
+    "call": "parseSSE",
+    "args": [["id: 7\ndata: a\n\ndata: b\n\nid: x\u0000y\ndata: c\n\n"]],
+    "returns": [
+      {
+        "event": "message",
+        "data": "a",
+        "id": "7"
+      },
+      {
+        "event": "message",
+        "data": "b",
+        "id": "7"
+      },
+      {
+        "event": "message",
+        "data": "c",
+        "id": "7"
+      }
+    ],
+    "comment": "the last id persists; an id with NUL is ignored"
+  },
+  {
+    "call": "parseSSE",
+    "args": [["retry: 1500\ndata: a\n\nretry: 1.5\nretry:\nretry: x\ndata: b\n\n"]],
+    "returns": [
+      {
+        "event": "message",
+        "data": "a",
+        "retry": 1500
+      },
+      {
+        "event": "message",
+        "data": "b",
+        "retry": 1500
+      }
+    ],
+    "comment": "the last valid retry persists"
+  },
+  {
+    "call": "parseSSE",
+    "args": [["retry: -5\nretry: 1e3\nretry: ٣\ndata: a\n\n"]],
+    "returns": [
+      {
+        "event": "message",
+        "data": "a"
+      }
+    ],
+    "comment": "retry takes ASCII digits only"
+  },
+  {
+    "call": "parseSSE",
+    "args": [["foo: bar\ndata: a\n\n"]],
+    "returns": [
+      {
+        "event": "message",
+        "data": "a"
+      }
+    ],
+    "comment": "unknown fields are ignored"
+  },
+  {
+    "call": "parseSSE",
+    "args": [["data: a\r\n\r\ndata: b\r\rdata: c\n\n"]],
+    "returns": [
+      {
+        "event": "message",
+        "data": "a"
+      },
+      {
+        "event": "message",
+        "data": "b"
+      },
+      {
+        "event": "message",
+        "data": "c"
+      }
+    ],
+    "comment": "CRLF, CR and LF line ends"
+  },
+  {
+    "call": "parseSSE",
+    "args": [["Data: a\n\ndata : b\n\n"]],
+    "returns": [],
+    "comment": "field names are case-sensitive and end at the colon"
+  },
+  {
+    "call": "parseSSE",
+    "args": [["data: a\n", "\n", "data", ": b\r", "\n\r", "\n"]],
+    "returns": [
+      {
+        "event": "message",
+        "data": "a"
+      },
+      {
+        "event": "message",
+        "data": "b"
+      }
+    ],
+    "comment": "lines and CRLF split across chunks"
+  },
+  {
+    "call": "parseSSE",
+    "args": [["﻿data: a\n\n﻿data: b\n\n"]],
+    "returns": [
+      {
+        "event": "message",
+        "data": "a"
+      }
+    ],
+    "comment": "a BOM is stripped only at the start of the stream"
+  },
+  {
+    "call": "parseSSE",
+    "args": [
+      [
+        {
+          "$bytes": "6576656e743a2064656c74610a646174613a207b2274657874223a22d09fd180d0b8d0b2d0b5d18220f09f8c8a227d0a0a646174613a205b444f4e455d0a0a"
+        }
+      ]
+    ],
+    "returns": [
+      {
+        "event": "delta",
+        "data": "{\"text\":\"Привет 🌊\"}"
+      },
+      {
+        "event": "message",
+        "data": "[DONE]"
+      }
+    ],
+    "comment": "bytes"
+  },
+  {
+    "call": "parseSSE",
+    "args": [
+      [
+        "data: a\n\n",
+        {
+          "$bytes": "646174613a20620a0a"
+        }
+      ]
+    ],
+    "returns": [
+      {
+        "event": "message",
+        "data": "a"
+      },
+      {
+        "event": "message",
+        "data": "b"
+      }
+    ],
+    "comment": "strings and bytes mixed"
+  },
+  {
+    "call": "decodeLines",
+    "args": [["a\nb\r\nc\rd\n"]],
+    "returns": ["a", "b", "c", "d"]
+  },
+  {
+    "call": "decodeLines",
+    "args": [["\n\r\n\r"]],
+    "returns": ["", "", ""],
+    "comment": "empty lines are kept"
+  },
+  {
+    "call": "decodeLines",
+    "args": [["a\r", "\nb\n"]],
+    "returns": ["a", "b"],
+    "comment": "CR at a chunk end, LF at the start of the next: one line end"
+  },
+  {
+    "call": "decodeLines",
+    "args": [["a\r", "", "\nb\n"]],
+    "returns": ["a", "b"],
+    "comment": "an empty chunk between CR and LF changes nothing"
+  },
+  {
+    "call": "decodeLines",
+    "args": [["a\r", "b\n"]],
+    "returns": ["a", "b"],
+    "comment": "CR followed by anything else ends a line"
+  },
+  {
+    "call": "decodeLines",
+    "args": [["da", "ta: x", "y\n"]],
+    "returns": ["data: xy"]
+  },
+  {
+    "call": "decodeLines",
+    "args": [["a\nincomplete"]],
+    "returns": ["a"],
+    "comment": "an unterminated last line is held back"
+  },
+  {
+    "call": "decodeLines",
+    "args": [
+      [
+        {
+          "$bytes": "efbbbf610aefbbbf620a"
+        }
+      ]
+    ],
+    "returns": ["a", "﻿b"],
+    "comment": "a BOM in bytes is stripped only at the start"
+  },
+  {
+    "call": "decodeLines",
+    "args": [["", "﻿a\n", "﻿b\n"]],
+    "returns": ["a", "﻿b"],
+    "comment": "a BOM in strings is stripped only at the start"
+  },
+  {
+    "call": "decodeLines",
+    "args": [
+      [
+        {
+          "$bytes": "efbb"
+        },
+        {
+          "$bytes": "bf610a"
+        }
+      ]
+    ],
+    "returns": ["a"],
+    "comment": "a BOM split across chunks"
+  },
+  {
+    "call": "decodeLines",
+    "args": [
+      [
+        {
+          "$bytes": "610a"
+        },
+        {
+          "$bytes": "f09f"
+        }
+      ]
+    ],
+    "returns": ["a"],
+    "comment": "a character whose bytes have not all arrived is held back"
+  },
+  {
+    "call": "decodeLines",
+    "args": [
+      [
+        {
+          "$bytes": "f09f"
+        },
+        {
+          "$bytes": "8c8a0a"
+        }
+      ]
+    ],
+    "returns": ["🌊"],
+    "comment": "a character split across chunks"
+  },
+  {
+    "call": "decodeLines",
+    "args": [
+      [
+        {
+          "$bytes": "61ff0a"
+        }
+      ]
+    ],
+    "returns": ["a�"],
+    "comment": "an invalid byte becomes U+FFFD"
+  },
+  {
+    "call": "decodeLines",
+    "args": [
+      [
+        {
+          "$bytes": "61e2820a"
+        }
+      ]
+    ],
+    "returns": ["a�"],
+    "comment": "a truncated sequence becomes one U+FFFD (maximal subpart)"
+  },
+  {
+    "call": "decodeLines",
+    "args": [
+      [
+        {
+          "$bytes": "f08080410a"
+        }
+      ]
+    ],
+    "returns": ["���A"],
+    "comment": "an overlong lead byte: one U+FFFD per byte"
+  },
+  {
+    "call": "decodeLines",
+    "args": [
+      [
+        {
+          "$bytes": "eda0800a"
+        }
+      ]
+    ],
+    "returns": ["���"],
+    "comment": "an encoded surrogate: one U+FFFD per byte"
+  },
+  {
+    "call": "decodeLines",
+    "args": [["a bc\n"]],
+    "returns": ["a bc"],
+    "comment": "U+2028 and U+0085 are not line ends"
+  },
+  {
+    "call": "encodeSSEMessage",
+    "args": [
+      {
+        "data": "hi",
+        "event": "greeting",
+        "id": "1",
+        "retry": 3000
+      }
+    ],
+    "returns": "event: greeting\nid: 1\nretry: 3000\ndata: hi\n\n",
+    "comment": "fields in the order event, id, retry, data"
+  },
+  {
+    "call": "encodeSSEMessage",
+    "args": [
+      {
+        "data": {
+          "a": 1
+        }
+      }
+    ],
+    "returns": "data: {\"a\":1}\n\n"
+  },
+  {
+    "call": "encodeSSEMessage",
+    "args": [
+      {
+        "data": "x",
+        "retry": 0
+      }
+    ],
+    "returns": "retry: 0\ndata: x\n\n"
+  },
+  {
+    "call": "encodeSSEMessage",
+    "args": [
+      {
+        "data": "x",
+        "event": "",
+        "id": ""
+      }
+    ],
+    "returns": "event: \nid: \ndata: x\n\n",
+    "comment": "empty event and id are sent"
+  },
+  {
+    "call": "encodeSSEMessage",
+    "args": [
+      {
+        "data": 1,
+        "event": "a\nb"
+      }
+    ],
+    "throws": {
+      "name": "TypeError"
+    },
+    "comment": "a line break would break the event apart"
+  },
+  {
+    "call": "encodeSSEMessage",
+    "args": [
+      {
+        "data": 1,
+        "id": "a\rb"
+      }
+    ],
+    "throws": {
+      "name": "TypeError"
+    }
+  },
+  {
+    "call": "encodeSSEMessage",
+    "args": [
+      {
+        "data": 1,
+        "retry": 1.5
+      }
+    ],
+    "throws": {
+      "name": "TypeError"
+    },
+    "comment": "retry is a whole number of milliseconds"
+  },
+  {
+    "call": "encodeSSEMessage",
+    "args": [
+      {
+        "data": 1,
+        "retry": -1
+      }
+    ],
+    "throws": {
+      "name": "TypeError"
+    }
+  },
+  {
+    "call": "encodeSSE",
+    "args": ["plain text"],
+    "returns": "data: plain text\n\n",
+    "comment": "a string is sent as is"
+  },
+  {
+    "call": "encodeSSE",
+    "args": [""],
+    "returns": "data: \n\n"
+  },
+  {
+    "call": "encodeSSE",
+    "args": [
+      {
+        "type": "text",
+        "index": 0,
+        "text": "x"
+      }
+    ],
+    "returns": "data: {\"type\":\"text\",\"index\":0,\"text\":\"x\"}\n\n",
+    "comment": "anything else as compact JSON"
+  },
+  {
+    "call": "encodeSSE",
+    "args": [[1, 2]],
+    "returns": "data: [1,2]\n\n"
+  },
+  {
+    "call": "encodeSSE",
+    "args": [
+      {
+        "text": "Привет 🌊",
+        "tab": "\t"
+      }
+    ],
+    "returns": "data: {\"text\":\"Привет 🌊\",\"tab\":\"\\t\"}\n\n",
+    "comment": "non-ASCII is not escaped"
+  },
+  {
+    "call": "encodeSSE",
+    "args": [null],
+    "returns": "data: null\n\n"
+  },
+  {
+    "call": "encodeSSE",
+    "args": [true],
+    "returns": "data: true\n\n"
+  },
+  {
+    "call": "encodeSSE",
+    "args": ["a\nb\r\nc\rd"],
+    "returns": "data: a\ndata: b\ndata: c\ndata: d\n\n",
+    "comment": "multi-line data becomes several data lines"
+  },
+  {
+    "call": "encodeSSE",
+    "args": ["a\n"],
+    "returns": "data: a\ndata: \n\n"
+  },
+  {
+    "call": "encodeSSE",
+    "args": ["a bc"],
+    "returns": "data: a bc\n\n",
+    "comment": "only CR and LF split data"
+  },
+  {
+    "call": "encodeSSE",
+    "args": [
+      {
+        "data": "x"
+      }
+    ],
+    "returns": "data: {\"data\":\"x\"}\n\n",
+    "comment": "a value with a data key is still a value"
+  }
+]

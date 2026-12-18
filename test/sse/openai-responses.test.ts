@@ -2,11 +2,11 @@ import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { LlmEvent } from '../../src/sse/index'
 import { openaiResponses } from '../../src/sse/providers/openai-responses'
-import { byteStream, collectEvents, expectInvariants, sseFixtures } from './fixtures'
+import { byteStream, collectEvents, dirsOf, expectInvariants, sseFixtures } from './fixtures'
 import { splitAt } from './split'
 
 // Synthetic OpenAI streams from the API reference, and Ollama's real /v1/responses streams.
-const fixtures = ['openai-responses', 'ollama-responses'].flatMap((dir) =>
+const fixtures = dirsOf('openai-responses').flatMap((dir) =>
   sseFixtures(dir).map((f) => ({ ...f, name: `${dir}/${f.name}` })),
 )
 const byName = new Map(fixtures.map((f) => [f.name, f.bytes]))

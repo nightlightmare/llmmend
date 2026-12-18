@@ -11,35 +11,7 @@ function decodeAll(chunks: (Uint8Array | string)[]): string[] {
 }
 
 describe('createLineDecoder', () => {
-  it('splits on LF, CRLF and CR', () => {
-    expect(decodeAll(['a\nb\r\nc\rd\n'])).toEqual(['a', 'b', 'c', 'd'])
-  })
-
-  it('keeps empty lines', () => {
-    expect(decodeAll(['\n\r\n\r'])).toEqual(['', '', ''])
-  })
-
-  it('treats CR at a chunk end followed by LF as one line ending', () => {
-    expect(decodeAll(['a\r', '\nb\n'])).toEqual(['a', 'b'])
-    expect(decodeAll(['a\r', '', '\nb\n'])).toEqual(['a', 'b'])
-  })
-
-  it('treats CR followed by anything else as a line ending', () => {
-    expect(decodeAll(['a\r', 'b\n'])).toEqual(['a', 'b'])
-  })
-
-  it('joins a line split across chunks', () => {
-    expect(decodeAll(['da', 'ta: x', 'y\n'])).toEqual(['data: xy'])
-  })
-
-  it('holds back an unterminated last line', () => {
-    expect(decodeAll(['a\nincomplete'])).toEqual(['a'])
-  })
-
-  it('strips a leading BOM from bytes and from strings, only at the start', () => {
-    expect(decodeAll([bytes('﻿a\n﻿b\n')])).toEqual(['a', '﻿b'])
-    expect(decodeAll(['', '﻿a\n', '﻿b\n'])).toEqual(['a', '﻿b'])
-  })
+  // The table-like cases are shared with the Python suite: test/fixtures/cases/sse.json.
 
   it('decodes UTF-8 split anywhere, including inside a character', () => {
     const text = 'data: Привет 🌊 中文\r\ndata: é\n\n'
@@ -54,12 +26,5 @@ describe('createLineDecoder', () => {
         expect(decodeAll(splitAt(data, cuts))).toEqual(whole)
       }),
     )
-  })
-
-  it('holds back a character whose bytes have not all arrived', () => {
-    expect(decodeAll([bytes('a\n'), new Uint8Array([0xf0, 0x9f])])).toEqual(['a'])
-    expect(decodeAll([new Uint8Array([0xf0, 0x9f]), new Uint8Array([0x8c, 0x8a, 0x0a])])).toEqual([
-      '🌊',
-    ])
   })
 })

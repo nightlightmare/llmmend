@@ -1,19 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { LlmmendError, type Provider, streamLlm } from '../../src/sse/index'
-import { byteStream, collectEvents, sseFixtures } from './fixtures'
+import { LlmmendError, streamLlm } from '../../src/sse/index'
+import { byteStream, collectEvents, PROVIDERS, sseFixtures } from './fixtures'
 
 const encoder = new TextEncoder()
 
 // Every recorded and synthetic stream, with the Provider it was written for.
-const providers: Record<string, Provider> = {
-  anthropic: 'anthropic',
-  openai: 'openai',
-  openrouter: 'openai',
-  ollama: 'openai',
-  gemini: 'gemini',
-  'openai-responses': 'openai-responses',
-  'ollama-responses': 'openai-responses',
-}
+// Shared with the Python suite: test/fixtures/sse/providers.json.
+const providers = PROVIDERS
 const fixtures = Object.entries(providers).flatMap(([dir, provider]) =>
   sseFixtures(dir).map((f) => ({ name: `${dir}/${f.name}`, provider, bytes: f.bytes })),
 )

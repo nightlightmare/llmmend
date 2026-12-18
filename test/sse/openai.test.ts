@@ -2,11 +2,11 @@ import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { LlmEvent } from '../../src/sse/index'
 import { openai } from '../../src/sse/providers/openai'
-import { byteStream, collectEvents, expectInvariants, sseFixtures } from './fixtures'
+import { byteStream, collectEvents, dirsOf, expectInvariants, sseFixtures } from './fixtures'
 import { splitAt } from './split'
 
 // Every OpenAI-compatible Provider goes through the same adapter.
-const fixtures = ['openai', 'openrouter', 'ollama'].flatMap((dir) =>
+const fixtures = dirsOf('openai').flatMap((dir) =>
   sseFixtures(dir).map((f) => ({ ...f, name: `${dir}/${f.name}` })),
 )
 const byName = new Map(fixtures.map((f) => [f.name, f.bytes]))

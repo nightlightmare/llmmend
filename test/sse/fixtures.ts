@@ -1,8 +1,20 @@
 import { expect } from 'vitest'
 import { fixtureDir } from '../fixtures'
-import { type LlmEvent, type StreamLlmOptions, streamLlm } from '../../src/sse/index'
+import { type LlmEvent, type Provider, type StreamLlmOptions, streamLlm } from '../../src/sse/index'
 
 const encoder = new TextEncoder()
+
+/**
+ * The Provider each fixture directory is read with (`test/fixtures/sse/providers.json`, shared
+ * with the Python suite: ADR 0005).
+ */
+export const PROVIDERS: Record<string, Exclude<Provider, object>> = JSON.parse(
+  fixtureDir('sse').get('providers.json') ?? '{}',
+) as Record<string, Exclude<Provider, object>>
+
+/** The fixture directories read with `provider`. */
+export const dirsOf = (provider: string): string[] =>
+  Object.keys(PROVIDERS).filter((dir) => PROVIDERS[dir] === provider)
 
 /** The recorded and synthetic streams of one fixture directory, by case name. */
 export function sseFixtures(dir: string): { name: string; bytes: Uint8Array }[] {
