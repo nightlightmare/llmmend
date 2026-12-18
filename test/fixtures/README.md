@@ -33,6 +33,22 @@ there too.
 - `repair-*` go through `repairJson` (Python: `repair_json`): `{ "value", "issues" }`, where
   `value` is the repaired JSON parsed back, or `{ "error" }` for the code of the error raised.
 
+### Parity files
+
+Where TypeScript computes the expectation itself, `scripts/parity.mjs` (`pnpm parity`) writes it
+into `chunk/`, and the Python suite must reproduce every number:
+
+- `chunk/estimates.json`: `estimateTokens` with every preset on every text in `chunk/repo/`,
+  `chunk/corpus/` and `llm-replies/*.txt`, whole and in windows of 600 and 1,000 code points
+  every half window.
+- `chunk/chunks.json`: `chunkText` on four texts with every combination of budget, overlap, mode
+  and preset, `chunkDocuments` on all four, and `truncateToTokens` from each side. Offsets are in
+  code points; a chunk's text is left out, since it is the slice.
+
+Don't edit them by hand: `test/chunk/parity.test.ts` regenerates both from `src` and fails when
+either is stale (`pnpm parity --check` does the same against the build). They are excluded from
+`oxfmt`, which would spread every number over its own line.
+
 ## Call cases
 
 `cases/<module>.json` is an array of cases, each one call and its outcome:

@@ -5,7 +5,7 @@
 #   scripts/wheel_size.sh
 set -euo pipefail
 
-limit=45000 # bytes: llmmend.json measured 40 727 bytes
+limit=67600 # bytes: llmmend.json measured 40 727 bytes; with llmmend.chunk, 61 475
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
 wheel="$(ls "$here"/dist/llmmend-*.whl | head -n 1)"

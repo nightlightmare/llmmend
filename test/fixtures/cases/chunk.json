@@ -294,6 +294,39 @@
   },
   {
     "call": "chunkText",
+    "args": ["xabc"],
+    "opts": {
+      "maxTokens": 1,
+      "countTokens": {
+        "$count": "chars"
+      },
+      "separators": [
+        {
+          "$regex": "(?=a)|ab"
+        }
+      ]
+    },
+    "comment": "After an empty match the search moves on one character: no second match at the same position.",
+    "returns": [
+      {
+        "text": "x",
+        "start": 0,
+        "end": 1,
+        "tokens": 1,
+        "index": 0
+      },
+      {
+        "text": "abc",
+        "start": 1,
+        "end": 4,
+        "tokens": 3,
+        "index": 1,
+        "oversized": true
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
     "args": [
       "# Guide\n\nIntro text.\n\n## Install\n\nRun this:\n\n```sh\nnpm i llmmend\nnpm test\n```\n\n## Use\n\n| a | b |\n|---|---|\n| 1 | 2 |\n"
     ],
