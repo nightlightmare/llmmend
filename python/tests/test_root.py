@@ -9,7 +9,10 @@ import pytest
 
 import llmmend
 import llmmend.chunk
+import llmmend.cost
 import llmmend.json
+import llmmend.prompt
+import llmmend.retry
 import llmmend.sse
 
 
@@ -24,7 +27,9 @@ def test_every_name_resolves_and_is_unique() -> None:
 
 
 @pytest.mark.parametrize(
-    "module", [llmmend.json, llmmend.chunk, llmmend.sse], ids=lambda m: m.__name__
+    "module",
+    [llmmend.json, llmmend.chunk, llmmend.sse, llmmend.prompt, llmmend.cost, llmmend.retry],
+    ids=lambda m: m.__name__,
 )
 def test_the_root_re_exports_every_module_name(module: ModuleType) -> None:
     for name in module.__all__:

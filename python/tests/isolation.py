@@ -2,7 +2,7 @@
 
 Each typical import runs in a fresh interpreter and its `sys.modules` is checked against an
 allow-list. Run as a script against an installed package (scripts/smoke.sh); the test suite runs
-it through tests/test_isolation.py. Later slices add their modules' rows.
+it through tests/test_isolation.py.
 """
 
 from __future__ import annotations
@@ -25,6 +25,9 @@ ALLOWED = {
         "llmmend._usage",
         "llmmend._wire",
     },
+    "llmmend.prompt": {"llmmend._text"},
+    "llmmend.cost": {"llmmend._usage"},
+    "llmmend.retry": {"llmmend._errors"},
 }
 
 PROBE = """
@@ -51,6 +54,27 @@ def loaded(target: str, touch_all: bool = False) -> list[str]:
     return modules
 
 
+# classify_error reads a retry-after date with email.utils, imported on first use only.
+EMAIL_PROBE = """
+import sys
+from llmmend.retry import classify_error
+from llmmend.sse import LlmmendHttpError
+classify_error(LlmmendHttpError(429, {"retry-after": "2"}, '{"error": {"message": "x"}}'))
+classify_error(TimeoutError())
+before = "email" in sys.modules
+classify_error(LlmmendHttpError(503, {"retry-after": "Wed, 21 Oct 2015 07:28:00 GMT"}, ""))
+print(before, "email.utils" in sys.modules)
+"""
+
+
+def email_is_lazy() -> bool:
+    """Whether `llmmend.retry` loads `email` only when a retry-after date needs it."""
+    out = subprocess.run(
+        [sys.executable, "-I", "-c", EMAIL_PROBE], capture_output=True, check=True, text=True
+    ).stdout
+    return out.split() == ["False", "True"]
+
+
 def problems() -> list[str]:
     """Every import that loads more than it may."""
     found = []
@@ -70,6 +94,8 @@ def problems() -> list[str]:
     bad = [m for m in modules if m in ("asyncio", "importlib.metadata") or m.startswith("asyncio.")]
     if bad:
         found.append(f"touching llmmend.__all__ loads {sorted(bad)}")
+    if not email_is_lazy():
+        found.append("llmmend.retry loads email before a retry-after date needs it")
     return found
 
 

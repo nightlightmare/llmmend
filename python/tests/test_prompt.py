@@ -199,3 +199,8 @@ def test_escaped_text_has_no_tag_the_template_uses(text: str) -> None:
     inner = prompt[len("<document>") : -len("</document><notes>")]
     assert _TEMPLATE_TAG.search(inner) is None
     assert inner.replace("&lt;", "<") == text.replace("&lt;", "<")
+
+
+def test_a_template_is_a_str_or_a_t_string() -> None:
+    with pytest.raises(TypeError, match="not bytes"):
+        safe_prompt(b"<a>{x}</a>", x=1)  # type: ignore[arg-type]
