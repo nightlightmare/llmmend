@@ -1,0 +1,21 @@
+{
+  "name": "llmmend-compare",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Probes behind the README's comparison table (ADR 0017). Not published.",
+  "type": "module",
+  "scripts": {
+    "compare": "node index.mjs"
+  },
+  "dependencies": {
+    "@langchain/core": "1.5.6",
+    "@langchain/textsplitters": "1.0.2",
+    "ai": "7.1.15",
+    "best-effort-json-parser": "1.5.1",
+    "eventsource-parser": "4.1.3",
+    "jsonrepair": "3.15.0",
+    "llmmend": "workspace:*",
+    "partial-json": "0.1.7",
+    "rolldown": "1.4.0"
+  }
+}

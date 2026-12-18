@@ -204,37 +204,38 @@ const { text } = await withRetry(async () =>
 
 ## 与其他包对比
 
-|                                                      | llmmend    | jsonrepair | partial-json | best-effort-json-parser | eventsource-parser | ai       | @langchain/textsplitters |
-| ---------------------------------------------------- | ---------- | ---------- | ------------ | ----------------------- | ------------------ | -------- | ------------------------ |
-| **JSON**                                             |            |            |              |                         |                    |          |                          |
-| 在正文、代码块和 `<think>` 块中找到 JSON             | 是         | 部分 ¹     | 否           | 部分 ²                  |                    | 否       |                          |
-| 修复引号、注释、尾随逗号、Python 常量                | 是         | 是         | 否           | 部分 ³                  |                    | 否       |                          |
-| 把截断的 JSON 读成部分值                             | 是         | 是         | 是           | 是                      |                    | 是       |                          |
-| 报告修复了什么                                       | 是         | 否         | 否           | 否                      |                    | 部分 ⁴   |                          |
-| 用 Zod、Valibot、ArkType 校验（Standard Schema）     | 是         | 否         | 否           | 否                      |                    | 部分 ⁵   |                          |
-| **流**                                               |            |            |              |                         |                    |          |                          |
-| 解析 SSE                                             | 是         |            |              |                         | 是                 | 是       |                          |
-| Anthropic、OpenAI、Gemini 统一事件格式，任意 `fetch` | 是         |            |              |                         | 否                 | 部分 ⁶   |                          |
-| 自动识别提供方                                       | 是         |            |              |                         | 否                 | 否       |                          |
-| 回复流式输出时给出部分 JSON 值                       | 是         |            |              |                         | 否                 | 部分 ⁶   |                          |
-| **分块**                                             |            |            |              |                         |                    |          |                          |
-| 按 token 分块，无需下载分词器                        | 是         |            |              |                         |                    |          | 部分 ⁷                   |
-| 放得下时保持代码块和表格完整                         | 是         |            |              |                         |                    |          | 部分 ⁸                   |
-| 块之间的重叠                                         | 是         |            |              |                         |                    |          | 是                       |
-| **包**                                               |            |            |              |                         |                    |          |                          |
-| 依赖                                                 | 0          | 0          | 0            | 0                       | 0                  | 3        | 1 + `@langchain/core`    |
-| 单个函数大小，min+brotli                             | 0.9–3.6 kB | 2.7 kB     | 1.4 kB       | 1.7 kB                  | 1.6 kB             | 31–81 kB | 106 kB                   |
+|                                                      | llmmend    | jsonrepair | partial-json | best-effort-json-parser | eventsource-parser | ai          | @langchain/textsplitters |
+| ---------------------------------------------------- | ---------- | ---------- | ------------ | ----------------------- | ------------------ | ----------- | ------------------------ |
+| **JSON**                                             |            |            |              |                         |                    |             |                          |
+| 在正文、代码块和 `<think>` 块中找到 JSON             | 是         | 部分 ¹     | 否           | 部分 ²                  |                    | 否          |                          |
+| 修复引号、注释、尾随逗号、Python 常量                | 是         | 是         | 部分 ³       | 部分 ⁴                  |                    | 否          |                          |
+| 把截断的 JSON 读成部分值                             | 是         | 是         | 是           | 是                      |                    | 是          |                          |
+| 报告修复了什么                                       | 是         | 否         | 否           | 否                      |                    | 部分 ⁵      |                          |
+| 用 Zod、Valibot、ArkType 校验（Standard Schema）     | 是         | 否         | 否           | 否                      |                    | 部分 ⁶      |                          |
+| **流**                                               |            |            |              |                         |                    |             |                          |
+| 解析 SSE                                             | 是         |            |              |                         | 是                 | 是          |                          |
+| Anthropic、OpenAI、Gemini 统一事件格式，任意 `fetch` | 是         |            |              |                         | 否                 | 部分 ⁷      |                          |
+| 自动识别提供方                                       | 是         |            |              |                         | 否                 | 否          |                          |
+| 回复流式输出时给出部分 JSON 值                       | 是         |            |              |                         | 否                 | 部分 ⁷      |                          |
+| **分块**                                             |            |            |              |                         |                    |             |                          |
+| 按 token 分块，无需下载分词器                        | 是         |            |              |                         |                    |             | 部分 ⁸                   |
+| 放得下时保持代码块和表格完整                         | 是         |            |              |                         |                    |             | 部分 ⁹                   |
+| 块之间的重叠                                         | 是         |            |              |                         |                    |             | 是                       |
+| **包**                                               |            |            |              |                         |                    |             |                          |
+| 依赖                                                 | 0          | 0          | 0            | 0                       | 0                  | 3 + `zod`   | 1 + `@langchain/core`    |
+| 单个函数大小，min+brotli                             | 0.9–3.7 kB | 2.7 kB     | 1.4 kB       | 1.6 kB                  | 1.6 kB             | 4.8–81.3 kB | 125.3 kB                 |
 
-1. 仅当整个回复就是一个代码块时：代码块周围的文字会让结果变成字符串数组。
+1. 仅当整个回复就是一个代码块时：代码块周围的文字会让结果变成一个混合了文字和值的数组。
 2. 仅限代码块中的 JSON：对句子中的 JSON 返回第一个单词。
-3. `//` 注释会破坏对象的其余部分。
-4. `parsePartialJson` 只返回 `repaired-parse`，不说明改了什么。
-5. 仅在它自己的模型调用（`generateObject`）中，不适用于已有的回复。
-6. 通过它自己的提供方包，仅限 SDK 自己发出的请求。
-7. `TokenTextSplitter` 运行时从 `tiktoken.pages.dev` 下载分词器；`RecursiveCharacterTextSplitter` 按字符计数。
-8. 在我们对 42 种块大小的测试中，它的 Markdown 分割器有 16 次切开了本可放下的块。
+3. 只修复尾随逗号：`//` 注释会让对象在那里结束，单引号得到 `{}`。
+4. Python 的 `True`、`None` 和 `False` 被当作字符串返回。
+5. `parsePartialJson` 只返回 `repaired-parse`，不说明改了什么。
+6. 在它自己的模型调用中通过 `Output.object` 校验；已有的回复必须是纯 JSON，周围不能有文字。
+7. 通过它自己的提供方包，仅限 SDK 自己发出的请求：它的 SSE 解析器返回各提供方自己的 JSON。
+8. `TokenTextSplitter` 运行时从 `tiktoken.pages.dev` 下载分词器；`RecursiveCharacterTextSplitter` 按字符计数。
+9. 在我们对 42 种块大小的测试中，它的 Markdown 分割器有 23 次切开了本可放下的块。
 
-于 2026-10-24 检查：jsonrepair 3.15.0、partial-json 0.1.7、best-effort-json-parser 1.5.1、eventsource-parser 4.1.2、ai 7.0.152、@langchain/textsplitters 1.0.2。大小：单个导入用 rolldown 打包、压缩并经 brotli 压缩；llmmend 为 `parseSSE` 到 `streamText`，ai 为 `parsePartialJson` 到 `streamText`。空单元格表示该包不处理此任务。
+于 2026-12-18 检查：jsonrepair 3.15.0、partial-json 0.1.7、best-effort-json-parser 1.5.1、eventsource-parser 4.1.3、ai 7.1.15、@langchain/textsplitters 1.0.2。每个单元格都来自一个探针：它用固定输入调用该包，即脚注描述的那些输入：代码块周围有文字、句子中的 JSON、`//` 注释、切开 UTF-8 字符的 SSE 流、含表格和代码块的 Markdown 在 42 种块大小下的分块。空单元格表示该包不处理此任务。大小：单个导入用 rolldown 打包、压缩并经 brotli 压缩，以 kB（1000 字节）计；llmmend 为 `parseSSE` 到 `streamText`，ai 为 `parsePartialJson` 到 `streamText`。`pnpm compare` 可根据[探针](https://github.com/nightlightmare/llmmend/tree/main/compare)重现此表；当这些包的新版本改变某个单元格或大小时，CI 会失败。
 
 ## API
 

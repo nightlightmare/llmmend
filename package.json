@@ -143,6 +143,7 @@
     "size": "size-limit",
     "check:publish": "publint && attw --pack . --profile node16",
     "changeset": "changeset",
+    "compare": "node compare/index.mjs",
     "check:docs": "node scripts/check-i18n.mjs && node scripts/check-examples.mjs && node scripts/llms.mjs --check",
     "site:dev": "vite --config site/vite.config.mjs",
     "site:build": "vite build --config site/vite.config.mjs",
