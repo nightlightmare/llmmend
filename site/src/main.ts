@@ -48,6 +48,7 @@ const tools: Record<Strings['tab'], () => Promise<{ tool: Tool }>> = {
   prompt: () => import('./prompt'),
   cost: () => import('./cost'),
   retry: () => import('./retry'),
+  messages: () => import('./messages'),
 }
 const { tool } = await tools[t.tab]()
 

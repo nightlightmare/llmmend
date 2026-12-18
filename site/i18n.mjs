@@ -3,7 +3,7 @@
 // scripts, so a page carries only its own language.
 
 export const LANGS = ['en', 'ru', 'zh-CN']
-export const TABS = ['json', 'sse', 'chunk', 'prompt', 'cost', 'retry']
+export const TABS = ['json', 'sse', 'chunk', 'prompt', 'cost', 'retry', 'messages']
 
 export const STRINGS = {
   en: {
@@ -18,6 +18,7 @@ export const STRINGS = {
       prompt: 'Prompt',
       cost: 'Cost',
       retry: 'Errors',
+      messages: 'History',
     },
     title: {
       json: 'Fix broken JSON from an LLM reply online',
@@ -26,6 +27,7 @@ export const STRINGS = {
       prompt: 'Escape user input in an LLM prompt online: prompt injection through tags',
       cost: 'LLM API cost calculator from token usage: Anthropic, OpenAI, Gemini',
       retry: 'Is this LLM API error worth retrying? Classify 429, 529, quota and context errors',
+      messages: 'Trim an LLM chat history to a token budget online: Anthropic, OpenAI, Gemini',
     },
     h1: {
       json: 'Fix broken JSON from an LLM reply',
@@ -34,6 +36,7 @@ export const STRINGS = {
       prompt: 'Keep user input inside its prompt tags',
       cost: 'What an LLM call cost',
       retry: 'Should this LLM error be retried',
+      messages: 'Fit a chat history into a token budget',
     },
     description: {
       json: 'Paste a model reply with text, code fences or <think> blocks around broken or cut-off JSON: see the repaired value and every fix that was made.',
@@ -45,6 +48,8 @@ export const STRINGS = {
       cost: 'Paste the usage of an LLM reply (Anthropic, OpenAI, Gemini) and the prices per million tokens: see what the call cost by part, cached tokens included.',
       retry:
         'Paste an error response from Anthropic, OpenAI or Gemini: see its kind (rate limit, quota, overload, context length…), whether a retry can help, and how long the provider asks you to wait.',
+      messages:
+        'Paste a message array from Anthropic, OpenAI Chat Completions, OpenAI Responses or Gemini and a token budget: see which messages stay, which are dropped, and each one’s tokens, without parting a tool call from its result.',
     },
     privacy: 'Everything runs in your browser: what you paste is never sent anywhere.',
     analytics: 'A cookie-free counter (GoatCounter) records page visits, never what you paste.',
@@ -155,6 +160,29 @@ export const STRINGS = {
       streamNote:
         'No status: read as the payload of a stream error event. Paste { status, headers, body } for an HTTP response.',
     },
+    messages: {
+      samples: {
+        'anthropic-agent': 'Anthropic agent loop with tool use',
+        'openai-parallel': 'OpenAI Chat: system message, parallel tool calls',
+        'gemini-no-ids': 'Gemini: tool calls without ids',
+        'responses-reasoning': 'OpenAI Responses: reasoning items',
+        'system-over-budget': 'System prompt over the budget',
+      },
+      budget: 'Budget, tokens',
+      strategy: 'Strategy',
+      tokenizer: 'Tokenizer',
+      invalid: 'Not valid JSON',
+      notArray: 'Not an array of messages',
+      kept: 'Kept',
+      dropped: 'Dropped',
+      tokens: 'tokens',
+      total: 'Whole history',
+      oversized:
+        'Over the budget even so: what is never dropped (pinned system messages, the newest user message, the last message and its tool exchange) does not fit. Raise the budget or shorten the system prompt.',
+      messages: 'Messages',
+      exchange: 'Tool exchange',
+      note: 'Token counts are estimates; pass countTokens or countMessage in code for exact counts. keep-system never drops system and developer messages; drop-oldest may. In code: trimHistory and estimateMessageTokens from llmmend/messages.',
+    },
     footer: 'Source, docs and issues',
   },
   ru: {
@@ -169,6 +197,7 @@ export const STRINGS = {
       prompt: 'Промпт',
       cost: 'Стоимость',
       retry: 'Ошибки',
+      messages: 'История',
     },
     title: {
       json: 'Починить JSON из ответа LLM онлайн',
@@ -178,6 +207,7 @@ export const STRINGS = {
       cost: 'Калькулятор стоимости вызова LLM API по токенам: Anthropic, OpenAI, Gemini',
       retry:
         'Стоит ли повторять ошибку LLM API? Классификация 429, 529, квоты и переполнения контекста',
+      messages: 'Обрезать историю чата LLM под бюджет токенов онлайн: Anthropic, OpenAI, Gemini',
     },
     h1: {
       json: 'Починить JSON из ответа LLM',
@@ -186,6 +216,7 @@ export const STRINGS = {
       prompt: 'Удержать ввод пользователя внутри тегов промпта',
       cost: 'Сколько стоил вызов LLM',
       retry: 'Стоит ли повторять эту ошибку LLM',
+      messages: 'Уместить историю чата в бюджет токенов',
     },
     description: {
       json: 'Вставьте ответ модели, где сломанный или обрезанный JSON окружён текстом, блоками кода или <think>: увидите исправленное значение и каждое исправление.',
@@ -197,6 +228,8 @@ export const STRINGS = {
       cost: 'Вставьте usage ответа LLM (Anthropic, OpenAI, Gemini) и цены за миллион токенов: увидите стоимость вызова по частям, с учётом кэша.',
       retry:
         'Вставьте ответ с ошибкой от Anthropic, OpenAI или Gemini: увидите её вид (лимит запросов, квота, перегрузка, длина контекста…), поможет ли повтор и сколько провайдер просит подождать.',
+      messages:
+        'Вставьте массив сообщений Anthropic, OpenAI Chat Completions, OpenAI Responses или Gemini и бюджет токенов: увидите, какие сообщения остаются, какие отброшены, и токены каждого, причём вызов инструмента не отделяется от его результата.',
     },
     privacy: 'Всё работает в браузере: то, что вы вставили, никуда не отправляется.',
     analytics:
@@ -309,6 +342,29 @@ export const STRINGS = {
       streamNote:
         'Статуса нет: читается как содержимое события error из стрима. Для HTTP-ответа вставьте { status, headers, body }.',
     },
+    messages: {
+      samples: {
+        'anthropic-agent': 'Цикл агента Anthropic с инструментами',
+        'openai-parallel': 'OpenAI Chat: системное сообщение, параллельные вызовы',
+        'gemini-no-ids': 'Gemini: вызовы инструментов без id',
+        'responses-reasoning': 'OpenAI Responses: элементы reasoning',
+        'system-over-budget': 'Системный промпт больше бюджета',
+      },
+      budget: 'Бюджет, токенов',
+      strategy: 'Стратегия',
+      tokenizer: 'Токенизатор',
+      invalid: 'Невалидный JSON',
+      notArray: 'Не массив сообщений',
+      kept: 'Оставлено',
+      dropped: 'Отброшено',
+      tokens: 'токенов',
+      total: 'Вся история',
+      oversized:
+        'Всё равно больше бюджета: не помещается то, что не отбрасывается никогда (закреплённые системные сообщения, последнее сообщение пользователя, последнее сообщение и его обмен с инструментом). Увеличьте бюджет или сократите системный промпт.',
+      messages: 'Сообщения',
+      exchange: 'Обмен с инструментом',
+      note: 'Число токенов — оценка; для точного счёта передайте countTokens или countMessage в коде. keep-system никогда не отбрасывает сообщения system и developer; drop-oldest может. В коде: trimHistory и estimateMessageTokens из llmmend/messages.',
+    },
     footer: 'Исходники, документация и issues',
   },
   'zh-CN': {
@@ -323,6 +379,7 @@ export const STRINGS = {
       prompt: '提示词',
       cost: '费用',
       retry: '错误',
+      messages: '历史',
     },
     title: {
       json: '在线修复 LLM 回复中的 JSON',
@@ -331,6 +388,7 @@ export const STRINGS = {
       prompt: '在线转义 LLM 提示词中的用户输入：防止通过标签进行提示词注入',
       cost: '按 token 用量计算 LLM API 费用：Anthropic、OpenAI、Gemini',
       retry: '这个 LLM API 错误值得重试吗？分类 429、529、配额和上下文错误',
+      messages: '在线按 token 预算裁剪 LLM 对话历史：Anthropic、OpenAI、Gemini',
     },
     h1: {
       json: '修复 LLM 回复中的 JSON',
@@ -339,6 +397,7 @@ export const STRINGS = {
       prompt: '让用户输入留在提示词标签之内',
       cost: '一次 LLM 调用花了多少钱',
       retry: '这个 LLM 错误该不该重试',
+      messages: '把对话历史放进 token 预算',
     },
     description: {
       json: '粘贴模型回复，其中损坏或被截断的 JSON 周围有文字、代码块或 <think> 块：查看修复后的值和每一处修复。',
@@ -350,6 +409,8 @@ export const STRINGS = {
       cost: '粘贴 LLM 回复的 usage（Anthropic、OpenAI、Gemini）和每百万 token 的价格：按部分查看这次调用的费用，包含缓存 token。',
       retry:
         '粘贴来自 Anthropic、OpenAI 或 Gemini 的错误响应：查看它的类型（速率限制、配额、过载、上下文长度……）、重试是否有用，以及提供商要求等待多久。',
+      messages:
+        '粘贴来自 Anthropic、OpenAI Chat Completions、OpenAI Responses 或 Gemini 的消息数组和 token 预算：查看哪些消息保留、哪些被丢弃，以及每条消息的 token 数，工具调用不会与其结果分开。',
     },
     privacy: '一切都在浏览器中运行：粘贴的内容不会发送到任何地方。',
     analytics: '无 cookie 的计数器（GoatCounter）只记录页面访问，从不记录你粘贴的内容。',
@@ -459,6 +520,29 @@ export const STRINGS = {
         'HTTP 响应：{ status, headers, body }，与 LlmmendHttpError 或 SDK 错误中的一致。代码中使用 llmmend/retry 的 classifyError。',
       streamNote:
         '没有状态码：按流中 error 事件的内容读取。HTTP 响应请粘贴 { status, headers, body }。',
+    },
+    messages: {
+      samples: {
+        'anthropic-agent': 'Anthropic 智能体循环，含工具调用',
+        'openai-parallel': 'OpenAI Chat：system 消息，并行工具调用',
+        'gemini-no-ids': 'Gemini：没有 id 的工具调用',
+        'responses-reasoning': 'OpenAI Responses：reasoning 项',
+        'system-over-budget': '系统提示词超出预算',
+      },
+      budget: '预算（token）',
+      strategy: '策略',
+      tokenizer: '分词器',
+      invalid: '不是有效的 JSON',
+      notArray: '不是消息数组',
+      kept: '保留',
+      dropped: '丢弃',
+      tokens: 'token',
+      total: '整个历史',
+      oversized:
+        '仍然超出预算：永不丢弃的部分（固定的系统消息、最新的用户消息、最后一条消息及其工具交互）放不下。请提高预算或缩短系统提示词。',
+      messages: '消息',
+      exchange: '工具交互',
+      note: 'token 数为估算值；需要精确计数时，请在代码中传入 countTokens 或 countMessage。keep-system 从不丢弃 system 和 developer 消息；drop-oldest 可能会丢弃。代码中使用 llmmend/messages 的 trimHistory 和 estimateMessageTokens。',
     },
     footer: '源码、文档和 issue',
   },
