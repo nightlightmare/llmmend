@@ -1,0 +1,23 @@
+{
+  "anthropic/auth": "auth",
+  "anthropic/billing": "quota",
+  "anthropic/context-length": "context_length",
+  "anthropic/overloaded": "overloaded",
+  "anthropic/rate-limit": "rate_limit",
+  "anthropic/request-too-large": "context_length",
+  "anthropic/server": "server",
+  "anthropic/unknown-model": "invalid_request",
+  "gemini/auth": "auth",
+  "gemini/context-length": "context_length",
+  "gemini/overloaded": "overloaded",
+  "gemini/quota": "quota",
+  "gemini/rate-limit": "rate_limit",
+  "gemini/server": "server",
+  "gemini/timeout": "timeout",
+  "gemini/unknown-model": "invalid_request",
+  "openai/auth": "auth",
+  "openai/context-length": "context_length",
+  "openai/quota": "quota",
+  "openai/rate-limit": "rate_limit",
+  "openai/server": "server"
+}

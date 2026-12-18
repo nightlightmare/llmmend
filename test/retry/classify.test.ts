@@ -2,38 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { classifyError, type ErrorKind } from '../../src/retry/index'
 import { LlmmendHttpError } from '../../src/shared/errors'
 import { streamLlm } from '../../src/sse/index'
+import { cases, expectCase, named, type Recorded } from '../cases'
 import { fixtureDir } from '../fixtures'
 
-// Every error fixture and the kind it must get; a new fixture fails until it is listed here.
-const expected: Record<string, ErrorKind> = {
-  'anthropic/auth': 'auth',
-  'anthropic/billing': 'quota',
-  'anthropic/context-length': 'context_length',
-  'anthropic/overloaded': 'overloaded',
-  'anthropic/rate-limit': 'rate_limit',
-  'anthropic/request-too-large': 'context_length',
-  'anthropic/server': 'server',
-  'anthropic/unknown-model': 'invalid_request',
-  'gemini/auth': 'auth',
-  'gemini/context-length': 'context_length',
-  'gemini/overloaded': 'overloaded',
-  'gemini/quota': 'quota',
-  'gemini/rate-limit': 'rate_limit',
-  'gemini/server': 'server',
-  'gemini/timeout': 'timeout',
-  'gemini/unknown-model': 'invalid_request',
-  'openai/auth': 'auth',
-  'openai/context-length': 'context_length',
-  'openai/quota': 'quota',
-  'openai/rate-limit': 'rate_limit',
-  'openai/server': 'server',
-}
-
-interface Recorded {
-  status: number
-  headers: Record<string, string>
-  body: string
-}
+// The kind every error fixture must get, shared with the Python suite; a new fixture fails until
+// it is listed there.
+const expected = JSON.parse(fixtureDir('errors').get('expected.json')!) as Record<string, ErrorKind>
 
 // Through Vite, not node:fs, so the suite also runs in WebKit.
 const responses = new Map<string, Recorded>()
@@ -77,15 +51,6 @@ describe('classifyError on recorded and documented error responses', () => {
 })
 
 describe('retryAfter', () => {
-  it('prefers retry-after-ms, then retry-after in seconds', () => {
-    expect(http('openai/rate-limit').retryAfter).toBe(1500)
-    expect(http('anthropic/rate-limit').retryAfter).toBe(20_000)
-  })
-
-  it('reads Gemini’s RetryInfo from the body', () => {
-    expect(http('gemini/rate-limit').retryAfter).toBe(8000)
-  })
-
   it('reads retry-after as an HTTP date', () => {
     const at = new Date(Date.now() + 30_000).toUTCString()
     const c = classifyError(new LlmmendHttpError(503, new Headers({ 'retry-after': at }), ''))
@@ -93,18 +58,18 @@ describe('retryAfter', () => {
     expect(c.retryAfter).toBeLessThanOrEqual(30_000)
   })
 
-  it('is absent without a hint, and for kinds not worth retrying', () => {
+  it('reads the recorded hints', () => {
+    expect(http('openai/rate-limit').retryAfter).toBe(1500)
+    expect(http('anthropic/rate-limit').retryAfter).toBe(20_000)
+    expect(http('gemini/rate-limit').retryAfter).toBe(8000)
     expect(http('anthropic/overloaded')).not.toHaveProperty('retryAfter')
-    const quota = new LlmmendHttpError(
-      429,
-      new Headers({ 'retry-after': '60' }),
-      load('openai/quota').body,
-    )
-    expect(classifyError(quota)).toEqual(
-      expect.objectContaining({ kind: 'quota', retryable: false }),
-    )
-    expect(classifyError(quota)).not.toHaveProperty('retryAfter')
   })
+})
+
+// HTTP errors, stream error events, headers and Gemini details, shared with the Python suite
+// (test/fixtures/cases/retry.json).
+describe('shared cases', () => {
+  it.each(named(cases('retry')))('%s', (_, c) => expectCase({ classifyError }, c))
 })
 
 describe('classifyError on stream error events', () => {
@@ -125,22 +90,6 @@ describe('classifyError on stream error events', () => {
   ] as const)('%s/%s', async (provider, name, kind, message) => {
     const c = classifyError(await firstError(provider, name, provider))
     expect(c).toEqual({ kind, retryable: true, message })
-  })
-
-  it('reads an OpenAI Responses response.failed event', () => {
-    const raw = {
-      type: 'response.failed',
-      response: { error: { code: 'rate_limit_exceeded', message: 'Slow down' } },
-    }
-    expect(classifyError({ type: 'error', message: 'Slow down', raw })).toEqual({
-      kind: 'rate_limit',
-      retryable: true,
-      message: 'Slow down',
-    })
-    const context = { type: 'error', code: 'context_length_exceeded', message: 'Too long' }
-    expect(classifyError({ type: 'error', message: 'Too long', raw: context }).kind).toBe(
-      'context_length',
-    )
   })
 })
 
