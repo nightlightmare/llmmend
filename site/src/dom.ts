@@ -1,7 +1,7 @@
 /** The strings a page embeds for its own language (site/i18n.mjs), as far as the scripts use them. */
 export interface Strings {
   lang: string
-  tab: 'json' | 'sse' | 'chunk' | 'prompt' | 'cost' | 'retry'
+  tab: 'json' | 'sse' | 'chunk' | 'prompt' | 'cost' | 'retry' | 'messages'
   copied: string
   tooLong: string
   json: Record<
@@ -16,6 +16,19 @@ export interface Strings {
   }
   retry: Record<
     'invalid' | 'retry' | 'dontRetry' | 'after' | 'result' | 'httpNote' | 'streamNote',
+    string
+  >
+  messages: Record<
+    | 'invalid'
+    | 'notArray'
+    | 'kept'
+    | 'dropped'
+    | 'tokens'
+    | 'total'
+    | 'oversized'
+    | 'messages'
+    | 'exchange'
+    | 'note',
     string
   >
 }

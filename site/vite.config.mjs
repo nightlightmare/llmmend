@@ -23,7 +23,7 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: /^llmmend\/(json|sse|chunk|prompt|cost|retry)$/,
+        find: /^llmmend\/(json|sse|chunk|prompt|cost|retry|messages)$/,
         replacement: here('../src/$1/index.ts'),
       },
     ],

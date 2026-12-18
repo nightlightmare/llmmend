@@ -132,6 +132,21 @@ const tools = {
   retry: (t) => `
       <div class="controls">${select('sample', t.sample, Object.entries(t.retry.samples))}
       </div>`,
+  messages: (t) => `
+      <div class="controls">${select('sample', t.sample, Object.entries(t.messages.samples))}${number(
+        'budget',
+        t.messages.budget,
+        150,
+        0,
+      )}${select('strategy', t.messages.strategy, [
+        ['keep-system', 'keep-system'],
+        ['drop-oldest', 'drop-oldest'],
+      ])}${select('tokenizer', t.messages.tokenizer, [
+        ['o200k', 'OpenAI (o200k)'],
+        ['claude', 'Claude'],
+        ['gemini', 'Gemini'],
+      ])}
+      </div>`,
 }
 
 function page(lang, tab, { version, goatcounter }) {

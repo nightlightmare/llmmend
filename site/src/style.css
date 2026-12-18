@@ -519,3 +519,32 @@ table.cost td {
   font: 13px/1.5 var(--mono);
   text-align: right;
 }
+
+/* The History tab: one card per message, dropped ones faded, a tool exchange framed. */
+.message {
+  margin-bottom: 8px;
+}
+
+.message header {
+  padding: 0 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.message.dropped pre {
+  opacity: 0.55;
+}
+
+.exchange {
+  margin-bottom: 8px;
+  padding: 6px 10px 2px;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius);
+}
+
+.exchange-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--accent);
+}
