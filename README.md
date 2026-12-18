@@ -18,7 +18,7 @@
 npm i llmmend
 ```
 
-Try it in the browser, nothing leaves your machine: [playground](https://nightlightmare.github.io/llmmend/) for JSON repair, SSE streams, chunking, prompt escaping, call cost and errors worth retrying. Ready-to-run [examples](https://github.com/nightlightmare/llmmend/tree/main/examples) for Next.js, Hono, Cloudflare Workers and Deno.
+Try it in the browser, nothing leaves your machine: [playground](https://nightlightmare.github.io/llmmend/) for JSON repair, SSE streams, chunking, prompt escaping, call cost, errors worth retrying and chat histories trimmed to a token budget. Ready-to-run [examples](https://github.com/nightlightmare/llmmend/tree/main/examples) for Next.js, Hono, Cloudflare Workers and Deno.
 
 ## Why
 

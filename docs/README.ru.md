@@ -18,7 +18,7 @@
 npm i llmmend
 ```
 
-Попробуйте в браузере, данные никуда не уходят: [playground](https://nightlightmare.github.io/llmmend/ru/) для починки JSON, SSE-потоков, разбиения на чанки, экранирования промптов, стоимости вызова и ошибок, которые стоит повторять. Готовые [примеры](https://github.com/nightlightmare/llmmend/tree/main/examples) для Next.js, Hono, Cloudflare Workers и Deno.
+Попробуйте в браузере, данные никуда не уходят: [playground](https://nightlightmare.github.io/llmmend/ru/) для починки JSON, SSE-потоков, разбиения на чанки, экранирования промптов, стоимости вызова, ошибок, которые стоит повторять, и обрезки истории чата под бюджет токенов. Готовые [примеры](https://github.com/nightlightmare/llmmend/tree/main/examples) для Next.js, Hono, Cloudflare Workers и Deno.
 
 ## Зачем
 
