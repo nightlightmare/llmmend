@@ -10,7 +10,7 @@ Design: `docs/design/promo.md` Q9, Q10, Q11; ADR 0016.
 - Broken reply: writes `test/fixtures/llm-replies/real-issue-<n>.txt` (the reply, `\n` line endings, no added trailing newline beyond what was submitted), `real-issue-<n>.expected.json` (`{ "value", "issues": [] }` from `expected`, with `options` from `call` when present; the maintainer fills in the `issues` codes after the fix) and `real-issue-<n>.meta.json` (`source`: issue URL, `model`, `version`, `synthetic: false`).
 - Broken stream: writes `test/fixtures/sse/contrib/issue-<n>.sse` and `.meta.json` (`source`, `server`, `provider`, `synthetic: false`). Add `contrib` to the fixture directories `test/sse/openai.test.ts` / `auto.test.ts` iterate (by the meta's `provider`, defaulting to auto-detection), so the snapshot and invariant tests pick it up.
 - It refuses to overwrite existing files without `--force`, and refuses when the `consent` box is unchecked or the `expected` field is empty (reply form).
-- It prints the files written and reminds the maintainer to check for private data.
+- It prints the files written and reminds the maintainer to check for private data and to run `pnpm parity`: `test/fixtures/chunk/estimates.json` covers every `llm-replies/*.txt`, so a new reply makes it stale and `test/chunk/parity.test.ts` fails until it is regenerated.
 
 ## Acceptance criteria
 
