@@ -210,7 +210,7 @@ Rationale: nothing in the job needs a platform API.
 
 **Q39. Size budget?** ("typical import + full subpath" rule: one `size-limit` entry for the import most people write and one for the whole subpath.)
 Adopted: `llmmend/messages (import { trimHistory })` ≤ **2 kB** and `llmmend/messages` ≤ **2 kB** min+brotli. Expected ~1.5 kB: `estimateTokens` (~0.7 kB, shared with `chunk`) plus recognition, counting and trimming. The root entry is unchanged.
-Rationale: the two entries nearly coincide because `trimHistory` needs the whole counter; both stay to catch a future export that bloats the subpath. 2 kB keeps it under `chunk`. Amended in slice 02 ([ADR 0014](../adr/0014-messages-size-budget.md)): both limits are **2.2 kB**; measured 2.04 kB and 2.1 kB, since `estimateMessageTokens` alone already took ~1.55 kB.
+Rationale: the two entries nearly coincide because `trimHistory` needs the whole counter; both stay to catch a future export that bloats the subpath. 2 kB keeps it under `chunk`. Amended in slice 02 ([ADR 0014](../adr/0014-messages-size-budget.md)): both limits are **2.2 kB**; measured 2.08 kB and 2.13 kB, since `estimateMessageTokens` alone already took ~1.55 kB.
 
 ### Tests
 
