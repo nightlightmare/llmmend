@@ -1,6 +1,8 @@
-"""Linear scaling (design Q76): doubling the input at most ~2.5x the time.
+"""Linear scaling (design Q76): four times the input takes about 4x the time, 16x if quadratic.
 
-Marked `perf` and left out of the coverage run, where tracing makes timings meaningless.
+The bound is 8x, as in the TypeScript perf tests: shared CI runners are noisy, and a quadratic
+regression still fails it by far. Marked `perf` and left out of the coverage run, where tracing
+makes timings meaningless.
 """
 
 from __future__ import annotations
@@ -23,29 +25,32 @@ from llmmend.json._parser import parse_json
 pytestmark = pytest.mark.perf
 
 
-def best_of(run: Callable[[], object]) -> float:
-    """Best of several runs after a warm-up, without the garbage collector's pauses."""
+def elapsed(run: Callable[[], object]) -> float:
+    start = time.perf_counter()
     run()
-    best = float("inf")
-    gc.collect()
-    gc.disable()
-    try:
-        for _ in range(7):
-            start = time.perf_counter()
-            run()
-            best = min(best, time.perf_counter() - start)
-    finally:
-        gc.enable()
-    return best
+    return time.perf_counter() - start
 
 
 def expect_linear(
-    make: Callable[[int], str], run: Callable[[str], object], size: int = 50_000
+    make: Callable[[int], str], run: Callable[[str], object], size: int = 25_000
 ) -> None:
-    small, large = make(size), make(2 * size)
+    small, large = make(size), make(4 * size)
+    run(small)
+    run(large)
+    # Best of interleaved runs without the garbage collector's pauses, so that a burst of load on
+    # the machine slows both sizes rather than one.
+    best_small = best_large = float("inf")
+    gc.collect()
+    gc.disable()
+    try:
+        for _ in range(5):
+            best_small = min(best_small, elapsed(lambda: run(small)))
+            best_large = min(best_large, elapsed(lambda: run(large)))
+    finally:
+        gc.enable()
     # Below a millisecond, timer noise dominates: compare at least that much work.
-    ratio = best_of(lambda: run(large)) / max(best_of(lambda: run(small)), 1e-3)
-    assert ratio < 2.5, f"doubling the input took {ratio:.1f}x the time"
+    ratio = best_large / max(best_small, 1e-3)
+    assert ratio < 8, f"four times the input took {ratio:.1f}x the time"
 
 
 REPLIES = {

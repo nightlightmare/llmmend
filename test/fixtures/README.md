@@ -1,0 +1,88 @@
+# Test fixtures: the parity contract
+
+The TypeScript package and the Python package in `python/` must behave the same; the proof is that
+both test suites pass the files in this directory ([ADR 0005](../../docs/adr/0005-shared-fixtures-parity-contract.md)).
+Both read them in place: the TypeScript suite through `test/fixtures.ts` (a Vite loader, so the
+WebKit run reads them too), the Python suite through `python/tests/fixtures.py`, which resolves
+the paths from the repository root. A change here runs both CI workflows (`ci.yml` and
+`python.yml`).
+
+## What is here
+
+| Path                 | What                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| `llm-replies/`       | Replies (`*.txt`) with their expected outcome (`*.expected.json`)                         |
+| `cases/`             | Table-like call cases shared by both suites (format below)                                |
+| `sse/`               | Recorded and synthetic SSE streams, one directory per Provider                            |
+| `errors/`            | Recorded provider error responses                                                         |
+| `chunk/`             | The chunk calibration corpus, token counts, and the generated parity files                |
+| `messages/`          | Message shapes of each provider (TypeScript only for now)                                 |
+
+The SSE event snapshots live next to their test, in `test/sse/__snapshots__/`; Python reads them
+there too.
+
+### Replies
+
+`llm-replies/<prefix>-<name>.txt` is a Reply byte for byte (line endings included);
+`<prefix>-<name>.expected.json` is what it must give:
+
+- `extract-*` and `real-*` (recorded from real models) go through `extractJson` (Python:
+  `extract_json` and `aextract_json`): `{ "value", "issues" }` with the Issue codes in order, or
+  `{ "error" }`. An optional `"options"` object holds the call's options (Python converts the
+  names to snake_case).
+- `repair-*` go through `repairJson` (Python: `repair_json`): `{ "value", "issues" }`, where
+  `value` is the repaired JSON parsed back, or `{ "error" }` for the code of the error raised.
+
+## Call cases
+
+`cases/<module>.json` is an array of cases, each one call and its outcome:
+
+```json
+{
+  "call": "extractTag",
+  "args": ["<a>x</a>", "a"],
+  "opts": { "pick": "first" },
+  "returns": { "ok": true, "value": "x", "attributes": {}, "issues": [] },
+  "comment": "why this case exists (optional)"
+}
+```
+
+- `call`: the TypeScript name. Python converts it to snake_case (`extractAllJson` →
+  `extract_all_json`), a trailing `Async` to the `a` prefix (`extractJsonAsync` →
+  `aextract_json`), and `extractJsonOrThrow` to `extract_json_or_raise`.
+- `args`: the positional arguments.
+- `opts` (optional): the options object, passed last in TypeScript and as keyword arguments in
+  Python, with snake_case names (nested keys included); `schema` becomes `model`.
+- One outcome:
+  - `returns`: the result as JSON, compared with `toEqual` in TypeScript; Python compares
+    `to_wire(result)` (ADR 0006), so keys are camelCase and fields left at their default are
+    absent.
+  - `matches`: a string is a regular expression the result must match; an object must match as
+    `toMatchObject` does (every key given, arrays element by element).
+  - `throws`: `{ "name", "code"?, ... }`: the error class (`RangeError` is `ValueError` in
+    Python) and the properties the error must have; `null` means the property is absent.
+    `message` is compared with the error message.
+
+Special values, anywhere in `args`, `opts` and the outcome:
+
+- `{ "$num": "NaN" | "Infinity" | "-Infinity" | "-0" }`: numbers JSON cannot write.
+- `{ "$at": n }`: an offset into the case's text (the first argument), in UTF-16 code units.
+- `{ "$shape": shape }`: a schema both suites can build, for cases that need a validator.
+  `shape` is `"number"`, `"string"`, `"boolean"` or `"null"`, `[shape]` for an array of it,
+  `{ "key": shape, ... }` for an object, or `{ "$min": n }` for a number at least `n`. A mismatch
+  is an issue `expected <shape>` at the value's path. TypeScript builds a Standard Schema from it
+  (`test/shape.ts`), Python a validator function that raises `SchemaMismatch`.
+
+Offsets (`at`, `start`, `end`, and `$at`) are written as TypeScript reports them, in UTF-16 code
+units. Python reports code points (ADR 0007), so its runner converts them against the case's text
+before comparing; cases keep their emoji.
+
+A case only one language can express (a validator library, a type-level check, a property test)
+stays in that language's suite, with a comment saying why.
+
+### Readers
+
+- TypeScript: `test/cases.ts` (`cases(name)`, `expectCase(fns, case)`, `named(list)` for
+  `it.each`).
+- Python: `python/tests/fixtures.py` (`load(name)`, `check(module, case)`, `params(list)` for
+  `pytest.mark.parametrize`).

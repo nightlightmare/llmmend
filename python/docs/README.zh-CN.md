@@ -97,9 +97,11 @@ JsonFailure(ok=False, error='truncated', issues=(), at=45)
 from pydantic import BaseModel, TypeAdapter
 from llmmend.json import extract_json
 
+
 class City(BaseModel):
     name: str
     temp: int
+
 
 res = extract_json(reply, model=City)  # res.value is a City
 cities = extract_json(reply, model=TypeAdapter(list[City]))  # res.value is a list[City]
