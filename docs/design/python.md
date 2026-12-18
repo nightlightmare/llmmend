@@ -2,7 +2,8 @@
 
 Date: 2026-12-15. Scope: issue #20 as reopened on 2026-12-15. The comment's revised decisions are
 settled: same repository under `python/`, tests read the existing fixture corpus directly, parity
-with `llmmend@0.6.0`, sync and async streams as paired functions, Python 3.11–3.14, zero
+with `llmmend@0.6.0`, sync and async streams as paired functions, Python 3.11–3.15 (3.15 added by the maintainer's
+decision of 2026-12-15 on issue #122, Q5), zero
 dependencies, uv / ruff / mypy strict / pytest + hypothesis, and a `py-v<version>` tag release with
 PyPI Trusted Publishing, as in `nightlightmare/russkit` (its ADRs 0013–0016). The issue body's
 "Decided" section stands where the comment does not override it (Python 3.11+, `model=` by duck
@@ -88,12 +89,12 @@ make every import load the whole package, which breaks P2's "importing one funct
 in other modules". ADR 0004.
 
 **5. Q:** Which Python versions?
-**A:** `requires-python = ">=3.11"`; classifiers 3.11, 3.12, 3.13, 3.14 and `Typing :: Typed`; CI
-runs pytest on each of them and on free-threaded 3.14t, and the full checks on 3.14. Python 3.15
-(released October 2026, tested by russkit) is not added: the comment settles 3.11–3.14. Adding it
-is listed for the maintainer.
-**Why:** settled scope; 3.14t costs one matrix entry and backs the "no global mutable state" claim
-(Q85).
+**A:** `requires-python = ">=3.11"`; classifiers 3.11, 3.12, 3.13, 3.14, 3.15 and `Typing ::
+Typed`; CI runs pytest on each of them and on free-threaded 3.14t, and the full checks on 3.14.
+**Why:** the comment on #20 settled 3.11–3.14; on 2026-12-15 the maintainer added 3.15 (released
+October 2026), as russkit tests it (comment on issue #122), so it also runs the
+`unicodedata.iter_graphemes` cross-check (Q57). 3.14t costs one matrix entry and backs the "no
+global mutable state" claim (Q85).
 
 **6. Q:** Tooling?
 **A:** As russkit (ADR 0013 there): uv with `uv.lock` and `uv sync --locked`; build backend
@@ -745,12 +746,15 @@ reproduce.
 
 **76. Q:** Performance tests?
 **A:** `@pytest.mark.perf` tests excluded from the coverage run (as TypeScript's `*.perf.test.ts`):
-linear-scaling checks (doubling the input at most ~2.5× the time) for `extract_json`,
+linear-scaling checks (four times the input at most 8× the time, the bound of TypeScript's
+perf tests: about 4× when linear, 16× when quadratic) for `extract_json`,
 `parse_partial_json`, incremental `stream_json` with one-character events, `chunk_text` and
 `parse_sse`; a 10,000-level nesting test. A manual `python/scripts/bench.py` compares with
 `json-repair` and `partial-json-parser` (a `bench` dependency group, not installed by default); no
 CI target.
-**Why:** absolute times are noisy in CI; quadratic regressions are what matter.
+**Why:** absolute times are noisy in CI; quadratic regressions are what matter. The first draft
+said "doubling at most ~2.5×"; on a loaded machine that bound failed linear code, so slice 01
+(#122) took the TypeScript bound, with interleaved best-of runs.
 
 **77. Q:** README examples?
 **A:** Offline examples are `pycon` blocks run as doctests (`--doctest-glob=README.md`, and by the
@@ -800,7 +804,7 @@ ADR 0003).
 ruff format check, mypy, pyright on `tests/typing`, coverage run + both reports, `uv build`, wheel
 size budget, `scripts/smoke.sh 3.11` and `3.14` (installs the wheel in a clean venv, checks
 `py.typed`, runs the README doctests and the import-isolation check against the installed
-package). Job `test`: pytest on 3.11, 3.12, 3.13, 3.14, 3.14t. The TypeScript CI has no path
+package). Job `test`: pytest on 3.11, 3.12, 3.13, 3.14, 3.14t, 3.15 (Q5). The TypeScript CI has no path
 filter, so a fixture change runs both. Dependabot gets a `uv` entry for `/python`.
 **Why:** settled ("the same `python` CI job"); the extra paths are the corpus's real locations.
 
@@ -906,7 +910,7 @@ python/
 chunking, safe prompt templates, cost from usage, provider error classification. Pure Python,
 zero dependencies.`; the npm keywords; classifiers `Development Status :: 4 - Beta`, `Intended
 Audience :: Developers`, `Operating System :: OS Independent`, `Programming Language :: Python ::
-3 :: Only`, 3.11–3.14, `Topic :: Software Development :: Libraries`, `Topic :: Text Processing`,
+3 :: Only`, 3.11–3.15, `Topic :: Software Development :: Libraries`, `Topic :: Text Processing`,
 `Typing :: Typed`; URLs (Homepage `…/tree/main/python#readme`, Repository, Issues, Changelog
 `…/blob/main/python/CHANGELOG.md`); dev group `coverage[toml]`, `hypothesis`, `mypy`, `pytest`,
 `ruff`, `pyright[nodejs]`; group `bench` with `json-repair` and `partial-json-parser`; pytest
@@ -1317,8 +1321,5 @@ Wheel size budget: 120 kB, checked after `uv build` in the `check` job and the r
 - **PyPI trusted publisher** for `llmmend` (owner `nightlightmare`, repository `llmmend`, workflow
   `release-python.yml`, environment `pypi`), the GitHub environment `pypi`, optionally a `py-v*`
   tag ruleset, and pushing `py-v0.1.0` once slices 01–04 are merged (Q84, Q88).
-- **Python 3.15**: released in October 2026 and tested by russkit, but outside the settled
-  3.11–3.14. Adding it is one matrix entry and one classifier; it would also run the
-  `unicodedata.iter_graphemes` cross-check (Q57) in CI (Q5).
 - **Native-speaker review** of `python/docs/README.zh-CN.md` and `python/docs/README.ru.md`:
   welcome, never blocking (ADR 0003).
