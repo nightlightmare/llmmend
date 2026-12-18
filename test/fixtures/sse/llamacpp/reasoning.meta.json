@@ -1,0 +1,13 @@
+{
+  "provider": "llamacpp",
+  "case": "reasoning",
+  "description": "Small reasoning model; with --reasoning-format deepseek the thinking arrives in delta.reasoning_content.",
+  "model": "qwen3-1.7b",
+  "server": {
+    "hf": "unsloth/Qwen3-1.7B-GGUF:Q4_K_M",
+    "args": ["--jinja", "--reasoning-format", "deepseek"]
+  },
+  "recordedAt": "2026-12-18T19:58:02.692Z",
+  "synthetic": false,
+  "note": "Recorded with the pinned image (b13449-0e66caddc) in local Docker; the GGUF named in server.hf was loaded with -m, hence the model path in the chunks."
+}

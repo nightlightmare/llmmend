@@ -1,0 +1,24 @@
+```json
+[
+    {
+        // This field stores the name of the city
+        "name": "Beijing",
+        // This field stores the population of the city
+        "population": 2151.6
+    },
+    {
+        // This field stores the name of the city
+        "name": "Shanghai",
+        // This field stores the population of the city
+        "population": 2424.7
+    },
+    {
+        // This field stores the name of the city
+        "name": "Shenzhen",
+        // This field stores the population of the city
+        "population": 1159.2
+    }
+]
+```
+
+In this JSON array, there are three objects, each representing a city with a name and a population. The population numbers are provided as floating-point numbers to allow for more precise representation, but in many contexts, they might be rounded to whole numbers.

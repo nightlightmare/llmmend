@@ -1,0 +1,16 @@
+{
+  "value": [
+    { "name": "Beijing", "population": 2151.6 },
+    { "name": "Shanghai", "population": 2424.7 },
+    { "name": "Shenzhen", "population": 1159.2 }
+  ],
+  "issues": [
+    "stripped_wrapper",
+    "comment_removed",
+    "comment_removed",
+    "comment_removed",
+    "comment_removed",
+    "comment_removed",
+    "comment_removed"
+  ]
+}

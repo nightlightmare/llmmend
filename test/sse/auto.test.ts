@@ -30,6 +30,16 @@ describe("provider: 'auto'", () => {
     },
   )
 
+  it.each(fixtures.filter((f) => f.name.startsWith('llamacpp/')).map((f) => [f.name, f] as const))(
+    'detects the llama.cpp server stream %s as openai',
+    async (_, { provider, bytes }) => {
+      expect(provider).toBe('openai')
+      const events = await collectEvents(byteStream([bytes]), { provider: 'auto' })
+      expect(events).toEqual(await collectEvents(byteStream([bytes]), { provider: 'openai' }))
+      expect(events.some((e) => e.type === 'other')).toBe(false)
+    },
+  )
+
   it('is the default', async () => {
     const bytes = fixtures.find((f) => f.name === 'gemini/text')?.bytes as Uint8Array
     const events: unknown[] = []

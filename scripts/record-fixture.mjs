@@ -103,7 +103,8 @@ async function sendDirect(config, key, body) {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...config.auth(key) },
     body: JSON.stringify(config.body ? config.body(body) : body),
-    signal: AbortSignal.timeout(300_000),
+    // Long enough for a small model on a CPU-only runner.
+    signal: AbortSignal.timeout(1_800_000),
   })
   return { status: res.status, bytes: new Uint8Array(await res.arrayBuffer()) }
 }

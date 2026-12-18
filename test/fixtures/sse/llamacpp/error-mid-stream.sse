@@ -1,0 +1,6 @@
+data: {"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1797623726,"id":"chatcmpl-synthetic","model":"qwen2.5-3b-instruct-q4_k_m.gguf","system_fingerprint":"b13449-0e66caddc","object":"chat.completion.chunk"}
+
+data: {"choices":[{"finish_reason":null,"index":0,"delta":{"content":"The sea"}}],"created":1797623726,"id":"chatcmpl-synthetic","model":"qwen2.5-3b-instruct-q4_k_m.gguf","system_fingerprint":"b13449-0e66caddc","object":"chat.completion.chunk"}
+
+data: {"error":{"code":500,"message":"decode() failed: std::bad_alloc","type":"server_error"}}
+

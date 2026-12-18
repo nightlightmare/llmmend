@@ -167,6 +167,71 @@ describe('openai adapter: fixtures', () => {
   })
 })
 
+describe('openai adapter: llama.cpp server', () => {
+  it('takes usage from the chunk with empty choices', async () => {
+    const events = await run('llamacpp/text')
+    expect(join(events, 'text')).toContain('🌊')
+    expect(events.slice(-2)).toEqual([
+      { type: 'usage', inputTokens: 46, outputTokens: 32, cacheReadTokens: 24 },
+      {
+        type: 'done',
+        stopReason: 'end',
+        rawStopReason: 'stop',
+        responseId: 'chatcmpl-2lh0v2CwVX6hrMkg8whEh7KmVScRDjJJ',
+      },
+    ])
+  })
+
+  it('reads reasoning_content (--reasoning-format deepseek) as reasoning before the text', async () => {
+    const events = await run('llamacpp/reasoning')
+    expect(events[0]).toMatchObject({ type: 'reasoning', index: 0 })
+    expect(join(events, 'reasoning')).toMatch(/17/)
+    expect(join(events, 'text')).toBe('391')
+    expect(events.filter((e) => e.type === 'text').every((e) => e.index === 1)).toBe(true)
+  })
+
+  it('assembles parallel tool calls to two tools', async () => {
+    const events = await run('llamacpp/tool-calls')
+    const args = (index: number): unknown =>
+      JSON.parse(
+        events
+          .map((e) => (e.type === 'tool_call_delta' && e.index === index ? e.argsDelta : ''))
+          .join(''),
+      )
+    expect(events.filter((e) => e.type === 'tool_call_start')).toEqual([
+      {
+        type: 'tool_call_start',
+        index: 0,
+        id: 'eWin3VihsoJbdfuJ1XPG7c3wHpZCZ5mi',
+        name: 'get_weather',
+      },
+      {
+        type: 'tool_call_start',
+        index: 1,
+        id: 'KMGwIt5Dp0Y1RF8LFmcS6xJg5y2SxI2x',
+        name: 'get_time',
+      },
+    ])
+    expect([args(0), args(1)]).toEqual([{ city: 'Paris' }, { city: 'Tokyo' }])
+    expect(events.at(-1)).toMatchObject({ type: 'done', stopReason: 'tool_use' })
+  })
+
+  it('ends a stream cut by a server error with error, then one done', async () => {
+    const events = await run('llamacpp/error-mid-stream')
+    expect(events.filter((e) => e.type === 'done')).toHaveLength(1)
+    expect(events.slice(-2)).toEqual([
+      {
+        type: 'error',
+        message: 'decode() failed: std::bad_alloc',
+        raw: {
+          error: { code: 500, message: 'decode() failed: std::bad_alloc', type: 'server_error' },
+        },
+      },
+      { type: 'done', stopReason: 'error' },
+    ])
+  })
+})
+
 describe('openai adapter: mapping', () => {
   it.each([
     ['stop', 'end'],

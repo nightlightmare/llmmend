@@ -1,0 +1,4 @@
+{
+  "value": { "name": "John Doe", "is_admin": true, "manager": null, "roles": ["Developer"] },
+  "issues": ["stripped_wrapper", "python_literal", "python_literal"]
+}
