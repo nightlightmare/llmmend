@@ -7,13 +7,13 @@
 [![CI](https://github.com/nightlightmare/llmmend/actions/workflows/python.yml/badge.svg)](https://github.com/nightlightmare/llmmend/actions/workflows/python.yml)
 [![license](https://img.shields.io/pypi/l/llmmend)](https://github.com/nightlightmare/llmmend/blob/main/python/LICENSE)
 
-**修好 LLM 返回的内容。** 从模型回复中提取并修复 JSON，读取仍在流式到达的 JSON，取出标签和代码块，把任意提供商的流读成同一组事件。纯 Python，零依赖，带类型。
+**修好 LLM 返回的内容。** 从模型回复中提取并修复 JSON，读取仍在流式到达的 JSON，取出标签和代码块，把任意提供商的流读成同一组事件，按 token 预算切分文本。纯 Python，零依赖，带类型。
 
 ```bash
 pip install llmmend
 ```
 
-Python 包的行为与 [npm 上的 `llmmend` 0.6.0](https://github.com/nightlightmare/llmmend#readme) 一致：两者用同一套损坏的模型回复语料测试。需要 Python 3.11 或更高版本。
+Python 包的行为与 [npm 上的 `llmmend` 0.6.0](https://github.com/nightlightmare/llmmend#readme) 一致：两者用同一套损坏的模型回复语料测试，token 估算值也完全相同。需要 Python 3.11 或更高版本。
 
 ## 模块
 
@@ -21,7 +21,7 @@ Python 包的行为与 [npm 上的 `llmmend` 0.6.0](https://github.com/nightligh
 | ---------------- | ---------------------------------------------------------- |
 | `llmmend.json`   | 从回复中提取、修复并校验 JSON；不完整的 JSON；标签；代码块 |
 | `llmmend.sse`    | 把任意提供商的 SSE 流转换为同一组事件；发送 SSE            |
-| `llmmend.chunk`  | 0.1.0 中提供：按 token 切分文本                            |
+| `llmmend.chunk`  | 按 token 估算、切分和截断文本                              |
 | `llmmend.prompt` | 0.1.0 中提供：会转义插入内容的提示词模板                   |
 | `llmmend.cost`   | 0.1.0 中提供：根据用量计算一次调用的费用                   |
 | `llmmend.retry`  | 0.1.0 中提供：判断哪些提供商错误值得重试                   |
@@ -552,9 +552,125 @@ async with contextlib.aclosing(astream_llm(res)) as events:
             break  # 源在这里关闭，而不是稍后
 ```
 
+## `llmmend.chunk`
+
+按 token 预算切分文本，用于嵌入与检索（RAG）或上下文窗口。
+
+### `chunk_text`
+
+```pycon
+>>> from llmmend.chunk import chunk_text
+>>> text = "One two three. Four five six.\n\nSeven eight nine. Ten eleven twelve."
+>>> [chunk.text for chunk in chunk_text(text, max_tokens=10)]
+['One two three. Four five six.\n\n', 'Seven eight nine. Ten eleven twelve.']
+>>> doc = "# Guide\n\nWhat it does.\n\n## Install\n\nRun the installer, then restart.\n"
+>>> chunks = chunk_text(doc, max_tokens=500, overlap=50, mode="markdown")
+>>> [(c.index, c.start, c.end, c.tokens) for c in chunks]
+[(0, 0, 69, 19)]
+
+```
+
+`chunk_text(text, *, max_tokens, overlap=0, count_tokens=None, tokenizer="o200k", separators=None, mode="text")` 把文本切成每块最多 `max_tokens` 个 token 的块，返回 `Chunk(text, start, end, tokens, index, oversized, headings)` 的列表，均为不可变 dataclass。规则与 [`chunkText`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.zh-CN.md#chunktext) 相同。
+
+| 选项           | 默认值            | 含义                                                                            |
+| -------------- | ----------------- | ------------------------------------------------------------------------------- |
+| `max_tokens`   | （必填）          | 每块的预算。                                                                    |
+| `overlap`      | `0`               | 从上一块末尾重复的 token 数。                                                   |
+| `count_tokens` | `estimate_tokens` | 用真实分词器计数的函数，用于精确预算；此时忽略 `tokenizer`。                    |
+| `tokenizer`    | `"o200k"`         | `estimate_tokens` 模仿的分词器：`"o200k"`（OpenAI）、`"claude"` 或 `"gemini"`。 |
+| `separators`   | 见下文            | 字符串或编译好的 `re` 模式，从粗到细；`""` 在字素簇之间切分。                   |
+| `mode`         | `"text"`          | `"markdown"` 让块从标题开始，并在代码块和表格放得下时保持完整。                 |
+
+默认分隔符：段落（`\n\n`）、行、句子（`.`、`!`、`?`、`…` 后跟空白，或 `。！？`）、单词，最后是字素簇。在 `markdown` 模式下，标题（`#` 到 `####`）排在最前。`separators` 中的模式在整个文本中搜索（`pattern.search(text, pos)`），因此后行断言能看到被切分片段之前的内容；每个匹配之后立即切分。
+
+保证：
+
+- `chunk.text == text[chunk.start:chunk.end]`，并且 `tokens` 等于 `count_tokens(chunk.text)`。
+- `tokens <= max_tokens`，除非该块是 `oversized`：没有分隔符能把它切得更小（使用默认分隔符时，就是单个字素簇）。
+- 块按顺序排列且没有空隙；不重叠时每块都从上一块结束处开始，把块拼接起来就能还原原文。有重叠时，块从上一块内部开始，位于在 `overlap` 和 `max_tokens` 两个限制内能给出最长重叠的分隔符处。
+- 字素簇（带修饰符的 emoji、带变音符号的字母）永远不会被切开。
+
+### 标题路径
+
+```pycon
+>>> doc = "# Install\n\nPick your system.\n\n## Linux\n\nRun the script."
+>>> for chunk in chunk_text(doc, max_tokens=8, mode="markdown"):
+...     print(" › ".join(chunk.headings), "|", repr(chunk.text))
+Install | '# Install\n\nPick your system.\n\n'
+Install › Linux | '## Linux\n\nRun the script.'
+
+```
+
+在 `markdown` 模式下，每个块都有 `headings`，一个元组：在其自身文本开始处生效的标题，从外到内（块开头的重叠部分不算）。在 `text` 模式下 `headings` 为 `None`。各级 ATX 标题和 setext 标题都计入；代码块中的标题不计入。只去掉标记符号。要把这一上下文交给嵌入模型，请把路径放在块文本之前；见[标题路径](https://github.com/nightlightmare/llmmend/blob/main/docs/api.zh-CN.md#标题路径)。
+
+### `chunk_documents`
+
+```pycon
+>>> from llmmend.chunk import chunk_documents
+>>> pages = [
+...     {"text": "First page.", "metadata": {"source": "guide.pdf", "page": 1}},
+...     {"text": "Second page.", "metadata": {"source": "guide.pdf", "page": 2}},
+... ]
+>>> [(c.doc, c.index, c.metadata["page"]) for c in chunk_documents(pages, max_tokens=500)]
+[(0, 0, 1), (1, 0, 2)]
+
+```
+
+`chunk_documents(docs, *, max_tokens, ...)` 接受 `chunk_text` 的选项和任意由 `ChunkDocument` 字典（`{"text": ..., "metadata": ...}`，`metadata` 可选）组成的可迭代对象，并以 `DocumentChunk` 返回它们的所有块：即带有 `doc`（文档位置）和 `metadata` 的 `Chunk`；`metadata` 原样传递（文档没有时为 `None`），类型由输入推断。`index` 在每个文档内计数，块永远不会跨文档重叠。
+
+### `estimate_tokens` 和预设
+
+```pycon
+>>> from llmmend.chunk import estimate_tokens
+>>> estimate_tokens("Hello, world!")
+3
+>>> estimate_tokens("Hello, world!", tokenizer="claude")
+5
+
+```
+
+`estimate_tokens(text, *, tokenizer="o200k")` 无需词表，根据文本中字符的种类估算 token 数，可对应 OpenAI 的 `o200k_base`（`"o200k"`）、Claude（`"claude"`）或 Gemini（`"gemini"`）。它给出的数字与 TypeScript 的 `estimateTokens` 完全相同（一个生成的对照文件在整个校准语料上检查每个预设），因此其实测精度在这里同样成立。估算值减去真实值：
+
+| 文本         | `o200k` 对比 `o200k_base` | `gemini` 对比 Gemini 3.8 Flash | `claude` 对比 Claude Opus 5.5 |
+| ------------ | ------------------------- | ------------------------------ | ----------------------------- |
+| 英文         | +2 %                      | −1 %                           | +3 %                          |
+| 俄文         | +4 %                      | −1 %                           | +1 %                          |
+| 中文         | +1 %                      | +1 %                           | +2 %                          |
+| 日文         | −11 %                     | +1 %                           | +1 %                          |
+| 韩文         | −5 %                      | 0 %                            | 0 %                           |
+| 代码         | −2 %                      | −2 %                           | −1 %                          |
+| 带表情的聊天 | −5 %                      | −6 %                           | −9 %                          |
+
+在校准语料的每个 1000 字符窗口上，每个预设的误差都在 ±15 % 以内。需要精确计数时，请传入 `count_tokens`，例如使用 `tiktoken`：
+
+```python
+import tiktoken
+from llmmend.chunk import chunk_text
+
+enc = tiktoken.get_encoding("o200k_base")
+chunks = chunk_text(text, max_tokens=500, count_tokens=lambda t: len(enc.encode(t)))
+```
+
+### `truncate_to_tokens`
+
+```pycon
+>>> from llmmend.chunk import truncate_to_tokens
+>>> truncate_to_tokens("A title far too long for the card it has to fit on", 8, ellipsis="…")
+'A title far too long for the …'
+>>> truncate_to_tokens("The quick brown fox jumps over the lazy dog", 5, cut="middle", ellipsis=" … ")
+'The quick … lazy dog'
+
+```
+
+`truncate_to_tokens(text, max_tokens, /, *, cut="end", ellipsis="", count_tokens=None, tokenizer="o200k")` 把文本缩短到最多 `max_tokens` 个 token，且不切开字素簇。`cut`（TypeScript 中的 `from`）指定从哪里切：`"end"` 保留开头，`"start"` 保留结尾，`"middle"` 两头都保留。`ellipsis` 标记切开的位置，并计入预算；如果连它都放不下，结果为 `""`。
+
+### 字素簇：Unicode 17.0
+
+字素簇来自 llmmend 自己实现的 Unicode 规则（UAX #29），使用 Unicode 17.0.0 的数据表：与 Node 24 以及 Python 3.15 的 `unicodedata` 版本相同。因此无论你的 Python 带的是哪个 Unicode 版本，在任何 Python 版本上切出的块和切点都一样，并且与 TypeScript 一致。更新的 Unicode 版本会随 llmmend 的某个版本发布，并在更新日志中注明。
+
 ## Python 特有的规则
 
-- **位置按码点计数。** 每个 `at`、`start` 和 `end` 都是 Python 字符串的索引，因此 `text[start:end]` 就是对应片段；TypeScript 包按 UTF-16 单元计数。两者的 `line` 和 `column` 相同。使用 `pick="largest"` 时按码点比较候选，因此两个大小之差小于其中 emoji 数量的候选可能会选得不同。
+- **位置按码点计数。** 每个 `at`、`start` 和 `end`（包括块的）都是 Python 字符串的索引，因此 `text[start:end]` 就是对应片段；TypeScript 包按 UTF-16 单元计数。两者的 `line` 和 `column` 相同。使用 `pick="largest"` 时按码点比较候选，因此两个大小之差小于其中 emoji 数量的候选可能会选得不同。
 - **结果是不可变 dataclass**，字段保存元组；返回多个结果的函数返回列表。解析出的 JSON 是 `dict` 和 `list`，未校验的值类型为 `Any`，与 `json.loads` 一致。`to_wire(result)` 给出 TypeScript 包产生的 JSON（camelCase 键，省略默认值）。
 - **类型收窄。** mypy 会收窄 `if res.ok:`；pyright 不会，所以使用 pyright 时请写 `if res.ok is True:` 或 `match`：
 

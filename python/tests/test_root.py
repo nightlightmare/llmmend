@@ -8,6 +8,7 @@ from types import ModuleType
 import pytest
 
 import llmmend
+import llmmend.chunk
 import llmmend.json
 import llmmend.sse
 
@@ -22,7 +23,9 @@ def test_every_name_resolves_and_is_unique() -> None:
         assert getattr(llmmend, name) is not None
 
 
-@pytest.mark.parametrize("module", [llmmend.json, llmmend.sse], ids=lambda m: m.__name__)
+@pytest.mark.parametrize(
+    "module", [llmmend.json, llmmend.chunk, llmmend.sse], ids=lambda m: m.__name__
+)
 def test_the_root_re_exports_every_module_name(module: ModuleType) -> None:
     for name in module.__all__:
         assert getattr(llmmend, name) is getattr(module, name)

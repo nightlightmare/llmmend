@@ -10,6 +10,7 @@ on:
       - 'test/fixtures/**'
       - 'test/sse/__snapshots__/**'
       - 'scripts/parity.mjs'
+      - 'scripts/parity-files.mjs'
       - '.github/workflows/python.yml'
   pull_request:
     paths: *paths
@@ -39,9 +40,11 @@ jobs:
       - run: uv run pyright tests/typing
       # Tracing makes timings meaningless: the perf tests run in the `test` job (Q76).
       - run: uv run coverage run -m pytest -m 'not perf'
-      # docs/design/python.md Q73: ≥ 95 % overall, 100 % for the scanner and the SSE decoder.
+      # docs/design/python.md Q73: ≥ 95 % overall, 100 % for the scanner, the grapheme segmenter
+      # and the SSE decoder.
       - run: uv run coverage report
       - run: uv run coverage report --include='src/llmmend/json/_scanner.py' --fail-under=100
+      - run: uv run coverage report --include='src/llmmend/chunk/_graphemes.py' --fail-under=100
       - run: uv run coverage report --include='src/llmmend/sse/_decoder.py' --fail-under=100
       - run: uv build
       - run: scripts/wheel_size.sh

@@ -14,6 +14,11 @@ Matches the behaviour of `llmmend` 0.6.0 on npm.
   `repair_json`, `parse_partial_json`, `extract_tag`, `extract_all_tags` and
   `extract_code_blocks`, with validation through `model=` (Pydantic models, `TypeAdapter`s or any
   callable), `coerce`, and error positions in code points.
+- `llmmend.chunk`: `chunk_text`, `chunk_documents`, `estimate_tokens` and `truncate_to_tokens`,
+  with the `o200k`, `claude` and `gemini` presets giving exactly the TypeScript package's
+  estimates, Markdown mode with heading paths, and offsets in code points.
+- Grapheme clusters from an own implementation of UAX #29 with Unicode 17.0.0 tables, the same
+  on every Python version.
 - `LlmmendError`, `LlmmendJsonError` and `LlmmendErrorCode`.
 - `llmmend.sse`: `stream_llm`, `stream_text`, `collect_text`, `stream_json`, `stream_tool_calls`,
   `parse_sse` and `serve_sse`, each with an async twin (`astream_llm`, …, `aserve_sse` with

@@ -17,11 +17,17 @@ if TYPE_CHECKING:
         LlmmendHttpError,
         LlmmendJsonError,
     )
-    from llmmend._usage import (
-        LlmUsage,
-    )
-    from llmmend._wire import (
-        to_wire,
+    from llmmend._usage import LlmUsage
+    from llmmend._wire import to_wire
+    from llmmend.chunk import (
+        Chunk,
+        ChunkDocument,
+        DocumentChunk,
+        Tokenizer,
+        chunk_documents,
+        chunk_text,
+        estimate_tokens,
+        truncate_to_tokens,
     )
     from llmmend.json import (
         AdapterLike,
@@ -171,6 +177,19 @@ _OWNERS = {
     ),
     **dict.fromkeys(
         (
+            "Chunk",
+            "ChunkDocument",
+            "DocumentChunk",
+            "Tokenizer",
+            "chunk_documents",
+            "chunk_text",
+            "estimate_tokens",
+            "truncate_to_tokens",
+        ),
+        "llmmend.chunk",
+    ),
+    **dict.fromkeys(
+        (
             "AsyncSource",
             "CollectedText",
             "CustomToolCallOk",
@@ -228,10 +247,13 @@ __all__ = [
     "AdapterLike",
     "AsyncSource",
     "AsyncValidator",
+    "Chunk",
+    "ChunkDocument",
     "CodeBlock",
     "CoercedType",
     "CollectedText",
     "CustomToolCallOk",
+    "DocumentChunk",
     "DoneEvent",
     "ErrorEvent",
     "Expect",
@@ -276,6 +298,7 @@ __all__ = [
     "TagOk",
     "TagTruncated",
     "TextEvent",
+    "Tokenizer",
     "ToolCall",
     "ToolCallDeltaEvent",
     "ToolCallError",
@@ -295,8 +318,11 @@ __all__ = [
     "astream_llm",
     "astream_text",
     "astream_tool_calls",
+    "chunk_documents",
+    "chunk_text",
     "collect_text",
     "encode_sse",
+    "estimate_tokens",
     "extract_all_json",
     "extract_all_tags",
     "extract_code_blocks",
@@ -312,6 +338,7 @@ __all__ = [
     "stream_text",
     "stream_tool_calls",
     "to_wire",
+    "truncate_to_tokens",
 ]
 
 

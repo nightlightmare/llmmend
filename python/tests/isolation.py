@@ -17,6 +17,7 @@ FORBIDDEN = ("asyncio", "email", "http", "urllib", "importlib.metadata")
 ALLOWED = {
     "llmmend": set(),
     "llmmend.json": {"llmmend._errors", "llmmend._text"},
+    "llmmend.chunk": {"llmmend._text"},
     "llmmend.sse": {
         "llmmend.json",
         "llmmend._errors",
