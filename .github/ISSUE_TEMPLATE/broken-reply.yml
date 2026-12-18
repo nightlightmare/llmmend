@@ -1,0 +1,56 @@
+name: Broken reply
+description: A model reply that llmmend cannot extract or repair correctly
+title: 'Broken reply: '
+labels: [needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: Accepted replies become test fixtures in the public repository.
+  - type: textarea
+    id: reply
+    attributes:
+      label: Raw reply (exactly as the model returned it)
+      description: Include the text around the JSON. Remove keys, names, emails and anything private first.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: call
+    attributes:
+      label: Options passed to extractJson
+      description: 'For example {"repair": "syntax", "pick": "first"}'
+      render: json
+  - type: textarea
+    id: actual
+    attributes:
+      label: What llmmend returned
+      description: The result or the error, with its issues.
+      render: json
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected value
+      render: json
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      placeholder: qwen2.5:3b, gpt-5-mini, claude-opus-5-5
+  - type: input
+    id: version
+    attributes:
+      label: llmmend version
+  - type: input
+    id: link
+    attributes:
+      label: Playground link (optional)
+      description: Paste the reply at https://nightlightmare.github.io/llmmend/, press Share and paste the link here.
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Consent
+      options:
+        - label: I removed anything private. The reply may be added to the public test fixtures under the MIT license.
+          required: true
