@@ -31,7 +31,7 @@ T = TypeVar("T")
 # TypeScript names whose Python name is not their snake_case (ADR 0006).
 RENAMES = {"extractJsonOrThrow": "extract_json_or_raise"}
 # TypeScript option names whose Python name is not their snake_case.
-OPTION_RENAMES = {"schema": "model"}
+OPTION_RENAMES = {"schema": "model", "from": "cut"}
 # TypeScript errors raised as another Python exception.
 ERRORS = {"RangeError": "ValueError"}
 # Fields that hold offsets into the case's text: UTF-16 in the files, code points in Python.
