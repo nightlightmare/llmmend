@@ -7,7 +7,7 @@
 [![CI](https://github.com/nightlightmare/llmmend/actions/workflows/python.yml/badge.svg)](https://github.com/nightlightmare/llmmend/actions/workflows/python.yml)
 [![license](https://img.shields.io/pypi/l/llmmend)](https://github.com/nightlightmare/llmmend/blob/main/python/LICENSE)
 
-**修好 LLM 返回的内容。** 从模型回复中提取并修复 JSON，读取仍在流式到达的 JSON，取出标签和代码块。纯 Python，零依赖，带类型。
+**修好 LLM 返回的内容。** 从模型回复中提取并修复 JSON，读取仍在流式到达的 JSON，取出标签和代码块，把任意提供商的流读成同一组事件。纯 Python，零依赖，带类型。
 
 ```bash
 pip install llmmend
@@ -20,7 +20,7 @@ Python 包的行为与 [npm 上的 `llmmend` 0.6.0](https://github.com/nightligh
 | 模块             | 用途                                                       |
 | ---------------- | ---------------------------------------------------------- |
 | `llmmend.json`   | 从回复中提取、修复并校验 JSON；不完整的 JSON；标签；代码块 |
-| `llmmend.sse`    | 0.1.0 中提供：把任意提供商的 SSE 流转换为同一组事件        |
+| `llmmend.sse`    | 把任意提供商的 SSE 流转换为同一组事件；发送 SSE            |
 | `llmmend.chunk`  | 0.1.0 中提供：按 token 切分文本                            |
 | `llmmend.prompt` | 0.1.0 中提供：会转义插入内容的提示词模板                   |
 | `llmmend.cost`   | 0.1.0 中提供：根据用量计算一次调用的费用                   |
@@ -216,6 +216,335 @@ TagTruncated(ok=False, error='truncated', partial='First, heat the oven')
 
 `Issue(code, at, detail, closed, path, from_type, to_type)` 是一个不可变 dataclass；每种代码填写 [Issues 表](https://github.com/nightlightmare/llmmend/blob/main/docs/api.zh-CN.md#issues) 中列出的字段，其中 `from` 和 `to` 改名为 `from_type` 和 `to_type`。
 
+## `llmmend.sse`
+
+把任意提供商的 server-sent events（SSE）流读成同一组事件，收集它，在 JSON 和工具调用流式到达时读取它们，并把 SSE 发回浏览器。每个函数都有一个以 `a` 开头的异步孪生函数（`stream_llm` 和 `astream_llm`）；两者运行同一套代码，因此产生相同的事件。异步孪生函数可在任何事件循环（asyncio、trio、anyio）中运行；只有 `aserve_sse(keep_alive=...)` 需要 asyncio。
+
+### 数据源
+
+| 数据源                            | 同步函数                                              | 异步函数                      |
+| --------------------------------- | ----------------------------------------------------- | ----------------------------- |
+| 可迭代对象                        | `Iterable[bytes \| str]`                              | `AsyncIterable[bytes \| str]` |
+| httpx                             | `client.stream(...)` 的响应                           | `client.stream(...)` 的响应   |
+| requests                          | `requests.post(..., stream=True)`                     |                               |
+| aiohttp                           |                                                       | `session.post(...)` 的响应    |
+| Anthropic 和 OpenAI SDK（原始流） | `client.with_streaming_response.<method>.create(...)` | 异步客户端上的同一调用        |
+
+状态码不是 2xx 的响应会在任何事件之前抛出 `LlmmendHttpError`，带有 `status`、`headers`（名称为小写）和 `body`。llmmend 从不关闭响应：由打开它的 `with` 块关闭。同步函数收到异步数据源（或反过来）时会抛出 `TypeError`，并给出孪生函数的名称。SDK 解析后的事件对象（不带 `with_streaming_response` 的 `stream=True`）不是数据源：它们的字段与线上格式不同。
+
+### `stream_llm`
+
+```python
+import os
+
+import httpx
+from llmmend.sse import stream_llm
+
+body = {
+    "model": "claude-opus-5-5",
+    "max_tokens": 1024,
+    "stream": True,
+    "messages": [{"role": "user", "content": "Write a haiku about the sea."}],
+}
+headers = {"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"}
+
+with httpx.Client() as client:
+    with client.stream("POST", "https://api.anthropic.com/v1/messages", json=body, headers=headers) as res:
+        for ev in stream_llm(res):
+            if ev.type == "text":
+                print(ev.text, end="")
+            elif ev.type == "tool_call_start":
+                print("\ncalling", ev.name)
+            elif ev.type == "tool_call_delta":
+                print(ev.args_delta, end="")
+            elif ev.type == "done":
+                print("\nstop:", ev.stop_reason)
+            # 次要版本可能会新增事件类型
+```
+
+使用 httpx 的异步客户端：
+
+```python
+from llmmend.sse import astream_llm
+
+async with httpx.AsyncClient() as client:
+    async with client.stream("POST", "https://api.anthropic.com/v1/messages", json=body, headers=headers) as res:
+        async for ev in astream_llm(res):
+            if ev.type == "text":
+                print(ev.text, end="")
+```
+
+离线时任何由数据块组成的可迭代对象都可以；数据块可以在任何位置结束，甚至在一个 UTF-8 字符中间：
+
+```pycon
+>>> from llmmend.sse import stream_llm
+>>> chunks = [
+...     b'data: {"choices":[{"delta":{"content":"Hel"}}]}\n\ndata: {"choices":[{"del',
+...     b'ta":{"content":"lo"},"finish_reason":"stop"}]}\n\n',
+...     b"data: [DONE]\n\n",
+... ]
+>>> for ev in stream_llm(chunks):
+...     print(ev)
+TextEvent(type='text', index=0, text='Hel')
+TextEvent(type='text', index=0, text='lo')
+DoneEvent(type='done', stop_reason='end', raw_stop_reason='stop', response_id=None)
+
+```
+
+`stream_llm(source, *, provider="auto")` 产生 LLM 事件。`provider` 可以是 `"auto"`（从流中检测格式）、`"anthropic"`、`"openai"`（Chat Completions，也适用于 OpenRouter、Groq、Ollama、vLLM、LM Studio）、`"openai-responses"`、`"gemini"` 或自定义适配器；每种读取什么，见 [`streamLlm`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.zh-CN.md#streamllm)。未知名称会抛出代码为 `unknown_provider` 的 `LlmmendError`。
+
+事件是不可变 dataclass，以 `type` 区分：
+
+| `type`                | 类                        | 字段                                                                                           |
+| --------------------- | ------------------------- | ---------------------------------------------------------------------------------------------- |
+| `text`                | `TextEvent`               | `index`, `text`                                                                                |
+| `reasoning`           | `ReasoningEvent`          | `index`, `text`, `redacted`                                                                    |
+| `reasoning_signature` | `ReasoningSignatureEvent` | `index`, `signature`, `item_id`                                                                |
+| `tool_call_start`     | `ToolCallStartEvent`      | `index`, `id`, `name`, `custom`, `item_id`                                                     |
+| `tool_call_delta`     | `ToolCallDeltaEvent`      | `index`, `args_delta`                                                                          |
+| `usage`               | `UsageEvent`              | `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `reasoning_tokens` |
+| `done`                | `DoneEvent`               | `stop_reason`, `raw_stop_reason`, `response_id`                                                |
+| `error`               | `ErrorEvent`              | `message`, `raw`                                                                               |
+| `other`               | `OtherEvent`              | `raw`（一个 `SSEEvent`）                                                                       |
+
+每个字段的含义以及各提供商的停止原因（`end`、`max_tokens`、`tool_use`、`stop_sequence`、`refused`、`paused`、`error`、`unknown`）见 [LLM 事件](https://github.com/nightlightmare/llmmend/blob/main/docs/api.zh-CN.md#llm-事件)。`done` 恰好到达一次，并且总是最后一个。流中途的提供商错误以 `error` 到达，随后是 `stop_reason="error"` 的 `done`；不会抛出异常。
+
+> **OpenAI 用量：** 在请求中传入 `"stream_options": {"include_usage": True}`，否则 OpenAI 根本不会发送 token 用量。
+
+### `stream_text`、`collect_text` 和工具调用
+
+```pycon
+>>> from llmmend.sse import collect_text, stream_text
+>>> list(stream_text(chunks))
+['Hel', 'lo']
+>>> collect_text(chunks)
+CollectedText(text='Hello', stop_reason='end', usage=None, response_id=None, tool_calls=())
+
+```
+
+`stream_text(source, *, provider="auto")` 只产生文本。`collect_text(source, *, provider="auto", tools=None, coerce=False)` 读取整个流，返回 `CollectedText(text, stop_reason, usage, response_id, tool_calls)`；`usage` 是提供商发送的最后一个 `LlmUsage`。`acollect_text` 是它的异步孪生函数。
+
+每个工具调用都会经过语法修复，并按块的顺序放入 `tool_calls`：
+
+```pycon
+>>> calls = [
+...     b'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_1","function":{"name":"weather","arguments":"{\\"city\\": \\"Par"}}]}}]}\n\n',
+...     b'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"is\\",}"}}]},"finish_reason":"tool_calls"}]}\n\n',
+...     b"data: [DONE]\n\n",
+... ]
+>>> res = collect_text(calls)
+>>> res.stop_reason
+'tool_use'
+>>> call = res.tool_calls[0]
+>>> call.ok, call.name, call.args, [issue.code for issue in call.issues]
+(True, 'weather', {'city': 'Paris'}, ['trailing_comma'])
+
+```
+
+`tools` 把每个工具名映射到一个模型，与 `extract_json` 的 `model=` 接受的相同；`coerce` 重试模型拒绝的值，也与那里相同。使用 Pydantic：
+
+```python
+import httpx
+from pydantic import BaseModel
+from llmmend.sse import collect_text
+
+
+class Weather(BaseModel):
+    city: str
+    days: int = 1
+
+
+with httpx.Client() as client:
+    with client.stream("POST", URL, json=body, headers=headers) as response:
+        result = collect_text(response, tools={"get_weather": Weather})
+
+for call in result.tool_calls:
+    if call.ok is False:
+        print(call.name, call.error)  # 作为出错的 tool result 发回
+    elif call.custom is False and isinstance(call.args, Weather):
+        print(call.args.city, call.args.days)
+```
+
+可用的调用是 `ToolCallOk(ok=True, index, id, name, custom=False, args, issues)`；OpenAI Responses 自定义工具的调用是 `CustomToolCallOk(ok=True, custom=True, ..., input)`，带有其自由格式文本。无法使用的调用是 `ToolCallFailed(ok=False, index, id, name, custom, error, args_text, issues, schema_issues)`，`error` 是 `truncated`（从不补全：执行半个调用不安全）、`unparseable`、`max_depth`、`schema_mismatch` 和 `unknown_tool`（给了 `tools` 但其中没有该名称）之一；见[工具调用](https://github.com/nightlightmare/llmmend/blob/main/docs/api.zh-CN.md#工具调用)。异步校验的模型需要 `acollect_text`；`collect_text` 会抛出代码为 `async_schema` 的 `LlmmendError`。
+
+### `stream_json`
+
+```pycon
+>>> from llmmend.sse import stream_json
+>>> json_chunks = [
+...     b'data: {"choices":[{"delta":{"content":"{\\"items\\": [1,"}}]}\n\n',
+...     b'data: {"choices":[{"delta":{"content":" 2]}"},"finish_reason":"stop"}]}\n\n',
+...     b"data: [DONE]\n\n",
+... ]
+>>> for item in stream_json(json_chunks):
+...     if item.done:
+...         print(item.result.value, item.stop_reason)
+...     else:
+...         print(item.partial)
+{'items': [1]}
+{'items': [1, 2]}
+{'items': [1, 2]} end
+
+```
+
+`stream_json(source, *, provider="auto", model=None, pick="last", repair="full", expect="any", coerce=False)` 每当文本中 JSON 的部分值发生变化时产生 `StreamJsonPartial(done=False, partial, complete)`，最后产生一个 `StreamJsonDone(done=True, partial, complete, result, text, stop_reason, raw_stop_reason, usage, error)`，其中 `result` 是用相同选项对整个回复运行 `extract_json` 的结果。每段文本只扫描一次，因此长回复以线性时间流式处理。见 [`streamJson`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.zh-CN.md#streamjson)。
+
+### `stream_tool_calls`
+
+```pycon
+>>> from llmmend.sse import stream_tool_calls
+>>> for item in stream_tool_calls(calls):
+...     if item.done:
+...         print(item.stop_reason, item.tool_calls[0].ok)
+...     elif item.type == "tool_call":
+...         print(item.name, item.partial)
+weather {'city': 'Par'}
+weather {'city': 'Paris'}
+tool_use True
+
+```
+
+`stream_tool_calls(source, *, provider="auto", tools=None, coerce=False)` 适用于在模型编写调用时就渲染它的界面：每段文本产生 `ToolCallTextItem(type="text", text)`，每当调用的部分参数变化时产生 `ToolCallPartialItem(type="tool_call", index, id, name, custom, partial)`，最后产生一个 `ToolCallsDone(done=True, ...)`，包含 `collect_text` 返回的全部内容。
+
+### `parse_sse`
+
+```pycon
+>>> from llmmend.sse import parse_sse
+>>> list(parse_sse([b"event: ping\ndata: {}\n\nid: 7\ndata: a\n", b"data: b\n\n"]))
+[SSEEvent(event='ping', data='{}', id=None, retry=None), SSEEvent(event='message', data='a\nb', id='7', retry=None)]
+
+```
+
+`parse_sse(source)` 和 `aparse_sse(source)` 只接受可迭代对象，并按 [SSE 规范](https://html.spec.whatwg.org/multipage/server-sent-events.html#event-stream-interpretation) 的读法产生 `SSEEvent(event, data, id, retry)`；`retry` 仍以毫秒为单位。见 [`parseSSE`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.zh-CN.md#parsesse)。
+
+### 自定义适配器
+
+```pycon
+>>> import json
+>>> from llmmend.sse import DoneEvent, TextEvent
+>>> class MyProvider:
+...     """A Provider that sends {"t": "..."} pieces and {"end": true} at the end."""
+...     name = "my-provider"
+...     def create(self):
+...         def map_event(event):
+...             data = json.loads(event.data)
+...             if data.get("end"):
+...                 return [DoneEvent(stop_reason="end")]
+...             return [TextEvent(index=0, text=data["t"])] if data.get("t") else []
+...         return map_event
+>>> collect_text([b'data: {"t": "Hi"}\n\ndata: {"end": true}\n\n'], provider=MyProvider()).text
+'Hi'
+
+```
+
+适配器有一个 `name` 和一个 `create()`：后者每个流运行一次，返回一个把每个 `SSEEvent` 转换为 LLM 事件列表的函数；把每个流的状态保存在它的闭包中。`stream_llm` 在此之上提供保证：在 `done` 之后停止，在 `error` 之后补上 `done`，流在没有 `done` 时结束也会补上 `done`。
+
+### 发送 SSE
+
+```pycon
+>>> from llmmend.sse import SSEMessage, encode_sse, serve_sse
+>>> encode_sse(TextEvent(index=0, text="Hi"))
+b'data: {"type":"text","index":0,"text":"Hi"}\n\n'
+>>> b"".join(serve_sse(["plain text", SSEMessage(data={"a": 1}, event="note", id="7")]))
+b'data: plain text\n\nevent: note\nid: 7\ndata: {"a":1}\n\n'
+
+```
+
+`serve_sse(source)` 和 `aserve_sse(source, *, keep_alive=None)` 把各项转换为 SSE 字节，每项一次 `encode_sse(item)`：`str` 原样发送，llmmend 的 dataclass 以其 `to_wire` JSON（即 TypeScript 包发送的 JSON）发送，Pydantic 模型以其 JSON 发送，其他任何值经过 `json.dumps`；`SSEMessage(data, event=None, id=None, retry=None)` 设置其他字段。发送时带上 `SSE_HEADERS`（`content-type: text/event-stream`、`cache-control: no-cache`、`x-accel-buffering: no`）。每个框架都能流式发送字节迭代器。在生成器内部打开对上游的请求，这样客户端离开时就会关闭它。
+
+FastAPI 或 Starlette：
+
+```python
+import httpx
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+from llmmend.sse import SSE_HEADERS, astream_llm, aserve_sse
+
+app = FastAPI()
+
+
+@app.post("/chat")
+async def chat() -> StreamingResponse:
+    async def events():
+        async with httpx.AsyncClient() as client:
+            async with client.stream("POST", URL, json=body, headers=headers) as res:
+                async for chunk in aserve_sse(astream_llm(res), keep_alive=15):
+                    yield chunk
+
+    return StreamingResponse(events(), headers=SSE_HEADERS)
+```
+
+Flask：
+
+```python
+import httpx
+from flask import Flask, Response
+from llmmend.sse import SSE_HEADERS, serve_sse, stream_llm
+
+app = Flask(__name__)
+
+
+@app.post("/chat")
+def chat() -> Response:
+    def events():
+        with httpx.Client() as client:
+            with client.stream("POST", URL, json=body, headers=headers) as res:
+                yield from serve_sse(stream_llm(res))
+
+    return Response(events(), headers=SSE_HEADERS)
+```
+
+Django：
+
+```python
+import httpx
+from django.http import StreamingHttpResponse
+from llmmend.sse import SSE_HEADERS, aserve_sse, astream_llm
+
+
+async def chat(request):
+    async def events():
+        async with httpx.AsyncClient() as client:
+            async with client.stream("POST", URL, json=body, headers=headers) as res:
+                async for chunk in aserve_sse(astream_llm(res)):
+                    yield chunk
+
+    return StreamingHttpResponse(events(), headers=SSE_HEADERS)
+```
+
+aiohttp：
+
+```python
+from aiohttp import ClientSession, web
+from llmmend.sse import SSE_HEADERS, aserve_sse, astream_llm
+
+
+async def chat(request: web.Request) -> web.StreamResponse:
+    out = web.StreamResponse(headers=SSE_HEADERS)
+    await out.prepare(request)
+    async with ClientSession() as session:
+        async with session.post(URL, json=body, headers=headers) as res:
+            async for chunk in aserve_sse(astream_llm(res)):
+                await out.write(chunk)
+    await out.write_eof()
+    return out
+```
+
+`keep_alive` 是秒数：在这么长时间内没有任何项时，`aserve_sse` 发送一行 `:` 注释，让代理保持连接。它需要 asyncio；`serve_sse` 没有这个选项，因为同步生成器在等待数据源时无法发送任何内容。
+
+### 取消与清理
+
+没有 `signal` 选项。要停止，退出循环或取消任务（`asyncio.timeout`、任务组）；llmmend 从不捕获 `CancelledError`。每个 llmmend 生成器在结束、失败或被关闭时都会关闭它所读取的迭代器。从同步 `for` 中 `break` 会立即关闭生成器；从 `async for` 中 `break` 会把异步生成器留给事件循环，因此在需要及时清理的地方请自行关闭它：
+
+```python
+import contextlib
+
+async with contextlib.aclosing(astream_llm(res)) as events:
+    async for ev in events:
+        if ev.type == "text" and "STOP" in ev.text:
+            break  # 源在这里关闭，而不是稍后
+```
+
 ## Python 特有的规则
 
 - **位置按码点计数。** 每个 `at`、`start` 和 `end` 都是 Python 字符串的索引，因此 `text[start:end]` 就是对应片段；TypeScript 包按 UTF-16 单元计数。两者的 `line` 和 `column` 相同。使用 `pick="largest"` 时按码点比较候选，因此两个大小之差小于其中 emoji 数量的候选可能会选得不同。
@@ -236,7 +565,7 @@ match extract_json(reply):
 
 - **异步校验器。** 当异步校验器的参数注解为 `object` 时，mypy 能推断出 `aextract_json` 的结果类型；注解为 `Any` 时则退回 `Any`。pyright 两种情况都能推断。
 - **数字** 的读取方式与 `json.loads` 相同：整数保持为精确的 `int`，其他数字为 `float`。
-- **错误**：`LlmmendError`（带 `code`）和 `LlmmendJsonError`，后者同时也是 `ValueError`。误用（例如 `model` 既不是模型也不可调用）会抛出 `TypeError`。
+- **错误**：`LlmmendError`（带 `code`）；`LlmmendJsonError`，同时也是 `ValueError`；以及用于响应不是 2xx 的流的 `LlmmendHttpError`（代码 `http_error`）。误用（例如 `model` 既不是模型也不可调用）会抛出 `TypeError`。
 
 ## 许可证
 
