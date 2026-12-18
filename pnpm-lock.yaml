@@ -88,10 +88,10 @@ importers:
     dependencies:
       '@hono/node-server':
         specifier: ^2.1.5
-        version: 2.1.11(hono@5.0.0)
+        version: 2.1.11(hono@5.0.3)
       hono:
         specifier: ^5.0.0
-        version: 5.0.0
+        version: 5.0.3
       llmmend:
         specifier: workspace:*
         version: link:../..
@@ -2206,8 +2206,8 @@ packages:
   highlight.js@10.7.3:
     resolution: {integrity: sha512-tzcUFauisWKNHaRkN4Wjl/ZA07gENAjFl3J/c480dprkGTg5EQstgaNFqBfUqCq54kZRIEcreTsAgF/m2quD7A==}
 
-  hono@5.0.0:
-    resolution: {integrity: sha512-+EP4+PFiq78pifh+iQKBQFkavoP37i+ZAPaV1cVdU+fpBRe25Sp1M2pwZb01Ixt5d3GL5Hndtv9V9pGHgw7hxw==}
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
     engines: {node: '>=22.12.0'}
 
   hookable@6.1.2:
@@ -3305,9 +3305,9 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@hono/node-server@2.1.11(hono@5.0.0)':
+  '@hono/node-server@2.1.11(hono@5.0.3)':
     dependencies:
-      hono: 5.0.0
+      hono: 5.0.3
 
   '@img/colour@1.1.0': {}
 
@@ -4481,7 +4481,7 @@ snapshots:
 
   highlight.js@10.7.3: {}
 
-  hono@5.0.0: {}
+  hono@5.0.3: {}
 
   hookable@6.1.2: {}
 
