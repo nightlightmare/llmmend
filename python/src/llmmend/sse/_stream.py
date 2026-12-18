@@ -72,10 +72,9 @@ class LlmCore:
                     return
 
     def end(self) -> Iterator[LlmEvent]:
-        """The source ended: the final `done` if no event gave one."""
-        if not self.finished:
-            self.finished = True
-            yield DoneEvent(stop_reason="unknown")
+        """The source ended before any event finished the stream: the final `done`."""
+        self.finished = True
+        yield DoneEvent(stop_reason="unknown")
 
 
 def stream_llm(

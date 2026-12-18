@@ -227,12 +227,16 @@ def stream_json(
     Parsing is incremental: a text event costs about its own length. Successive Partial values
     share the parts that ended: treat them as read-only.
 
+    >>> import json
     >>> def anthropic(*texts):
     ...     for t in texts:
-    ...         yield ('data: {"type":"content_block_delta","index":0,'
-    ...                f'"delta":{{"type":"text_delta","text":"{t}"}}}}\n\n')
-    >>> [item.partial for item in stream_json(anthropic('{\\"a\\": [1', ', 2]}'))]
-    [{'a': [1]}, {'a': [1, 2]}, {'a': [1, 2]}]
+    ...         delta = {"type": "text_delta", "text": t}
+    ...         yield f"data: {json.dumps({'type': 'content_block_delta', 'delta': delta})}\n\n"
+    >>> for item in stream_json(anthropic('{"a": [1,', ' 2]}')):
+    ...     print(item.done, item.partial, item.complete)
+    False {'a': [1]} False
+    False {'a': [1, 2]} True
+    True {'a': [1, 2]} True
     """
     stream = events(source, provider, "stream_json", "astream_json")
     return _stream_json(stream, model, pick, repair, expect, coerce)

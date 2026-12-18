@@ -560,3 +560,15 @@ def test_an_error_event_ends_the_stream() -> None:
     )
     result = both(echo)
     assert (result.text, result.stop_reason) == ("a", "error")
+
+
+def test_stream_json_ignores_everything_but_text() -> None:
+    from llmmend.sse import ReasoningEvent
+
+    echo = Echo(
+        ReasoningEvent(index=0, text="[9]"),
+        TextEvent(index=1, text="[1]"),
+        DoneEvent(stop_reason="end"),
+    )
+    items = list(stream_json(echo.chunks(), provider=echo))
+    assert [to_wire(i)["partial"] for i in items] == [[1], [1]]

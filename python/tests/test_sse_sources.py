@@ -366,3 +366,36 @@ def test_events_match_through_every_source_kind() -> None:
     expected = to_wire(EXPECTED)
     assert to_wire(list(stream_llm(iter([BODY]), provider="anthropic"))) == expected
     assert to_wire(alist(astream_llm(aiterate([BODY.decode()]), provider="anthropic"))) == expected
+
+
+class _NoClose:
+    """An async iterator without `aclose()`: nothing to close."""
+
+    def __init__(self, chunks: list[bytes]) -> None:
+        self._chunks = iter(chunks)
+
+    def __aiter__(self) -> _NoClose:
+        return self
+
+    async def __anext__(self) -> bytes:
+        try:
+            return next(self._chunks)
+        except StopIteration:
+            raise StopAsyncIteration from None
+
+
+def test_sources_without_close_and_without_a_final_event() -> None:
+    assert [e.type for e in alist(astream_llm(_NoClose([PARTIAL])))] == ["text", "done"]
+    assert to_wire(alist(astream_llm(aiterate([PARTIAL])))[-1]) == {
+        "type": "done",
+        "stopReason": "unknown",
+    }
+
+    class SyncSdk:
+        status_code = 200
+
+        def iter_bytes(self) -> Any:
+            return iter([PARTIAL])
+
+    with pytest.raises(TypeError, match=r"use stream_llm\(\)"):
+        alist(astream_llm(SyncSdk()))
