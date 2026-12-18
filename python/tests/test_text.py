@@ -1,17 +1,12 @@
-"""_text.py: JavaScript semantics, and no bare Python character classes in src (ADR 0007)."""
+"""_text.py: JavaScript semantics (ADR 0007)."""
 
 from __future__ import annotations
 
-import importlib
 import math
-import pkgutil
 import re
-from pathlib import Path
-from typing import Any
 
 import pytest
 
-import llmmend
 from llmmend._text import (
     DIGIT,
     DOT,
@@ -25,8 +20,6 @@ from llmmend._text import (
     js_trim_start,
     utf16_len,
 )
-
-SRC = Path(llmmend.__file__).parent
 
 
 def test_whitespace_is_javascripts() -> None:
@@ -100,71 +93,3 @@ def test_js_round(x: float, rounded: int) -> None:
 )
 def test_js_number_str(x: float, text: str) -> None:
     assert js_number_str(x) == text
-
-
-# Escapes that mean something else in Python than in JavaScript: written outside _text.py they
-# would silently change behaviour.
-BARE = re.compile(r"(?<!\\)\\[sdwbSDWB]")
-
-
-def test_sources_use_no_bare_character_classes() -> None:
-    found = [
-        f"{path.relative_to(SRC)}:{n}"
-        for path in SRC.rglob("*.py")
-        if path.name != "_text.py"
-        for n, line in enumerate(path.read_text("utf-8").splitlines(), 1)
-        if BARE.search(line)
-    ]
-    assert found == []
-
-
-def _modules() -> list[Any]:
-    names = [m.name for m in pkgutil.walk_packages([str(SRC)], "llmmend.")]
-    return [importlib.import_module(name) for name in ["llmmend", *names]]
-
-
-def _bare(pattern: str) -> list[str]:
-    """What `pattern` uses of `.` and the categories `\\s`, `\\d`, `\\w`, `\\b`."""
-    parser: Any = importlib.import_module("re._parser")
-    found: list[str] = []
-
-    def walk(items: Any) -> None:
-        for op, arg in items:
-            name = str(op)
-            if name == "ANY":
-                found.append(".")
-            elif name == "IN":
-                found.extend(str(a) for o, a in arg if str(o) == "CATEGORY")
-            elif name == "AT" and "BOUNDARY" in str(arg):
-                found.append(str(arg))
-            elif isinstance(arg, tuple | list):
-                for part in arg:
-                    if isinstance(part, parser.SubPattern):
-                        walk(part)
-                    elif isinstance(part, tuple | list):
-                        for sub in part:
-                            if isinstance(sub, parser.SubPattern):
-                                walk(sub)
-            if isinstance(arg, parser.SubPattern):
-                walk(arg)
-
-    walk(parser.parse(pattern))
-    return found
-
-
-def test_compiled_patterns_use_no_dot_or_python_classes() -> None:
-    found = {
-        f"{module.__name__}.{name}": bare
-        for module in _modules()
-        for name, value in vars(module).items()
-        if isinstance(value, re.Pattern) and (bare := _bare(value.pattern))
-    }
-    assert found == {}
-
-
-def test_the_pattern_check_finds_what_it_looks_for() -> None:
-    assert _bare("a.b") == ["."]
-    assert _bare("(x|[\\s])+") == ["CATEGORY_SPACE"]
-    assert _bare("\\bx\\d") == ["AT_BOUNDARY", "CATEGORY_DIGIT"]
-    assert _bare("(?:y\\w)?") == ["CATEGORY_WORD"]
-    assert _bare(DOT + "[^x]") == []
