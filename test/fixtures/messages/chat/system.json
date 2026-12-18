@@ -1,0 +1,12 @@
+{
+  "source": "https://platform.openai.com/docs/api-reference/chat/create",
+  "tokenizer": "o200k",
+  "message": {
+    "role": "developer",
+    "content": "You are a helpful assistant."
+  },
+  "counted": ["You are a helpful assistant."],
+  "media": 0,
+  "toolParts": 0,
+  "expected": 10
+}

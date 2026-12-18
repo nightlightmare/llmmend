@@ -1,0 +1,13 @@
+{
+  "source": "https://platform.openai.com/docs/guides/function-calling?api-mode=responses",
+  "tokenizer": "o200k",
+  "message": {
+    "type": "function_call_output",
+    "call_id": "call_12345xyz",
+    "output": "15"
+  },
+  "counted": ["15"],
+  "media": 0,
+  "toolParts": 1,
+  "expected": 7
+}

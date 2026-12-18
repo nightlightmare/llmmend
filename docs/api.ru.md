@@ -2,7 +2,7 @@
 
 # Справочник API
 
-В `llmmend` шесть модулей. Импортируйте из модуля или из корня: tree-shaking работает в обоих случаях.
+В `llmmend` семь модулей. Импортируйте из модуля или из корня: tree-shaking работает в обоих случаях.
 
 ```ts
 import { extractJson } from 'llmmend/json'
@@ -740,6 +740,54 @@ const { text } = await withRetry(async () =>
 `retryAfter` — в миллисекундах, из `retry-after-ms`, иначе из `retry-after` (секунды или HTTP-дата), иначе из `RetryInfo.retryDelay` в теле ответа Gemini. Задаётся только для видов, которые стоит повторять, и только если провайдер подсказал; иначе выбирайте задержку сами. `message` — текст самого провайдера (`Overloaded`, `prompt is too long: 1125057 tokens > 1000000 maximum`), а не `HTTP 529`.
 
 С `p-retry` или `promisepilot` передайте `classifyError(error).retryable` как условие повтора, а `retryAfter` — как задержку.
+
+## llmmend/messages
+
+### estimateMessageTokens
+
+```ts
+import { estimateMessageTokens } from 'llmmend/messages'
+
+declare const png: string // base64
+
+estimateMessageTokens({ role: 'user', content: 'Hello, world!' }) // 6
+estimateMessageTokens(
+  {
+    role: 'user',
+    content: [
+      { type: 'text', text: 'What is in this picture?' },
+      { type: 'image', source: { type: 'base64', media_type: 'image/png', data: png } },
+    ],
+  },
+  { tokenizer: 'claude' },
+) // 1580 при любом размере картинки
+```
+
+`estimateMessageTokens(message, { tokenizer?, countTokens?, mediaTokens? })` оценивает, сколько токенов занимает одно сообщение — в той форме, в какой его принимает API провайдера и в какой вы его уже храните: конвертировать ничего не нужно. Распознаёт по полям:
+
+- Anthropic Messages (блоки `content`: `text`, `image`, `document`, `tool_use`, `tool_result`, `thinking`);
+- OpenAI Chat Completions и совместимые API (`tool_calls`, `role: 'tool'`, части `image_url` и `input_audio`), включая нативный `/api/chat` Ollama (`images`, вызовы инструментов без id);
+- элементы input OpenAI Responses (сообщения, `function_call` и другие элементы `*_call`, `*_call_output`, `reasoning`);
+- `contents` Gemini (`parts` с `text`, `inlineData`, `fileData`, `functionCall`, `functionResponse`);
+- `ModelMessage` из AI SDK (части `text`, `image`, `file`, `reasoning`, `tool-call`, `tool-result`).
+
+Подсчёт — это обход сообщения:
+
+- текст считается как текст: через `countTokens`, если он задан, иначе через `estimateTokens` для `tokenizer`. Рассуждения (`thinking`, `summary` в Responses, `reasoning` в AI SDK) тоже считаются; Anthropic убирает из контекста рассуждения прошлых ходов, так что там оценка завышена;
+- аргументы инструментов и структурированные результаты (`input`, `args`, `arguments`, `response`, `output` с объектом или массивом) считаются как их JSON;
+- метаданные, которые модель не читает, пропускаются: `type`, `role`, `id` и другие идентификаторы (`call_id`, `tool_use_id`, `toolCallId`…), `status`, подписи, `encrypted_content`, `cache_control`, `providerOptions`, `providerMetadata`, MIME-типы и `detail`;
+- каждая часть с картинкой, аудио, видео или файлом стоит `mediaTokens`, а не столько, сколько в ней байт: картинка в base64 на 1 МБ стоит столько же, сколько URL;
+- каждое сообщение добавляет 3 токена накладных расходов, а каждый вызов инструмента или результат в нём — ещё 3.
+
+| `tokenizer`            | `mediaTokens` по умолчанию | Почему                                                           |
+| ---------------------- | -------------------------- | ---------------------------------------------------------------- |
+| `o200k` (по умолчанию) | 765                        | картинка 1024×1024 в высоком качестве на тайловых моделях OpenAI |
+| `claude`               | 1568                       | предел токенов на картинку у Claude в стандартном режиме         |
+| `gemini`               | 1120                       | разрешение картинок по умолчанию у Gemini 3                      |
+
+Это картинка полного размера, так что бюджет ошибается в безопасную сторону; если ваши картинки меньше, передайте `mediaTokens`. Аудио, видео и PDF считаются по той же константе. В отличие от `llmmend/chunk`, `tokenizer` важен и при `countTokens`: он выбирает накладные расходы и константу для медиа.
+
+Накладные расходы предварительные: OpenAI документирует 3 токена на сообщение для своих чат-моделей; остальные значения равны 3, пока их не измерят через эндпоинты подсчёта токенов провайдеров, и могут поменяться в минорном релизе. Сообщение, которое не объект, или неизвестный `tokenizer` бросают `TypeError`; содержимое сообщения никогда не приводит к исключению. Объект, который не узнал ни один распознаватель, считается так же.
 
 ## Ошибки
 

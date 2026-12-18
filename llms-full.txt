@@ -1,6 +1,6 @@
 # API reference
 
-`llmmend` has six modules. Import from the module, or from the root: both are tree-shakeable.
+`llmmend` has seven modules. Import from the module, or from the root: both are tree-shakeable.
 
 ```ts
 import { extractJson } from 'llmmend/json'
@@ -738,6 +738,54 @@ The Provider's error body decides where the status alone can't: a 429 with `insu
 `retryAfter` is in milliseconds, from `retry-after-ms`, else `retry-after` (seconds or an HTTP date), else Gemini's `RetryInfo.retryDelay` in the body. It is set only for retryable kinds, and only when the Provider gave a hint; otherwise back off on your own. `message` is the Provider's own (`Overloaded`, `prompt is too long: 1125057 tokens > 1000000 maximum`), not `HTTP 529`.
 
 With `p-retry` or `promisepilot`, pass `classifyError(error).retryable` as the retry condition and `retryAfter` as the delay.
+
+## llmmend/messages
+
+### estimateMessageTokens
+
+```ts
+import { estimateMessageTokens } from 'llmmend/messages'
+
+declare const png: string // base64
+
+estimateMessageTokens({ role: 'user', content: 'Hello, world!' }) // 6
+estimateMessageTokens(
+  {
+    role: 'user',
+    content: [
+      { type: 'text', text: 'What is in this picture?' },
+      { type: 'image', source: { type: 'base64', media_type: 'image/png', data: png } },
+    ],
+  },
+  { tokenizer: 'claude' },
+) // 1580, however large the image
+```
+
+`estimateMessageTokens(message, { tokenizer?, countTokens?, mediaTokens? })` estimates the tokens one message takes, in the shape the Provider's API takes it, as you already keep it: nothing to convert. It recognises, by their fields:
+
+- Anthropic Messages (`content` blocks: `text`, `image`, `document`, `tool_use`, `tool_result`, `thinking`);
+- OpenAI Chat Completions and compatible APIs (`tool_calls`, `role: 'tool'`, `image_url` and `input_audio` parts), Ollama's native `/api/chat` included (`images`, tool calls without ids);
+- OpenAI Responses input items (messages, `function_call` and other `*_call` items, `*_call_output`, `reasoning`);
+- Gemini `contents` (`parts` with `text`, `inlineData`, `fileData`, `functionCall`, `functionResponse`);
+- the AI SDK's `ModelMessage` (`text`, `image`, `file`, `reasoning`, `tool-call`, `tool-result` parts).
+
+The count is a walk over the message:
+
+- text counts as text: with `countTokens` if given, else `estimateTokens` for `tokenizer`. Reasoning (`thinking`, Responses `summary`, AI SDK `reasoning`) counts too; Anthropic drops earlier turns' thinking from the context, so there the estimate errs high;
+- tool arguments and structured tool results (`input`, `args`, `arguments`, `response`, `output` holding an object or array) count as their JSON;
+- metadata the model doesn't read is skipped: `type`, `role`, `id` and other ids (`call_id`, `tool_use_id`, `toolCallId`…), `status`, signatures, `encrypted_content`, `cache_control`, `providerOptions`, `providerMetadata`, media types and `detail`;
+- each image, audio, video or file part counts `mediaTokens`, never its bytes: a 1 MB base64 image costs the same as a URL;
+- each message adds 3 tokens of overhead, and each tool call or tool result in it 3 more.
+
+| `tokenizer`       | `mediaTokens` default | Why                                                            |
+| ----------------- | --------------------- | -------------------------------------------------------------- |
+| `o200k` (default) | 765                   | a 1024×1024 image at high detail on OpenAI's tile-based models |
+| `claude`          | 1568                  | Claude's image token cap on the standard tier                  |
+| `gemini`          | 1120                  | Gemini 3's default image resolution                            |
+
+These are a full-size image, so a budget errs on the safe side; pass `mediaTokens` when you know your images are smaller. Audio, video and PDFs count the same constant. Unlike in `llmmend/chunk`, `tokenizer` still matters with `countTokens`: it picks the overhead and the media constant.
+
+The overhead is provisional: OpenAI documents 3 tokens per message for its chat models; the other values are 3 until measured against the Providers' counting endpoints, and may change in a minor release. A message that isn't an object, or an unknown `tokenizer`, throws a `TypeError`; message contents never throw. An object no recogniser knows is counted the same way.
 
 ## Errors
 

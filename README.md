@@ -223,14 +223,15 @@ Checked on 2026-10-24 with jsonrepair 3.15.0, partial-json 0.1.7, best-effort-js
 
 ## API
 
-| Import           | Functions                                                                                                                                                        |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `llmmend/json`   | `extractJson`, `extractJsonAsync`, `extractJsonOrThrow`, `extractAllJson`, `repairJson`, `parsePartialJson`, `extractTag`, `extractAllTags`, `extractCodeBlocks` |
-| `llmmend/sse`    | `parseSSE`, `sseResponse`, `createSSEStream`, `streamLlm`, `streamText`, `collectText`, `streamJson`, `streamToolCalls`                                          |
-| `llmmend/chunk`  | `chunkText`, `chunkDocuments`, `estimateTokens`, `truncateToTokens`                                                                                              |
-| `llmmend/prompt` | `safePrompt`, `trusted`, `escapeTags`                                                                                                                            |
-| `llmmend/cost`   | `estimateCost`, `toUsage`                                                                                                                                        |
-| `llmmend/retry`  | `classifyError`                                                                                                                                                  |
+| Import             | Functions                                                                                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `llmmend/json`     | `extractJson`, `extractJsonAsync`, `extractJsonOrThrow`, `extractAllJson`, `repairJson`, `parsePartialJson`, `extractTag`, `extractAllTags`, `extractCodeBlocks` |
+| `llmmend/sse`      | `parseSSE`, `sseResponse`, `createSSEStream`, `streamLlm`, `streamText`, `collectText`, `streamJson`, `streamToolCalls`                                          |
+| `llmmend/chunk`    | `chunkText`, `chunkDocuments`, `estimateTokens`, `truncateToTokens`                                                                                              |
+| `llmmend/prompt`   | `safePrompt`, `trusted`, `escapeTags`                                                                                                                            |
+| `llmmend/cost`     | `estimateCost`, `toUsage`                                                                                                                                        |
+| `llmmend/retry`    | `classifyError`                                                                                                                                                  |
+| `llmmend/messages` | `estimateMessageTokens`                                                                                                                                          |
 
 Everything is also re-exported from the root: `import { extractJson } from 'llmmend'` stays tree-shakeable.
 
@@ -240,14 +241,15 @@ For AI coding assistants: [llms.txt](https://github.com/nightlightmare/llmmend/b
 
 ## Size
 
-| Module           | min+brotli                                                                |
-| ---------------- | ------------------------------------------------------------------------- |
-| `llmmend/json`   | ~5.8 kB (`extractJson` alone ~4 kB, tags ~1.1 kB, code blocks ~0.5 kB)    |
-| `llmmend/sse`    | ~3.7 kB (`parseSSE` alone ~0.9 kB; `collectText` with tool calls ~6.8 kB) |
-| `llmmend/chunk`  | ~2 kB                                                                     |
-| `llmmend/prompt` | ~0.6 kB                                                                   |
-| `llmmend/cost`   | ~0.7 kB                                                                   |
-| `llmmend/retry`  | ~1.4 kB                                                                   |
+| Module             | min+brotli                                                                |
+| ------------------ | ------------------------------------------------------------------------- |
+| `llmmend/json`     | ~5.8 kB (`extractJson` alone ~4 kB, tags ~1.1 kB, code blocks ~0.5 kB)    |
+| `llmmend/sse`      | ~3.7 kB (`parseSSE` alone ~0.9 kB; `collectText` with tool calls ~6.8 kB) |
+| `llmmend/chunk`    | ~2 kB                                                                     |
+| `llmmend/prompt`   | ~0.6 kB                                                                   |
+| `llmmend/cost`     | ~0.7 kB                                                                   |
+| `llmmend/retry`    | ~1.4 kB                                                                   |
+| `llmmend/messages` | ~1.5 kB                                                                   |
 
 ## Contributing
 

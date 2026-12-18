@@ -9,6 +9,7 @@ export default defineConfig({
     'prompt/index': 'src/prompt/index.ts',
     'cost/index': 'src/cost/index.ts',
     'retry/index': 'src/retry/index.ts',
+    'messages/index': 'src/messages/index.ts',
   },
   format: ['esm', 'cjs'],
   dts: true,

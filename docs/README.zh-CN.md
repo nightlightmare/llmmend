@@ -223,14 +223,15 @@ const { text } = await withRetry(async () =>
 
 ## API
 
-| 导入             | 函数                                                                                                                                                             |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `llmmend/json`   | `extractJson`, `extractJsonAsync`, `extractJsonOrThrow`, `extractAllJson`, `repairJson`, `parsePartialJson`, `extractTag`, `extractAllTags`, `extractCodeBlocks` |
-| `llmmend/sse`    | `parseSSE`, `sseResponse`, `createSSEStream`, `streamLlm`, `streamText`, `collectText`, `streamJson`, `streamToolCalls`                                          |
-| `llmmend/chunk`  | `chunkText`, `chunkDocuments`, `estimateTokens`, `truncateToTokens`                                                                                              |
-| `llmmend/prompt` | `safePrompt`, `trusted`, `escapeTags`                                                                                                                            |
-| `llmmend/cost`   | `estimateCost`, `toUsage`                                                                                                                                        |
-| `llmmend/retry`  | `classifyError`                                                                                                                                                  |
+| 导入               | 函数                                                                                                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `llmmend/json`     | `extractJson`, `extractJsonAsync`, `extractJsonOrThrow`, `extractAllJson`, `repairJson`, `parsePartialJson`, `extractTag`, `extractAllTags`, `extractCodeBlocks` |
+| `llmmend/sse`      | `parseSSE`, `sseResponse`, `createSSEStream`, `streamLlm`, `streamText`, `collectText`, `streamJson`, `streamToolCalls`                                          |
+| `llmmend/chunk`    | `chunkText`, `chunkDocuments`, `estimateTokens`, `truncateToTokens`                                                                                              |
+| `llmmend/prompt`   | `safePrompt`, `trusted`, `escapeTags`                                                                                                                            |
+| `llmmend/cost`     | `estimateCost`, `toUsage`                                                                                                                                        |
+| `llmmend/retry`    | `classifyError`                                                                                                                                                  |
+| `llmmend/messages` | `estimateMessageTokens`                                                                                                                                          |
 
 所有内容也从根模块重新导出：`import { extractJson } from 'llmmend'` 依然支持 tree-shaking。
 
@@ -240,14 +241,15 @@ const { text } = await withRetry(async () =>
 
 ## 体积
 
-| 模块             | min+brotli                                                               |
-| ---------------- | ------------------------------------------------------------------------ |
-| `llmmend/json`   | ~5.8 kB（仅 `extractJson` 约 4 kB，标签约 1.1 kB，代码块约 0.5 kB）      |
-| `llmmend/sse`    | ~3.7 kB（仅 `parseSSE` 约 0.9 kB；含工具调用的 `collectText` 约 6.8 kB） |
-| `llmmend/chunk`  | ~2 kB                                                                    |
-| `llmmend/prompt` | ~0.6 kB                                                                  |
-| `llmmend/cost`   | ~0.7 kB                                                                  |
-| `llmmend/retry`  | ~1.4 kB                                                                  |
+| 模块               | min+brotli                                                               |
+| ------------------ | ------------------------------------------------------------------------ |
+| `llmmend/json`     | ~5.8 kB（仅 `extractJson` 约 4 kB，标签约 1.1 kB，代码块约 0.5 kB）      |
+| `llmmend/sse`      | ~3.7 kB（仅 `parseSSE` 约 0.9 kB；含工具调用的 `collectText` 约 6.8 kB） |
+| `llmmend/chunk`    | ~2 kB                                                                    |
+| `llmmend/prompt`   | ~0.6 kB                                                                  |
+| `llmmend/cost`     | ~0.7 kB                                                                  |
+| `llmmend/retry`    | ~1.4 kB                                                                  |
+| `llmmend/messages` | ~1.5 kB                                                                  |
 
 ## 参与贡献
 

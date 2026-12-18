@@ -1,0 +1,21 @@
+{
+  "source": "https://docs.claude.com/en/docs/agents-and-tools/tool-use/implement-tool-use",
+  "tokenizer": "claude",
+  "message": {
+    "role": "user",
+    "content": [
+      {
+        "type": "tool_result",
+        "tool_use_id": "toolu_01A09q90qw90lq917835lq9",
+        "content": "15 degrees",
+        "cache_control": {
+          "type": "ephemeral"
+        }
+      }
+    ]
+  },
+  "counted": ["15 degrees"],
+  "media": 0,
+  "toolParts": 1,
+  "expected": 10
+}

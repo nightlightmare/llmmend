@@ -1,0 +1,35 @@
+{
+  "source": "https://platform.openai.com/docs/guides/function-calling?api-mode=chat",
+  "tokenizer": "o200k",
+  "message": {
+    "role": "assistant",
+    "content": null,
+    "tool_calls": [
+      {
+        "id": "call_12345xyz",
+        "type": "function",
+        "function": {
+          "name": "get_weather",
+          "arguments": "{\"location\":\"Paris, France\"}"
+        }
+      },
+      {
+        "id": "call_67890abc",
+        "type": "function",
+        "function": {
+          "name": "get_weather",
+          "arguments": "{\"location\":\"Bogotá, Colombia\"}"
+        }
+      }
+    ]
+  },
+  "counted": [
+    "get_weather",
+    "{\"location\":\"Paris, France\"}",
+    "get_weather",
+    "{\"location\":\"Bogotá, Colombia\"}"
+  ],
+  "media": 0,
+  "toolParts": 2,
+  "expected": 33
+}

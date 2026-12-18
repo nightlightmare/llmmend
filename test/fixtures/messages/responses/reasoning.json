@@ -1,0 +1,19 @@
+{
+  "source": "https://platform.openai.com/docs/guides/reasoning#keeping-reasoning-items-in-context",
+  "tokenizer": "o200k",
+  "message": {
+    "type": "reasoning",
+    "id": "rs_6820f383d7c08191846711c5df8233bc",
+    "summary": [
+      {
+        "type": "summary_text",
+        "text": "**Checking the forecast**\n\nThe user asks about Paris, so I call get_weather."
+      }
+    ],
+    "encrypted_content": "gAAAAABoISQ24OyVRYbkYfukAA"
+  },
+  "counted": ["**Checking the forecast**\n\nThe user asks about Paris, so I call get_weather."],
+  "media": 0,
+  "toolParts": 0,
+  "expected": 22
+}

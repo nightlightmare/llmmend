@@ -1,0 +1,30 @@
+{
+  "source": "https://ai-sdk.dev/docs/reference/ai-sdk-core/model-message#assistantmodelmessage",
+  "tokenizer": "claude",
+  "message": {
+    "role": "assistant",
+    "content": [
+      {
+        "type": "reasoning",
+        "text": "I should look up the weather first.",
+        "providerOptions": {
+          "anthropic": {
+            "signature": "EqQBCgIYAhIM"
+          }
+        }
+      },
+      {
+        "type": "tool-call",
+        "toolCallId": "call-123",
+        "toolName": "weather",
+        "input": {
+          "location": "San Francisco"
+        }
+      }
+    ]
+  },
+  "counted": ["I should look up the weather first.", "weather", "{\"location\":\"San Francisco\"}"],
+  "media": 0,
+  "toolParts": 1,
+  "expected": 33
+}

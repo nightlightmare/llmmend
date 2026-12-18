@@ -1,0 +1,28 @@
+{
+  "source": "https://ai-sdk.dev/docs/reference/ai-sdk-core/model-message#toolmodelmessage",
+  "tokenizer": "claude",
+  "message": {
+    "role": "tool",
+    "content": [
+      {
+        "type": "tool-result",
+        "toolCallId": "call-123",
+        "toolName": "weather",
+        "output": {
+          "type": "json",
+          "value": {
+            "temperature": 72,
+            "conditions": "sunny"
+          }
+        }
+      }
+    ]
+  },
+  "counted": [
+    "weather",
+    "{\"type\":\"json\",\"value\":{\"temperature\":72,\"conditions\":\"sunny\"}}"
+  ],
+  "media": 0,
+  "toolParts": 1,
+  "expected": 45
+}

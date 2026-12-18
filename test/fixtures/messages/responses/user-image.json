@@ -1,0 +1,21 @@
+{
+  "source": "https://platform.openai.com/docs/guides/images-vision?api-mode=responses",
+  "tokenizer": "o200k",
+  "message": {
+    "role": "user",
+    "content": [
+      {
+        "type": "input_text",
+        "text": "what's in this image?"
+      },
+      {
+        "type": "input_image",
+        "image_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+      }
+    ]
+  },
+  "counted": ["what's in this image?"],
+  "media": 1,
+  "toolParts": 0,
+  "expected": 774
+}

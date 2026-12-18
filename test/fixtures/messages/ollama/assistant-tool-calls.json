@@ -1,0 +1,29 @@
+{
+  "source": "https://github.com/ollama/ollama/blob/main/docs/api.md#chat-request-with-tools",
+  "tokenizer": "o200k",
+  "message": {
+    "role": "assistant",
+    "content": "",
+    "thinking": "I need the weather for Paris.",
+    "tool_calls": [
+      {
+        "function": {
+          "name": "get_current_weather",
+          "arguments": {
+            "format": "celsius",
+            "location": "Paris, FR"
+          }
+        }
+      }
+    ]
+  },
+  "counted": [
+    "",
+    "I need the weather for Paris.",
+    "get_current_weather",
+    "{\"format\":\"celsius\",\"location\":\"Paris, FR\"}"
+  ],
+  "media": 0,
+  "toolParts": 1,
+  "expected": 33
+}
