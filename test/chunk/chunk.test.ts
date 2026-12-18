@@ -1,6 +1,8 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
+import * as api from '../../src/chunk/index'
 import { type Chunk, type ChunkOptions, chunkText, estimateTokens } from '../../src/chunk/index'
+import { cases, expectCase, named } from '../cases'
 
 /** One "token" per character, so budgets in tests are exact and easy to reason about. */
 const chars = (text: string): number => [...text].length
@@ -95,78 +97,12 @@ describe('chunkText: invariants', () => {
       }),
     )
   })
-
-  it('returns nothing for empty text', () => {
-    expect(chunkText('', { maxTokens: 10 })).toEqual([])
-  })
-
-  it('keeps a text that fits in one chunk', () => {
-    expect(chunkText('Short.', { maxTokens: 10 })).toEqual([
-      { text: 'Short.', start: 0, end: 6, tokens: estimateTokens('Short.'), index: 0 },
-    ])
-  })
 })
 
-const text = 'One two three. Four five six.\n\nSeven eight nine. Ten eleven twelve.'
-const at = (maxTokens: number): string[] =>
-  chunkText(text, { maxTokens, countTokens: chars }).map((c) => c.text)
-
-describe('chunkText: where it cuts', () => {
-  it('prefers paragraphs, then sentences, then words', () => {
-    expect(at(40)).toEqual([
-      'One two three. Four five six.\n\n',
-      'Seven eight nine. Ten eleven twelve.',
-    ])
-    expect(at(20)).toEqual([
-      'One two three. ',
-      'Four five six.\n\n',
-      'Seven eight nine. ',
-      'Ten eleven twelve.',
-    ])
-    expect(at(10)[0]).toBe('One two ')
-  })
-
-  it('cuts after CJK sentence ends without spaces', () => {
-    const chunks = chunkText('海は静かだ。空は青い。風が吹く。', {
-      maxTokens: 7,
-      countTokens: chars,
-    })
-    expect(chunks.map((c) => c.text)).toEqual(['海は静かだ。', '空は青い。', '風が吹く。'])
-  })
-
-  it('marks a single grapheme that alone exceeds the budget as oversized', () => {
-    const chunks = chunkText('a👨‍👩‍👧b', { maxTokens: 2, countTokens: (t) => t.length })
-    expect(chunks.map((c) => [c.text, c.oversized ?? false])).toEqual([
-      ['a', false],
-      ['👨‍👩‍👧', true],
-      ['b', false],
-    ])
-  })
-
-  it('repeats the end of the previous chunk as overlap, cut at a separator', () => {
-    const chunks = chunkText(text, { maxTokens: 60, overlap: 18, countTokens: chars })
-    // The second chunk starts with the previous chunk's last sentence: 16 of the 18 tokens.
-    expect(chunks.map((c) => c.text)).toEqual([
-      'One two three. Four five six.\n\n',
-      'Four five six.\n\nSeven eight nine. Ten eleven twelve.',
-    ])
-  })
-
-  it('takes no more overlap than the chunk budget leaves', () => {
-    // At 40 tokens the second paragraph (36) leaves room for 4: the final blank line only.
-    const chunks = chunkText(text, { maxTokens: 40, overlap: 18, countTokens: chars })
-    expect(chunks[1]?.text).toBe('\nSeven eight nine. Ten eleven twelve.')
-  })
-
-  it('takes custom separators, strings or regular expressions', () => {
-    const chunks = chunkText('a;b;c|d', {
-      maxTokens: 3,
-      countTokens: chars,
-      separators: [/\|/g, ';'],
-    })
-    // '|' first: 'a;b;c|' is still too big, so ';' splits it; then the pieces are merged back.
-    expect(chunks.map((c) => c.text)).toEqual(['a;', 'b;', 'c|d'])
-  })
+// Where it cuts, Overlap, separators, headings, documents and truncation: the shared call cases
+// in test/fixtures/cases/chunk.json, which the Python suite runs too (ADR 0005).
+describe('chunk: shared cases', () => {
+  it.each(named(cases('chunk')))('%s', (_, c) => expectCase(api, c))
 })
 
 describe('chunkText: markdown mode', () => {
@@ -192,11 +128,6 @@ describe('chunkText: markdown mode', () => {
     '',
   ].join('\n')
 
-  it('starts chunks at headings', () => {
-    const chunks = chunkText(doc, { maxTokens: 60, countTokens: chars, mode: 'markdown' })
-    expect(chunks.map((c) => c.text.split('\n')[0])).toEqual(['# Guide', '## Install', '## Use'])
-  })
-
   it('keeps a code fence whole when it fits', () => {
     for (const maxTokens of [40, 50, 60]) {
       const chunks = chunkText(doc, { maxTokens, countTokens: chars, mode: 'markdown' })
@@ -206,11 +137,6 @@ describe('chunkText: markdown mode', () => {
         `maxTokens ${maxTokens}`,
       ).toBe(true)
     }
-  })
-
-  it('keeps a table whole when it fits', () => {
-    const chunks = chunkText(doc, { maxTokens: 30, countTokens: chars, mode: 'markdown' })
-    expect(chunks.some((c) => c.text.includes('| a | b |\n|---|---|\n| 1 | 2 |\n'))).toBe(true)
   })
 
   it('splits a code fence by lines only when it does not fit', () => {

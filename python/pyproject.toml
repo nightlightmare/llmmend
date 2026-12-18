@@ -67,6 +67,10 @@ default-groups = ["dev"]
 line-length = 100
 target-version = "py311"
 
+[tool.ruff.format]
+# Generated range tables, packed many numbers per line (scripts/gen_graphemes.py).
+exclude = ["src/llmmend/chunk/_graphemes_data.py"]
+
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF", "PT", "C4", "PIE", "RET", "N", "D"]
 ignore = [

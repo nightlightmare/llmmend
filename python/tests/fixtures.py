@@ -20,6 +20,7 @@ from typing import Any, TypeVar
 import pytest
 
 from llmmend import SchemaIssue, SchemaMismatch, to_wire
+from llmmend._text import utf16_len
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "test" / "fixtures"
@@ -31,7 +32,7 @@ T = TypeVar("T")
 # TypeScript names whose Python name is not their snake_case (ADR 0006).
 RENAMES = {"extractJsonOrThrow": "extract_json_or_raise"}
 # TypeScript option names whose Python name is not their snake_case.
-OPTION_RENAMES = {"schema": "model"}
+OPTION_RENAMES = {"schema": "model", "from": "cut"}
 # TypeScript errors raised as another Python exception.
 ERRORS = {"RangeError": "ValueError"}
 # Fields that hold offsets into the case's text: UTF-16 in the files, code points in Python.
@@ -68,8 +69,23 @@ def read(path: Path) -> str:
 _SPECIAL = {"NaN": math.nan, "Infinity": math.inf, "-Infinity": -math.inf, "-0": -0.0}
 
 
+def _graphemes(text: str) -> int:
+    from llmmend.chunk._graphemes import graphemes
+
+    return len(graphemes(text))
+
+
+# The token counters a `{"$count": ...}` names (format: test/fixtures/README.md).
+COUNTERS: dict[str, Callable[[str], int]] = {
+    "chars": len,
+    "length": utf16_len,
+    "graphemes": _graphemes,
+}
+
+
 def decode(value: Any, text: str | None = None) -> Any:
-    """Replace `{"$num": ...}` with the number and `{"$at": n}` with an offset into `text`."""
+    """Replace `{"$num": ...}` with the number, `{"$at": n}` with an offset into `text`, and
+    `$shape`, `$count` and `$regex` with a validator, a token counter and a pattern."""
     if isinstance(value, list):
         return [decode(v, text) for v in value]
     if isinstance(value, dict):
@@ -79,6 +95,10 @@ def decode(value: Any, text: str | None = None) -> Any:
             return code_points(text or "", value["$at"])
         if "$shape" in value:
             return shape_validator(value["$shape"])
+        if "$count" in value:
+            return COUNTERS[value["$count"]]
+        if "$regex" in value:
+            return re.compile(value["$regex"])
         return {k: decode(v, text) for k, v in value.items()}
     return value
 

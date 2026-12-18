@@ -1,4 +1,4 @@
-"""The shared call cases of test/fixtures/cases/json-*.json (ADR 0005)."""
+"""The shared call cases of test/fixtures/cases/*.json (ADR 0005)."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 from fixtures import Case, check, load, params
 
+import llmmend.chunk
 import llmmend.json
 from llmmend.json._position import line_and_column, snippet
 
@@ -39,3 +40,8 @@ def test_coerce(case: Case) -> None:
 @params(load("json-partial"))
 def test_partial(case: Case) -> None:
     check(JSON, case)
+
+
+@params(load("chunk"))
+def test_chunk(case: Case) -> None:
+    check(llmmend.chunk, case)

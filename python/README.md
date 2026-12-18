@@ -7,13 +7,13 @@
 [![CI](https://github.com/nightlightmare/llmmend/actions/workflows/python.yml/badge.svg)](https://github.com/nightlightmare/llmmend/actions/workflows/python.yml)
 [![license](https://img.shields.io/pypi/l/llmmend)](https://github.com/nightlightmare/llmmend/blob/main/python/LICENSE)
 
-**Fix what your LLM returns.** Extract and repair JSON from model replies, read JSON that is still streaming in, pull out tags and code blocks. Pure Python, zero dependencies, typed.
+**Fix what your LLM returns.** Extract and repair JSON from model replies, read JSON that is still streaming in, pull out tags and code blocks, split text to a token budget. Pure Python, zero dependencies, typed.
 
 ```bash
 pip install llmmend
 ```
 
-The Python package behaves like [`llmmend` 0.6.0 on npm](https://github.com/nightlightmare/llmmend#readme): both are tested against the same corpus of broken model replies. It needs Python 3.11 or newer.
+The Python package behaves like [`llmmend` 0.6.0 on npm](https://github.com/nightlightmare/llmmend#readme): both are tested against the same corpus of broken model replies, and the token estimates are identical. It needs Python 3.11 or newer.
 
 ## Modules
 
@@ -21,7 +21,7 @@ The Python package behaves like [`llmmend` 0.6.0 on npm](https://github.com/nigh
 | ---------------- | ------------------------------------------------------------------------------- |
 | `llmmend.json`   | Extract, repair and validate JSON from a Reply; partial JSON; tags; code blocks |
 | `llmmend.sse`    | Coming in 0.1.0: SSE streams from any provider as one set of events             |
-| `llmmend.chunk`  | Coming in 0.1.0: token-aware text chunking                                      |
+| `llmmend.chunk`  | Token-aware text chunking: estimate, split and truncate to a token budget       |
 | `llmmend.prompt` | Coming in 0.1.0: prompt templates that escape what you put in them              |
 | `llmmend.cost`   | Coming in 0.1.0: the cost of a call from its usage                              |
 | `llmmend.retry`  | Coming in 0.1.0: which provider errors are worth retrying                       |
@@ -216,9 +216,125 @@ Returns a list of `CodeBlock(lang, info, code, start, end, complete)`; see [`ext
 
 `Issue(code, at, detail, closed, path, from_type, to_type)` is one frozen dataclass; each code fills the fields listed in the [Issues table](https://github.com/nightlightmare/llmmend/blob/main/docs/api.md#issues), with `from` and `to` renamed `from_type` and `to_type`.
 
+## `llmmend.chunk`
+
+Split text to fit a token budget, for embeddings and retrieval (RAG) or a context window.
+
+### `chunk_text`
+
+```pycon
+>>> from llmmend.chunk import chunk_text
+>>> text = "One two three. Four five six.\n\nSeven eight nine. Ten eleven twelve."
+>>> [chunk.text for chunk in chunk_text(text, max_tokens=10)]
+['One two three. Four five six.\n\n', 'Seven eight nine. Ten eleven twelve.']
+>>> doc = "# Guide\n\nWhat it does.\n\n## Install\n\nRun the installer, then restart.\n"
+>>> chunks = chunk_text(doc, max_tokens=500, overlap=50, mode="markdown")
+>>> [(c.index, c.start, c.end, c.tokens) for c in chunks]
+[(0, 0, 69, 19)]
+
+```
+
+`chunk_text(text, *, max_tokens, overlap=0, count_tokens=None, tokenizer="o200k", separators=None, mode="text")` splits a text into chunks of at most `max_tokens` tokens and returns a list of `Chunk(text, start, end, tokens, index, oversized, headings)`, frozen dataclasses. The rules are those of [`chunkText`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.md#chunktext).
+
+| Option         | Default           | Meaning                                                                                    |
+| -------------- | ----------------- | ------------------------------------------------------------------------------------------ |
+| `max_tokens`   | (required)        | The budget per chunk.                                                                      |
+| `overlap`      | `0`               | Tokens to repeat from the end of the previous chunk.                                       |
+| `count_tokens` | `estimate_tokens` | A function counting with a real tokenizer, for exact budgets; `tokenizer` is then ignored. |
+| `tokenizer`    | `"o200k"`         | The tokenizer `estimate_tokens` imitates: `"o200k"` (OpenAI), `"claude"` or `"gemini"`.    |
+| `separators`   | see below         | Strings or compiled `re` patterns, coarsest first; `""` cuts between grapheme clusters.    |
+| `mode`         | `"text"`          | `"markdown"` starts chunks at headings and keeps code fences and tables whole if they fit. |
+
+Default separators: paragraphs (`\n\n`), lines, sentences (`.`, `!`, `?`, `…` followed by whitespace, or `。！？`), words, then grapheme clusters. In `markdown` mode, headings (`#` to `####`) come first. A pattern in `separators` is searched in the whole text (`pattern.search(text, pos)`), so a lookbehind sees what comes before the piece being split; a cut goes right after each match.
+
+Guarantees:
+
+- `chunk.text == text[chunk.start:chunk.end]`, and `tokens` is `count_tokens(chunk.text)`.
+- `tokens <= max_tokens`, unless the chunk is `oversized`: no separator could cut it smaller (with the default separators, a single grapheme cluster).
+- Chunks are in order without gaps; without overlap each starts where the previous ended, and joining them gives the text back. With overlap, a chunk starts inside the previous one, at the separator that gives the longest overlap within both `overlap` and `max_tokens`.
+- A grapheme cluster (an emoji with modifiers, a letter with accents) is never split.
+
+### Heading paths
+
+```pycon
+>>> doc = "# Install\n\nPick your system.\n\n## Linux\n\nRun the script."
+>>> for chunk in chunk_text(doc, max_tokens=8, mode="markdown"):
+...     print(" › ".join(chunk.headings), "|", repr(chunk.text))
+Install | '# Install\n\nPick your system.\n\n'
+Install › Linux | '## Linux\n\nRun the script.'
+
+```
+
+In `markdown` mode every chunk has `headings`, a tuple: the headings in effect where its own text starts, outermost first (the Overlap at its start doesn't count). In `text` mode `headings` is `None`. ATX headings of every level and setext headings count; headings inside code fences don't. Only the markers are removed. To give an embedding model that context, put the path before the chunk's text; see [heading paths](https://github.com/nightlightmare/llmmend/blob/main/docs/api.md#heading-paths).
+
+### `chunk_documents`
+
+```pycon
+>>> from llmmend.chunk import chunk_documents
+>>> pages = [
+...     {"text": "First page.", "metadata": {"source": "guide.pdf", "page": 1}},
+...     {"text": "Second page.", "metadata": {"source": "guide.pdf", "page": 2}},
+... ]
+>>> [(c.doc, c.index, c.metadata["page"]) for c in chunk_documents(pages, max_tokens=500)]
+[(0, 0, 1), (1, 0, 2)]
+
+```
+
+`chunk_documents(docs, *, max_tokens, ...)` takes the options of `chunk_text` and any iterable of `ChunkDocument` dicts (`{"text": ..., "metadata": ...}`, `metadata` optional), and returns all their chunks as `DocumentChunk`s: a `Chunk` with `doc`, the document's position, and `metadata`, passed through as is (`None` when the document had none) and typed from the input. `index` counts within each document, and chunks never overlap across documents.
+
+### `estimate_tokens` and presets
+
+```pycon
+>>> from llmmend.chunk import estimate_tokens
+>>> estimate_tokens("Hello, world!")
+3
+>>> estimate_tokens("Hello, world!", tokenizer="claude")
+5
+
+```
+
+`estimate_tokens(text, *, tokenizer="o200k")` estimates tokens without a vocabulary, from the kinds of characters in the text, for OpenAI's `o200k_base` (`"o200k"`), Claude (`"claude"`) or Gemini (`"gemini"`). It gives exactly the numbers of the TypeScript `estimateTokens` (a generated parity file checks every preset on the whole calibration corpus), so its measured accuracy holds here too. The estimate minus the real count:
+
+| Text            | `o200k` vs `o200k_base` | `gemini` vs Gemini 3.8 Flash | `claude` vs Claude Opus 5.5 |
+| --------------- | ----------------------- | ---------------------------- | --------------------------- |
+| English         | +2 %                    | −1 %                         | +3 %                        |
+| Russian         | +4 %                    | −1 %                         | +1 %                        |
+| Chinese         | +1 %                    | +1 %                         | +2 %                        |
+| Japanese        | −11 %                   | +1 %                         | +1 %                        |
+| Korean          | −5 %                    | 0 %                          | 0 %                         |
+| Code            | −2 %                    | −2 %                         | −1 %                        |
+| Chat with emoji | −5 %                    | −6 %                         | −9 %                        |
+
+Every preset is within ±15 % on every 1,000-character window of the calibration corpus. For exact counts, pass `count_tokens`, for example with `tiktoken`:
+
+```python
+import tiktoken
+from llmmend.chunk import chunk_text
+
+enc = tiktoken.get_encoding("o200k_base")
+chunks = chunk_text(text, max_tokens=500, count_tokens=lambda t: len(enc.encode(t)))
+```
+
+### `truncate_to_tokens`
+
+```pycon
+>>> from llmmend.chunk import truncate_to_tokens
+>>> truncate_to_tokens("A title far too long for the card it has to fit on", 8, ellipsis="…")
+'A title far too long for the …'
+>>> truncate_to_tokens("The quick brown fox jumps over the lazy dog", 5, cut="middle", ellipsis=" … ")
+'The quick … lazy dog'
+
+```
+
+`truncate_to_tokens(text, max_tokens, /, *, cut="end", ellipsis="", count_tokens=None, tokenizer="o200k")` shortens a text to at most `max_tokens` tokens without splitting a grapheme cluster. `cut` (TypeScript's `from`) says where to cut: `"end"` keeps the beginning, `"start"` keeps the end, `"middle"` keeps both. The `ellipsis` marks the cut and counts against the budget; if not even it fits, the result is `""`.
+
+### Grapheme clusters: Unicode 17.0
+
+Grapheme clusters come from llmmend's own implementation of the Unicode rules (UAX #29), with tables for Unicode 17.0.0: the version of Node 24 and of Python 3.15's `unicodedata`. So chunks and cuts are the same on every Python version and the same as in TypeScript, whatever Unicode version your Python has. A newer Unicode version arrives with a llmmend release that says so in the changelog.
+
 ## Python-specific rules
 
-- **Offsets are code points.** Every `at`, `start` and `end` indexes the Python string, so `text[start:end]` is the span; the TypeScript package counts UTF-16 units. `line` and `column` are the same in both. With `pick="largest"`, Candidates are compared by code points, so two whose sizes differ by less than their number of emoji may be picked differently.
+- **Offsets are code points.** Every `at`, `start` and `end` (chunks included) indexes the Python string, so `text[start:end]` is the span; the TypeScript package counts UTF-16 units. `line` and `column` are the same in both. With `pick="largest"`, Candidates are compared by code points, so two whose sizes differ by less than their number of emoji may be picked differently.
 - **Results are frozen dataclasses** whose fields hold tuples; functions that return several things return lists. Parsed JSON is `dict` and `list`, and an unvalidated value is typed `Any`, as `json.loads` returns. `to_wire(result)` gives the JSON the TypeScript package produces (camelCase keys, defaults left out).
 - **Narrowing.** mypy narrows `if res.ok:`; pyright does not, so with pyright write `if res.ok is True:` or `match`:
 

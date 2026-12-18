@@ -139,6 +139,7 @@
     "smoke:workers": "node scripts/smoke-workers.mjs",
     "drift": "node scripts/drift.mjs",
     "record": "node scripts/record-fixture.mjs",
+    "parity": "pnpm build && node scripts/parity.mjs",
     "size": "size-limit",
     "check:publish": "publint && attw --pack . --profile node16",
     "changeset": "changeset",

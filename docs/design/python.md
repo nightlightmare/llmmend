@@ -585,8 +585,11 @@ exceptions).
 
 **61. Q:** Custom separators?
 **A:** `str` or a compiled `re.Pattern[str]`, with Python regex semantics (the caller's pattern).
-Searches use `pattern.finditer(text, pos)` without `endpos`, so lookbehind and lookahead see the
-whole text as with `lastIndex` in TypeScript; empty matches advance one position.
+Searches use `pattern.search(text, pos)` in a loop, without `endpos`, so lookbehind and lookahead
+see the whole text as with `lastIndex` in TypeScript; after an empty match the next search starts
+one position later. (Amended in slice 03, #124: the first draft said `finditer(text, pos)`, but
+after an empty match `finditer` may return a non-empty match at the same position, where
+JavaScript's loop has already moved on; `search` in a loop reproduces JavaScript.)
 **Why:** `endpos` truncates the string for lookahead, which would change cuts.
 
 ### H. `llmmend.prompt`

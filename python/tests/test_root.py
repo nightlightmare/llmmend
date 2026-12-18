@@ -7,6 +7,7 @@ import importlib
 import pytest
 
 import llmmend
+import llmmend.chunk
 import llmmend.json
 
 
@@ -17,10 +18,12 @@ def test_every_name_resolves_and_is_unique() -> None:
         assert getattr(llmmend, name) is not None
 
 
-def test_the_root_re_exports_every_module_name() -> None:
-    for name in llmmend.json.__all__:
-        assert getattr(llmmend, name) is getattr(llmmend.json, name)
-    assert set(llmmend.json.__all__) <= set(llmmend.__all__)
+@pytest.mark.parametrize("module", [llmmend.json, llmmend.chunk], ids=lambda m: m.__name__)
+def test_the_root_re_exports_every_module_name(module: object) -> None:
+    names: list[str] = getattr(module, "__all__")  # noqa: B009
+    for name in names:
+        assert getattr(llmmend, name) is getattr(module, name)
+    assert set(names) <= set(llmmend.__all__)
 
 
 def test_dir_lists_all() -> None:

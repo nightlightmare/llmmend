@@ -36,8 +36,15 @@ def test_json_loads_only_errors_and_text() -> None:
     ]
 
 
-def test_touching_every_name_loads_json() -> None:
-    assert "llmmend.json" in loaded("llmmend", touch_all=True)
+def test_chunk_loads_only_text() -> None:
+    own = sorted(m for m in loaded("llmmend.chunk") if m.startswith("llmmend"))
+    assert [m for m in own if not m.startswith("llmmend.chunk")] == ["llmmend", "llmmend._text"]
+
+
+def test_touching_every_name_loads_every_module() -> None:
+    modules = loaded("llmmend", touch_all=True)
+    assert "llmmend.json" in modules
+    assert "llmmend.chunk" in modules
 
 
 def test_the_check_reports_what_it_forbids(monkeypatch: pytest.MonkeyPatch) -> None:

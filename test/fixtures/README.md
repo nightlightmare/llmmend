@@ -33,6 +33,22 @@ there too.
 - `repair-*` go through `repairJson` (Python: `repair_json`): `{ "value", "issues" }`, where
   `value` is the repaired JSON parsed back, or `{ "error" }` for the code of the error raised.
 
+### Parity files
+
+Where TypeScript computes the expectation itself, `scripts/parity.mjs` (`pnpm parity`) writes it
+into `chunk/`, and the Python suite must reproduce every number:
+
+- `chunk/estimates.json`: `estimateTokens` with every preset on every text in `chunk/repo/`,
+  `chunk/corpus/` and `llm-replies/*.txt`, whole and in windows of 600 and 1,000 code points
+  every half window.
+- `chunk/chunks.json`: `chunkText` on four texts with every combination of budget, overlap, mode
+  and preset, `chunkDocuments` on all four, and `truncateToTokens` from each side. Offsets are in
+  code points; a chunk's text is left out, since it is the slice.
+
+Don't edit them by hand: `test/chunk/parity.test.ts` regenerates both from `src` and fails when
+either is stale (`pnpm parity --check` does the same against the build). They are excluded from
+`oxfmt`, which would spread every number over its own line.
+
 ## Call cases
 
 `cases/<module>.json` is an array of cases, each one call and its outcome:
@@ -72,6 +88,12 @@ Special values, anywhere in `args`, `opts` and the outcome:
   `{ "key": shape, ... }` for an object, or `{ "$min": n }` for a number at least `n`. A mismatch
   is an issue `expected <shape>` at the value's path. TypeScript builds a Standard Schema from it
   (`test/shape.ts`), Python a validator function that raises `SchemaMismatch`.
+
+- `{ "$count": "chars" | "length" | "graphemes" }`: a `countTokens` function counting code points,
+  UTF-16 code units (`text.length`; Python: `utf16_len`) or grapheme clusters, so chunk cases have
+  exact budgets.
+- `{ "$regex": source }`: a regular expression (`new RegExp(source)`, Python
+  `re.compile(source)`); only syntax both languages read the same way.
 
 Offsets (`at`, `start`, `end`, and `$at`) are written as TypeScript reports them, in UTF-16 code
 units. Python reports code points (ADR 0007), so its runner converts them against the case's text

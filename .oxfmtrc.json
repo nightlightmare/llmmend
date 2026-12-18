@@ -8,6 +8,8 @@
     "pnpm-lock.yaml",
     ".changeset/*.md",
     "CHANGELOG.md",
-    ".github/ISSUE_TEMPLATE"
+    ".github/ISSUE_TEMPLATE",
+    "test/fixtures/chunk/estimates.json",
+    "test/fixtures/chunk/chunks.json"
   ]
 }

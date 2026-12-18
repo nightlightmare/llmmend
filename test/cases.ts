@@ -30,7 +30,19 @@ const NUMBERS: Record<string, number> = {
   '-0': -0,
 }
 
-/** Replaces `{ $num }`, `{ $at }` (a UTF-16 offset, as is) and `{ $shape }` (a schema). */
+let segmenter: Intl.Segmenter | undefined
+
+/** The token counters a `{ $count }` names. */
+const COUNTERS: Record<string, (text: string) => number> = {
+  chars: (text) => [...text].length,
+  length: (text) => text.length,
+  graphemes: (text) => [...(segmenter ??= new Intl.Segmenter()).segment(text)].length,
+}
+
+/**
+ * Replaces `{ $num }`, `{ $at }` (a UTF-16 offset, as is), `{ $shape }` (a schema), `{ $count }`
+ * (a token counter) and `{ $regex }` (a regular expression).
+ */
 export function decode(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(decode)
   if (value !== null && typeof value === 'object') {
@@ -38,6 +50,8 @@ export function decode(value: unknown): unknown {
     if ('$num' in record) return NUMBERS[record.$num as string]
     if ('$at' in record) return record.$at
     if ('$shape' in record) return shapeSchema(record.$shape as Shape)
+    if ('$count' in record) return COUNTERS[record.$count as string]
+    if ('$regex' in record) return new RegExp(record.$regex as string)
     return Object.fromEntries(Object.entries(record).map(([k, v]) => [k, decode(v)]))
   }
   return value
