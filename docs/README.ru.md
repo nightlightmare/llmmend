@@ -288,6 +288,12 @@ if res.ok:
 
 Нашли ответ модели, с которым `llmmend` не справляется? [Откройте issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.md) с исходным текстом: он станет тестовой фикстурой.
 
+## Другие библиотеки nightlightmare
+
+- [promisepilot](https://github.com/nightlightmare/promisepilot): повторы, лимиты, debounce, circuit breaker и fetch, с AbortSignal в основе, без зависимостей
+- [frontstash](https://github.com/nightlightmare/frontstash): типизированное хранилище в браузере, экспорт в CSV и XLSX, который правильно открывается в Excel, скачивание файлов
+- [russkit](https://github.com/nightlightmare/russkit): российские реквизиты, суммы прописью, склонение по числам, телефоны и склонение ФИО (TypeScript и Python)
+
 ## Лицензия
 
 MIT © nightlightmare

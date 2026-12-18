@@ -184,6 +184,15 @@ export const STRINGS = {
       note: 'Token counts are estimates; pass countTokens or countMessage in code for exact counts. keep-system never drops system and developer messages; drop-oldest may. In code: trimHistory and estimateMessageTokens from llmmend/messages.',
     },
     footer: 'Source, docs and issues',
+    more: {
+      title: 'More from nightlightmare',
+      promisepilot:
+        'promisepilot: retry, limiter, debounce, circuit breaker and fetch, AbortSignal-first, zero dependencies',
+      frontstash:
+        'frontstash: typed browser storage, CSV and XLSX export that opens correctly in Excel, downloads',
+      russkit:
+        'russkit: Russian requisites, amounts in words, plurals, phones and name declension (TypeScript and Python)',
+    },
   },
   ru: {
     langName: 'Русский',
@@ -366,6 +375,15 @@ export const STRINGS = {
       note: 'Число токенов — оценка; для точного счёта передайте countTokens или countMessage в коде. keep-system никогда не отбрасывает сообщения system и developer; drop-oldest может. В коде: trimHistory и estimateMessageTokens из llmmend/messages.',
     },
     footer: 'Исходники, документация и issues',
+    more: {
+      title: 'Другие библиотеки nightlightmare',
+      promisepilot:
+        'promisepilot: повторы, лимиты, debounce, circuit breaker и fetch, с AbortSignal в основе, без зависимостей',
+      frontstash:
+        'frontstash: типизированное хранилище в браузере, экспорт в CSV и XLSX, который правильно открывается в Excel, скачивание файлов',
+      russkit:
+        'russkit: российские реквизиты, суммы прописью, склонение по числам, телефоны и склонение ФИО (TypeScript и Python)',
+    },
   },
   'zh-CN': {
     langName: '简体中文',
@@ -545,5 +563,13 @@ export const STRINGS = {
       note: 'token 数为估算值；需要精确计数时，请在代码中传入 countTokens 或 countMessage。keep-system 从不丢弃 system 和 developer 消息；drop-oldest 可能会丢弃。代码中使用 llmmend/messages 的 trimHistory 和 estimateMessageTokens。',
     },
     footer: '源码、文档和 issue',
+    more: {
+      title: 'nightlightmare 的其他库',
+      promisepilot: 'promisepilot：重试、限流、防抖、熔断器和 fetch，以 AbortSignal 为核心，零依赖',
+      frontstash:
+        'frontstash：类型化的浏览器存储，在 Excel 中正确打开的 CSV 和 XLSX 导出，文件下载',
+      russkit:
+        'russkit：俄罗斯企业与银行要素（ИНН、КПП、ОГРН 等）、金额大写、复数形式、电话号码和姓名变格（TypeScript 与 Python）',
+    },
   },
 }

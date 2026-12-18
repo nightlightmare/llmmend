@@ -351,6 +351,22 @@ footer {
   color: var(--muted);
 }
 
+/* The other nightlightmare libraries: a second footer line, one link per item, wrapping on
+   narrow screens. */
+footer .more ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+footer .more li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Icons, the icon buttons and the two header menus. */
 .icon {
   width: 18px;

@@ -288,6 +288,12 @@ Docs: [python/README.md](https://github.com/nightlightmare/llmmend/blob/main/pyt
 
 Found a model reply that `llmmend` can't handle? [Open an issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.md) with the raw text: it becomes a test fixture.
 
+## More from nightlightmare
+
+- [promisepilot](https://github.com/nightlightmare/promisepilot): retry, limiter, debounce, circuit breaker and fetch, AbortSignal-first, zero dependencies
+- [frontstash](https://github.com/nightlightmare/frontstash): typed browser storage, CSV and XLSX export that opens correctly in Excel, downloads
+- [russkit](https://github.com/nightlightmare/russkit): Russian requisites, amounts in words, plurals, phones and name declension (TypeScript and Python)
+
 ## License
 
 MIT © nightlightmare

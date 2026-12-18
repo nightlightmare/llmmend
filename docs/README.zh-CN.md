@@ -288,6 +288,12 @@ if res.ok:
 
 遇到 `llmmend` 处理不了的模型回复？[提交 issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.md) 并附上原始文本：它会成为一个测试用例。
 
+## nightlightmare 的其他库
+
+- [promisepilot](https://github.com/nightlightmare/promisepilot)：重试、限流、防抖、熔断器和 fetch，以 AbortSignal 为核心，零依赖
+- [frontstash](https://github.com/nightlightmare/frontstash)：类型化的浏览器存储，在 Excel 中正确打开的 CSV 和 XLSX 导出，文件下载
+- [russkit](https://github.com/nightlightmare/russkit)：俄罗斯企业与银行要素（ИНН、КПП、ОГРН 等）、金额大写、复数形式、电话号码和姓名变格（TypeScript 与 Python）
+
 ## 许可证
 
 MIT © nightlightmare

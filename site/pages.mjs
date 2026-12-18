@@ -149,6 +149,15 @@ const tools = {
       </div>`,
 }
 
+/** The other nightlightmare libraries, a second footer line on every page (promo design Q34). */
+const LIBRARIES = ['promisepilot', 'frontstash', 'russkit']
+const more = (t) => `<nav class="more" aria-label="${escape(t.more.title)}">
+        <ul role="list">${LIBRARIES.map(
+          (name) =>
+            `<li><a href="https://github.com/nightlightmare/${name}">${escape(t.more[name])}</a></li>`,
+        ).join('')}</ul>
+      </nav>`
+
 function page(lang, tab, { version, goatcounter }) {
   const t = STRINGS[lang]
   const depth = pagePath(lang, tab).split('/').length - 1
@@ -248,6 +257,7 @@ function page(lang, tab, { version, goatcounter }) {
       <a href="${REPO}">${escape(t.footer)}</a> ·
       <a href="https://www.npmjs.com/package/llmmend">npm i llmmend@${escape(version)}</a> ·
       <a href="${BASE}llms.txt">llms.txt</a>
+      ${more(t)}
     </footer>
   </body>
 </html>
