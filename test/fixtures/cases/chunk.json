@@ -1,0 +1,983 @@
+[
+  {
+    "call": "chunkText",
+    "args": [""],
+    "opts": {
+      "maxTokens": 10
+    },
+    "comment": "Empty text has no chunks.",
+    "returns": []
+  },
+  {
+    "call": "chunkText",
+    "args": ["Short."],
+    "opts": {
+      "maxTokens": 10
+    },
+    "comment": "A text that fits is one chunk.",
+    "returns": [
+      {
+        "text": "Short.",
+        "start": 0,
+        "end": 6,
+        "tokens": 2,
+        "index": 0
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["One two three. Four five six.\n\nSeven eight nine. Ten eleven twelve."],
+    "opts": {
+      "maxTokens": 40,
+      "countTokens": {
+        "$count": "chars"
+      }
+    },
+    "comment": "Paragraphs first.",
+    "matches": [
+      {
+        "text": "One two three. Four five six.\n\n"
+      },
+      {
+        "text": "Seven eight nine. Ten eleven twelve."
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["One two three. Four five six.\n\nSeven eight nine. Ten eleven twelve."],
+    "opts": {
+      "maxTokens": 20,
+      "countTokens": {
+        "$count": "chars"
+      }
+    },
+    "comment": "Then sentences.",
+    "matches": [
+      {
+        "text": "One two three. "
+      },
+      {
+        "text": "Four five six.\n\n"
+      },
+      {
+        "text": "Seven eight nine. "
+      },
+      {
+        "text": "Ten eleven twelve."
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["One two three. Four five six.\n\nSeven eight nine. Ten eleven twelve."],
+    "opts": {
+      "maxTokens": 10,
+      "countTokens": {
+        "$count": "chars"
+      }
+    },
+    "comment": "Then words.",
+    "matches": [
+      {
+        "text": "One two "
+      },
+      {
+        "text": "three. "
+      },
+      {
+        "text": "Four five "
+      },
+      {
+        "text": "six.\n\n"
+      },
+      {
+        "text": "Seven "
+      },
+      {
+        "text": "eight "
+      },
+      {
+        "text": "nine. Ten "
+      },
+      {
+        "text": "eleven "
+      },
+      {
+        "text": "twelve."
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["海は静かだ。空は青い。風が吹く。"],
+    "opts": {
+      "maxTokens": 7,
+      "countTokens": {
+        "$count": "chars"
+      }
+    },
+    "comment": "CJK sentence ends need no space after them.",
+    "matches": [
+      {
+        "text": "海は静かだ。"
+      },
+      {
+        "text": "空は青い。"
+      },
+      {
+        "text": "風が吹く。"
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["a👨‍👩‍👧b"],
+    "opts": {
+      "maxTokens": 2,
+      "countTokens": {
+        "$count": "length"
+      }
+    },
+    "comment": "A single grapheme cluster over the budget is oversized; offsets are UTF-16 here.",
+    "returns": [
+      {
+        "text": "a",
+        "start": 0,
+        "end": 1,
+        "tokens": 1,
+        "index": 0
+      },
+      {
+        "text": "👨‍👩‍👧",
+        "start": 1,
+        "end": 9,
+        "tokens": 8,
+        "index": 1,
+        "oversized": true
+      },
+      {
+        "text": "b",
+        "start": 9,
+        "end": 10,
+        "tokens": 1,
+        "index": 2
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["One two three. Four five six.\n\nSeven eight nine. Ten eleven twelve."],
+    "opts": {
+      "maxTokens": 60,
+      "overlap": 18,
+      "countTokens": {
+        "$count": "chars"
+      }
+    },
+    "comment": "The second chunk repeats the previous chunk's last sentence: 16 of the 18 tokens.",
+    "matches": [
+      {
+        "text": "One two three. Four five six.\n\n",
+        "start": 0,
+        "end": 31,
+        "tokens": 31
+      },
+      {
+        "text": "Four five six.\n\nSeven eight nine. Ten eleven twelve.",
+        "start": 15,
+        "end": 67,
+        "tokens": 52
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["One two three. Four five six.\n\nSeven eight nine. Ten eleven twelve."],
+    "opts": {
+      "maxTokens": 40,
+      "overlap": 18,
+      "countTokens": {
+        "$count": "chars"
+      }
+    },
+    "comment": "The second paragraph (36) leaves room for 4 tokens of overlap: the final blank line only.",
+    "matches": [
+      {
+        "text": "One two three. Four five six.\n\n"
+      },
+      {
+        "text": "\nSeven eight nine. Ten eleven twelve."
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["a;b;c|d"],
+    "opts": {
+      "maxTokens": 3,
+      "countTokens": {
+        "$count": "chars"
+      },
+      "separators": [
+        {
+          "$regex": "\\|"
+        },
+        ";"
+      ]
+    },
+    "comment": "'|' first: 'a;b;c|' is still too big, so ';' splits it; then the pieces are merged back.",
+    "matches": [
+      {
+        "text": "a;"
+      },
+      {
+        "text": "b;"
+      },
+      {
+        "text": "c|d"
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["a1b2c"],
+    "opts": {
+      "maxTokens": 2,
+      "countTokens": {
+        "$count": "chars"
+      },
+      "separators": [
+        {
+          "$regex": "(?=[0-9])"
+        }
+      ]
+    },
+    "comment": "A pattern that matches empty strings cuts before each digit.",
+    "matches": [
+      {
+        "text": "a"
+      },
+      {
+        "text": "1b"
+      },
+      {
+        "text": "2c"
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["x.y"],
+    "opts": {
+      "maxTokens": 2,
+      "countTokens": {
+        "$count": "chars"
+      },
+      "separators": [
+        {
+          "$regex": "(?<=x)"
+        },
+        ""
+      ]
+    },
+    "comment": "Lookbehind sees the text before the piece being split.",
+    "matches": [
+      {
+        "text": "x"
+      },
+      {
+        "text": ".y"
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": [
+      "# Guide\n\nIntro text.\n\n## Install\n\nRun this:\n\n```sh\nnpm i llmmend\nnpm test\n```\n\n## Use\n\n| a | b |\n|---|---|\n| 1 | 2 |\n"
+    ],
+    "opts": {
+      "maxTokens": 60,
+      "countTokens": {
+        "$count": "chars"
+      },
+      "mode": "markdown"
+    },
+    "comment": "Markdown mode starts chunks at headings.",
+    "matches": [
+      {
+        "text": "# Guide\n\nIntro text.\n\n",
+        "headings": ["Guide"]
+      },
+      {
+        "text": "## Install\n\nRun this:\n\n```sh\nnpm i llmmend\nnpm test\n```\n\n",
+        "headings": ["Guide", "Install"]
+      },
+      {
+        "text": "## Use\n\n| a | b |\n|---|---|\n| 1 | 2 |\n",
+        "headings": ["Guide", "Use"]
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": [
+      "# Guide\n\nIntro text.\n\n## Install\n\nRun this:\n\n```sh\nnpm i llmmend\nnpm test\n```\n\n## Use\n\n| a | b |\n|---|---|\n| 1 | 2 |\n"
+    ],
+    "opts": {
+      "maxTokens": 30,
+      "countTokens": {
+        "$count": "chars"
+      },
+      "mode": "markdown"
+    },
+    "comment": "The table stays whole.",
+    "matches": [
+      {
+        "text": "# Guide\n\nIntro text.\n\n"
+      },
+      {
+        "text": "## Install\n\nRun this:\n\n```sh\n"
+      },
+      {
+        "text": "npm i llmmend\nnpm test\n```\n\n"
+      },
+      {
+        "text": "## Use\n\n"
+      },
+      {
+        "text": "| a | b |\n|---|---|\n| 1 | 2 |\n"
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": [
+      "# Install\n\nPick your system.\n\n## Linux\n\nRun the script.\n\n### Debian\n\nUse apt.\n\n## macOS\n\nUse brew.\n\n# Usage\n\nImport it."
+    ],
+    "opts": {
+      "maxTokens": 30,
+      "mode": "markdown",
+      "countTokens": {
+        "$count": "length"
+      }
+    },
+    "comment": "Each chunk has the path of headings in effect where it starts.",
+    "matches": [
+      {
+        "headings": ["Install"]
+      },
+      {
+        "headings": ["Install", "Linux"]
+      },
+      {
+        "headings": ["Install", "Linux", "Debian"]
+      },
+      {
+        "headings": ["Install", "macOS"]
+      },
+      {
+        "headings": ["Usage"]
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": [
+      "# Install\n\nPick your system.\n\n## Linux\n\nRun the script.\n\n### Debian\n\nUse apt.\n\n## macOS\n\nUse brew.\n\n# Usage\n\nImport it."
+    ],
+    "opts": {
+      "maxTokens": 200,
+      "mode": "markdown",
+      "countTokens": {
+        "$count": "length"
+      }
+    },
+    "comment": "A chunk of several sections has the path of the first.",
+    "matches": [
+      {
+        "headings": ["Install"]
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": [
+      "# Install\n\nPick your system.\n\n## Linux\n\nRun the script.\n\n### Debian\n\nUse apt.\n\n## macOS\n\nUse brew.\n\n# Usage\n\nImport it."
+    ],
+    "opts": {
+      "maxTokens": 30,
+      "overlap": 12,
+      "mode": "markdown",
+      "countTokens": {
+        "$count": "length"
+      }
+    },
+    "comment": "The path is where the chunk's own text starts, not where the Overlap does: the macOS chunk repeats the end of the Debian section.",
+    "matches": [
+      {
+        "text": "# Install\n\nPick your system.\n\n",
+        "headings": ["Install"]
+      },
+      {
+        "text": "\n## Linux\n\nRun the script.\n\n",
+        "headings": ["Install", "Linux"]
+      },
+      {
+        "text": "\n### Debian\n\nUse apt.\n\n",
+        "headings": ["Install", "Linux", "Debian"]
+      },
+      {
+        "text": "apt.\n\n## macOS\n\nUse brew.\n\n",
+        "headings": ["Install", "macOS"]
+      },
+      {
+        "text": "Use brew.\n\n# Usage\n\nImport it.",
+        "headings": ["Usage"]
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["Title\n=====\nIntro.\n\nPart\n----\nText.\n\n###### Deep ######\nDeepest."],
+    "opts": {
+      "maxTokens": 1000,
+      "mode": "markdown"
+    },
+    "comment": "Setext headings.",
+    "matches": [
+      {
+        "headings": ["Title"]
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["Title\n=====\nIntro.\n\nPart\n----\nText.\n\n###### Deep ######\nDeepest."],
+    "opts": {
+      "maxTokens": 12,
+      "mode": "markdown",
+      "countTokens": {
+        "$count": "length"
+      }
+    },
+    "comment": "Every ATX level, setext headings, and closing hashes.",
+    "matches": [
+      {
+        "headings": ["Title"]
+      },
+      {
+        "headings": ["Title"]
+      },
+      {
+        "headings": ["Title", "Part"]
+      },
+      {
+        "headings": ["Title", "Part"]
+      },
+      {
+        "headings": ["Title", "Part", "Deep"]
+      },
+      {
+        "headings": ["Title", "Part", "Deep"]
+      },
+      {
+        "headings": ["Title", "Part", "Deep"]
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["# The **`chunk`** API\n\n### Options\n\nmaxTokens"],
+    "opts": {
+      "maxTokens": 15,
+      "mode": "markdown",
+      "countTokens": {
+        "$count": "length"
+      }
+    },
+    "comment": "Inline Markdown stays in heading text; levels never seen are skipped.",
+    "matches": [
+      {
+        "headings": ["The **`chunk`** API"]
+      },
+      {
+        "headings": ["The **`chunk`** API"]
+      },
+      {
+        "headings": ["The **`chunk`** API"]
+      },
+      {
+        "headings": ["The **`chunk`** API", "Options"]
+      },
+      {
+        "headings": ["The **`chunk`** API", "Options"]
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["# Real\n```md\n# Not a heading\n```\n\n---\n#hashtag\nBody text."],
+    "opts": {
+      "maxTokens": 1000,
+      "mode": "markdown"
+    },
+    "comment": "Not headings: inside a code fence, a thematic break, `#` without a space.",
+    "matches": [
+      {
+        "headings": ["Real"]
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["# Top\n---\n\n##\n\nUntitled section."],
+    "opts": {
+      "maxTokens": 1000,
+      "mode": "markdown"
+    },
+    "comment": "`---` under an ATX heading is a break, not a setext underline.",
+    "matches": [
+      {
+        "headings": ["Top"]
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["# Top\n---\n\n##\n\nUntitled section."],
+    "opts": {
+      "maxTokens": 12,
+      "mode": "markdown",
+      "countTokens": {
+        "$count": "length"
+      }
+    },
+    "comment": "An empty ATX heading.",
+    "matches": [
+      {
+        "headings": ["Top"]
+      },
+      {
+        "headings": ["Top", ""]
+      },
+      {
+        "headings": ["Top", ""]
+      },
+      {
+        "headings": ["Top", ""]
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["# One\r\n\r\nFirst.\r\n\r\n## Two\r\n\r\nSecond."],
+    "opts": {
+      "maxTokens": 12,
+      "mode": "markdown",
+      "countTokens": {
+        "$count": "length"
+      }
+    },
+    "comment": "Windows line breaks.",
+    "matches": [
+      {
+        "headings": ["One"]
+      },
+      {
+        "headings": ["One"]
+      },
+      {
+        "headings": ["One", "Two"]
+      },
+      {
+        "headings": ["One", "Two"]
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["# A\n\nb"],
+    "opts": {
+      "maxTokens": 100
+    },
+    "comment": "Text mode has no headings.",
+    "returns": [
+      {
+        "text": "# A\n\nb",
+        "start": 0,
+        "end": 6,
+        "tokens": 4,
+        "index": 0
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["Preface.\n\n# A"],
+    "opts": {
+      "maxTokens": 3,
+      "mode": "markdown",
+      "countTokens": {
+        "$count": "length"
+      }
+    },
+    "comment": "Before the first heading the path is empty.",
+    "matches": [
+      {
+        "text": "Pre",
+        "headings": []
+      },
+      {
+        "text": "fac",
+        "headings": []
+      },
+      {
+        "text": "e.\n",
+        "headings": []
+      },
+      {
+        "text": "\n",
+        "headings": []
+      },
+      {
+        "text": "# A",
+        "headings": ["A"]
+      }
+    ]
+  },
+  {
+    "call": "chunkText",
+    "args": ["Intro\r```js\nx\ny\n```\nafter"],
+    "opts": {
+      "maxTokens": 16,
+      "mode": "markdown",
+      "countTokens": {
+        "$count": "chars"
+      }
+    },
+    "comment": "A fence can start after a lone CR, as JavaScript's multiline `^` allows.",
+    "matches": [
+      {
+        "text": "Intro\r"
+      },
+      {
+        "text": "```js\nx\ny\n```\n"
+      },
+      {
+        "text": "after"
+      }
+    ]
+  },
+  {
+    "call": "chunkDocuments",
+    "args": [
+      [
+        {
+          "text": "First page. It has two sentences.",
+          "metadata": {
+            "source": "a.pdf",
+            "page": 1
+          }
+        },
+        {
+          "text": "Second page.",
+          "metadata": {
+            "source": "a.pdf",
+            "page": 2
+          }
+        }
+      ]
+    ],
+    "opts": {
+      "maxTokens": 14,
+      "countTokens": {
+        "$count": "length"
+      }
+    },
+    "comment": "Every chunk of every document, with its position and metadata.",
+    "returns": [
+      {
+        "text": "First page. ",
+        "start": 0,
+        "end": 12,
+        "tokens": 12,
+        "index": 0,
+        "doc": 0,
+        "metadata": {
+          "source": "a.pdf",
+          "page": 1
+        }
+      },
+      {
+        "text": "It has two ",
+        "start": 12,
+        "end": 23,
+        "tokens": 11,
+        "index": 1,
+        "doc": 0,
+        "metadata": {
+          "source": "a.pdf",
+          "page": 1
+        }
+      },
+      {
+        "text": "sentences.",
+        "start": 23,
+        "end": 33,
+        "tokens": 10,
+        "index": 2,
+        "doc": 0,
+        "metadata": {
+          "source": "a.pdf",
+          "page": 1
+        }
+      },
+      {
+        "text": "Second page.",
+        "start": 0,
+        "end": 12,
+        "tokens": 12,
+        "index": 0,
+        "doc": 1,
+        "metadata": {
+          "source": "a.pdf",
+          "page": 2
+        }
+      }
+    ]
+  },
+  {
+    "call": "chunkDocuments",
+    "args": [
+      [
+        {
+          "text": "# A\n\nalpha beta gamma"
+        },
+        {
+          "text": "# B\n\ndelta"
+        }
+      ]
+    ],
+    "opts": {
+      "maxTokens": 12,
+      "overlap": 6,
+      "mode": "markdown",
+      "countTokens": {
+        "$count": "length"
+      }
+    },
+    "comment": "No overlap across documents; options pass through.",
+    "matches": [
+      {
+        "doc": 0,
+        "index": 0,
+        "start": 0,
+        "text": "# A\n\nalpha ",
+        "headings": ["A"]
+      },
+      {
+        "doc": 0,
+        "index": 1,
+        "start": 9,
+        "text": "a beta gamma",
+        "headings": ["A"]
+      },
+      {
+        "doc": 1,
+        "index": 0,
+        "start": 0,
+        "text": "# B\n\ndelta",
+        "headings": ["B"]
+      }
+    ]
+  },
+  {
+    "call": "truncateToTokens",
+    "args": ["short", 10],
+    "comment": "A text that fits comes back unchanged.",
+    "returns": "short"
+  },
+  {
+    "call": "truncateToTokens",
+    "args": ["abcdefghij", 4],
+    "opts": {
+      "countTokens": {
+        "$count": "chars"
+      }
+    },
+    "returns": "abcd"
+  },
+  {
+    "call": "truncateToTokens",
+    "args": ["abcdefghij", 4],
+    "opts": {
+      "countTokens": {
+        "$count": "chars"
+      },
+      "from": "start"
+    },
+    "returns": "ghij"
+  },
+  {
+    "call": "truncateToTokens",
+    "args": ["abcdefghij", 5],
+    "opts": {
+      "countTokens": {
+        "$count": "chars"
+      },
+      "from": "middle",
+      "ellipsis": "…"
+    },
+    "returns": "ab…ij"
+  },
+  {
+    "call": "truncateToTokens",
+    "args": ["abcdefghij", 4],
+    "opts": {
+      "countTokens": {
+        "$count": "chars"
+      },
+      "from": "middle"
+    },
+    "returns": "abij"
+  },
+  {
+    "call": "truncateToTokens",
+    "args": ["abcdefghij", 4],
+    "opts": {
+      "tokenizer": "claude",
+      "countTokens": {
+        "$count": "chars"
+      }
+    },
+    "comment": "countTokens wins over tokenizer.",
+    "returns": "abcd"
+  },
+  {
+    "call": "truncateToTokens",
+    "args": ["abcdefghij", 4],
+    "opts": {
+      "countTokens": {
+        "$count": "chars"
+      },
+      "ellipsis": "..."
+    },
+    "comment": "The ellipsis counts against the budget.",
+    "returns": "a..."
+  },
+  {
+    "call": "truncateToTokens",
+    "args": ["abcdef", 2],
+    "opts": {
+      "countTokens": {
+        "$count": "chars"
+      },
+      "ellipsis": "..."
+    },
+    "comment": "Not even the ellipsis fits.",
+    "returns": ""
+  },
+  {
+    "call": "truncateToTokens",
+    "args": ["👨‍👩‍👧👨‍👩‍👧", 1],
+    "opts": {
+      "countTokens": {
+        "$count": "graphemes"
+      }
+    },
+    "comment": "Never splits a grapheme cluster.",
+    "returns": "👨‍👩‍👧"
+  },
+  {
+    "call": "truncateToTokens",
+    "args": ["", -1],
+    "comment": "Nothing fits a negative budget.",
+    "returns": ""
+  },
+  {
+    "call": "truncateToTokens",
+    "args": ["The quick brown fox jumps over the lazy dog.", 4],
+    "opts": {
+      "ellipsis": "…"
+    },
+    "returns": "The quick brown …"
+  },
+  {
+    "call": "truncateToTokens",
+    "args": ["The quick brown fox jumps over the lazy dog.", 6],
+    "opts": {
+      "from": "start",
+      "tokenizer": "gemini"
+    },
+    "returns": " jumps over the lazy dog."
+  },
+  {
+    "call": "estimateTokens",
+    "args": [""],
+    "returns": 0
+  },
+  {
+    "call": "estimateTokens",
+    "args": [" "],
+    "returns": 1
+  },
+  {
+    "call": "estimateTokens",
+    "args": ["The quick brown fox jumps over the lazy dog."],
+    "returns": 10
+  },
+  {
+    "call": "estimateTokens",
+    "args": ["The quick brown fox jumps over the lazy dog."],
+    "opts": {
+      "tokenizer": "claude"
+    },
+    "returns": 13
+  },
+  {
+    "call": "estimateTokens",
+    "args": ["The quick brown fox jumps over the lazy dog."],
+    "opts": {
+      "tokenizer": "gemini"
+    },
+    "returns": 9
+  },
+  {
+    "call": "estimateTokens",
+    "args": ["NASA HTTP API ƛƛ"],
+    "returns": 4
+  },
+  {
+    "call": "estimateTokens",
+    "args": ["🌊🌊🌊🌊"],
+    "returns": 5
+  },
+  {
+    "call": "estimateTokens",
+    "args": ["Καλημέρα κόσμε"],
+    "returns": 7
+  },
+  {
+    "call": "estimateTokens",
+    "args": ["12345 ---- ||| ..."],
+    "opts": {
+      "tokenizer": "claude"
+    },
+    "returns": 9
+  },
+  {
+    "call": "estimateTokens",
+    "args": ["Море спокойно. 海は静かだ。바다"],
+    "opts": {
+      "tokenizer": "gemini"
+    },
+    "returns": 9
+  },
+  {
+    "call": "estimateTokens",
+    "args": [" ﻿ x"],
+    "returns": 2
+  }
+]

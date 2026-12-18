@@ -73,6 +73,12 @@ Special values, anywhere in `args`, `opts` and the outcome:
   is an issue `expected <shape>` at the value's path. TypeScript builds a Standard Schema from it
   (`test/shape.ts`), Python a validator function that raises `SchemaMismatch`.
 
+- `{ "$count": "chars" | "length" | "graphemes" }`: a `countTokens` function counting code points,
+  UTF-16 code units (`text.length`; Python: `utf16_len`) or grapheme clusters, so chunk cases have
+  exact budgets.
+- `{ "$regex": source }`: a regular expression (`new RegExp(source)`, Python
+  `re.compile(source)`); only syntax both languages read the same way.
+
 Offsets (`at`, `start`, `end`, and `$at`) are written as TypeScript reports them, in UTF-16 code
 units. Python reports code points (ADR 0007), so its runner converts them against the case's text
 before comparing; cases keep their emoji.

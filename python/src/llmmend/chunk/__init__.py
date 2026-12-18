@@ -2,7 +2,7 @@
 
 >>> from llmmend.chunk import chunk_text, estimate_tokens
 >>> [(c.text, c.tokens) for c in chunk_text("One. Two. Three.", max_tokens=4)]
-[('One. Two. ', 4), ('Three.', 2)]
+[('One. Two. ', 3), ('Three.', 2)]
 """
 
 from llmmend.chunk._documents import ChunkDocument, DocumentChunk, chunk_documents

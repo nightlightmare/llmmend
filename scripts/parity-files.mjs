@@ -43,7 +43,12 @@ const line = (value) => JSON.stringify(value)
  */
 export function estimatesFile(texts, { estimateTokens }) {
   const names = [...texts.keys()].filter(isEstimated).sort()
-  const out = ['{', `  "comment": ${line(HEADER)},`, `  "windows": ${line(WINDOWS)},`, '  "texts": {']
+  const out = [
+    '{',
+    `  "comment": ${line(HEADER)},`,
+    `  "windows": ${line(WINDOWS)},`,
+    '  "texts": {',
+  ]
   names.forEach((name, i) => {
     const text = texts.get(name)
     out.push(`    ${line(name)}: {`)
@@ -59,13 +64,31 @@ export function estimatesFile(texts, { estimateTokens }) {
   return out.join('\n')
 }
 
+const pointMaps = new Map()
+
 /** A UTF-16 offset into `text` as a code point offset. */
-const points = (text, offset) => [...text.slice(0, offset)].length
+function points(text, offset) {
+  let map = pointMaps.get(text)
+  if (!map) {
+    map = new Uint32Array(text.length + 1)
+    for (let i = 0, n = 0; i <= text.length; i++) {
+      map[i] = n
+      // A surrogate pair is one code point, counted at its second half.
+      const pair =
+        (text.charCodeAt(i) & 0xfc00) === 0xd800 && (text.charCodeAt(i + 1) & 0xfc00) === 0xdc00
+      if (!pair) n++
+    }
+    pointMaps.set(text, map)
+  }
+  return map[offset]
+}
 
 /** A chunk without its text, offsets in code points. */
-function record(text, chunk, extra = {}) {
-  const { text: _, start, end, ...rest } = chunk
-  return { ...extra, start: points(text, start), end: points(text, end), ...rest }
+function record(text, chunk) {
+  const rest = { ...chunk }
+  delete rest.text
+  delete rest.metadata // chunkDocuments: the document's, so the test knows it already
+  return { ...rest, start: points(text, chunk.start), end: points(text, chunk.end) }
 }
 
 const CHUNK_OPTIONS = TOKENIZERS.slice(0, 2).flatMap((tokenizer) =>
@@ -106,7 +129,9 @@ export function chunksFile(texts, { chunkText, chunkDocuments, truncateToTokens 
   })
   out.push('  ],', '  "chunkDocuments": [')
   // Every other document has metadata: a chunk of one without it has `metadata` undefined.
-  const docs = CHUNK_TEXTS.map((name, i) => (i % 2 ? { text: get(name) } : { text: get(name), metadata: { name } }))
+  const docs = CHUNK_TEXTS.map((name, i) =>
+    i % 2 ? { text: get(name) } : { text: get(name), metadata: { name } },
+  )
   const docOptions = TOKENIZERS.slice(0, 2).map((tokenizer) => ({
     maxTokens: 300,
     overlap: 20,
@@ -116,8 +141,10 @@ export function chunksFile(texts, { chunkText, chunkDocuments, truncateToTokens 
   docOptions.forEach((opts, i) => {
     out.push(`    { "texts": ${line(CHUNK_TEXTS)}, "opts": ${line(opts)}, "chunks": [`)
     const chunks = chunkDocuments(docs, opts)
-    chunks.forEach(({ doc, metadata: _, ...chunk }, j) =>
-      out.push(`      ${line(record(docs[doc].text, chunk, { doc }))}${j < chunks.length - 1 ? ',' : ''}`),
+    chunks.forEach((chunk, j) =>
+      out.push(
+        `      ${line(record(docs[chunk.doc].text, chunk))}${j < chunks.length - 1 ? ',' : ''}`,
+      ),
     )
     out.push(`    ] }${i < docOptions.length - 1 ? ',' : ''}`)
   })
@@ -126,7 +153,9 @@ export function chunksFile(texts, { chunkText, chunkDocuments, truncateToTokens 
   truncations.forEach(({ name, max, opts }, i) => {
     const returns = truncateToTokens(get(name), max, opts)
     const fields = `"text": ${line(name)}, "max": ${max}, "opts": ${line(opts)}`
-    out.push(`    { ${fields}, "returns": ${line(returns)} }${i < truncations.length - 1 ? ',' : ''}`)
+    out.push(
+      `    { ${fields}, "returns": ${line(returns)} }${i < truncations.length - 1 ? ',' : ''}`,
+    )
   })
   out.push('  ]', '}', '')
   return out.join('\n')
