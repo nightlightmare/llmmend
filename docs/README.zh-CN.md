@@ -287,7 +287,7 @@ if res.ok:
 
 ## 参与贡献
 
-遇到 `llmmend` 处理不了的模型回复？[提交 issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.md) 并附上原始文本：它会成为一个测试用例。
+遇到 `llmmend` 处理不了的模型回复？[提交 issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.yml) 并附上原始文本：它会成为一个测试用例。无法解析的流也一样：[报告这个流](https://github.com/nightlightmare/llmmend/issues/new?template=broken-stream.yml)。
 
 开发环境配置、测试用例规则以及如何提交 pull request：见 [CONTRIBUTING.md](https://github.com/nightlightmare/llmmend/blob/main/CONTRIBUTING.md)（英文）。
 

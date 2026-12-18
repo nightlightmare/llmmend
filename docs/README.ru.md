@@ -287,7 +287,7 @@ if res.ok:
 
 ## Участие
 
-Нашли ответ модели, с которым `llmmend` не справляется? [Откройте issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.md) с исходным текстом: он станет тестовой фикстурой.
+Нашли ответ модели, с которым `llmmend` не справляется? [Откройте issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.yml) с исходным текстом: он станет тестовой фикстурой. То же для потока, который не разбирается: [сообщите о потоке](https://github.com/nightlightmare/llmmend/issues/new?template=broken-stream.yml).
 
 Настройка окружения, правила для фикстур и как прислать pull request: [CONTRIBUTING.md](https://github.com/nightlightmare/llmmend/blob/main/CONTRIBUTING.md) (на английском).
 

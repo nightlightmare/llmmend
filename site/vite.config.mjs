@@ -19,6 +19,9 @@ const input = writePages(here('.pages'), { version, goatcounter })
 
 export default defineConfig({
   root: here('.pages'),
+  // Copied to dist/ as is (the Search Console verification file). Vite resolves publicDir
+  // against root, which is the generated site/.pages/, so it has to be set here.
+  publicDir: here('public'),
   base: BASE,
   resolve: {
     alias: [
