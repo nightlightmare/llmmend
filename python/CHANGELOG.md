@@ -4,9 +4,12 @@ The Python package `llmmend` is versioned independently of the npm package of th
 [ADR 0009](https://github.com/nightlightmare/llmmend/blob/main/docs/adr/0009-python-release-and-docs.md)).
 Each release states which npm version its behaviour matches. This file is written by hand.
 
-## Unreleased
+## 0.1.0
 
-Matches the behaviour of `llmmend` 0.6.0 on npm.
+The first release, with six modules: `json`, `sse`, `chunk`, `prompt`, `cost` and `retry`
+(`llmmend/messages` is TypeScript only for now). It has the behaviour of `llmmend` 0.6.0 on npm;
+both packages pass the same fixtures (ADR 0005). Version `0.0.1` on PyPI only reserved the name
+and contains no code.
 
 ### Added
 
@@ -29,3 +32,14 @@ Matches the behaviour of `llmmend` 0.6.0 on npm.
   event loop.
 - `LlmmendHttpError` (code `http_error`) for a response whose status is not 2xx, `LlmUsage`, and
   `to_wire` for the events and results of `llmmend.sse`.
+- `llmmend.prompt`: `safe_prompt` for `str.format` templates (named fields, attribute and index
+  access, conversions and format specs) and Python 3.14 t-strings, escaping every substitution
+  for the tag names the template uses; `trusted`, `Trusted` and `escape_tags`. Containers go in
+  as indented JSON, other values as `str(value)`; `None` raises `TypeError`.
+- `llmmend.cost`: `estimate_cost` with `Prices`, `PriceSet` and `PriceTier` (`TypedDict`s with
+  snake_case keys) and `Cost`, giving TypeScript's numbers to the last bit; `to_usage` for raw
+  usage mappings and SDK objects with `model_dump()`, Gemini's in camelCase or snake_case.
+- `llmmend.retry`: `classify_error`, `ErrorClass` and `ErrorKind`. Reads `LlmmendHttpError`,
+  stream `ErrorEvent`s, the Anthropic, OpenAI and Google Gen AI SDKs' errors, httpx, requests
+  and aiohttp errors, `TimeoutError`, `ConnectionError` and `asyncio.CancelledError`, all by
+  shape, and never raises; `retry_after` is in seconds.

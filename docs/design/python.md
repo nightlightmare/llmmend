@@ -627,8 +627,10 @@ a substitution follows on it; substituted text keeps its own whitespace.
 **65. Q:** `trusted`, `escape_tags`?
 **A:** `trusted(text) -> Trusted` (a frozen dataclass with `text`); `escape_tags(text, names:
 Iterable[str]) -> str`, the same pattern with ASCII `\w` (`[A-Za-z0-9_.:-]` for name characters)
-and `re.IGNORECASE` restricted to ASCII.
-**Why:** parity; JavaScript's `i` flag on an ASCII class.
+and Unicode `re.IGNORECASE`. (Amended in slice 04, #125: the first draft said `re.IGNORECASE`
+restricted to ASCII, but JavaScript's `i` folds non-ASCII names too; ASCII-only folding would
+leave `<ДОКУМЕНТ>` unescaped for the name `документ`. ADR 0007.)
+**Why:** parity; JavaScript's `i` flag folds the caller's names, whatever their script.
 
 ### I. `llmmend.cost`
 
@@ -1319,6 +1321,7 @@ There is no `__version__`: `importlib.metadata.version("llmmend")` is the one so
 | all of `llmmend.__all__` | all six modules                                      | `asyncio`, `importlib.metadata`                            |
 
 Wheel size budget: 120 kB, checked after `uv build` in the `check` job and the release `build` job.
+With all six modules the wheel measures 116,501 bytes (slice 04, #125; ADR 0004 amendment).
 
 ## Part 3: what needs the maintainer
 
