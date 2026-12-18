@@ -205,37 +205,38 @@ const { text } = await withRetry(async () =>
 
 ## Compared with other packages
 
-|                                                             | llmmend    | jsonrepair | partial-json | best-effort-json-parser | eventsource-parser | ai       | @langchain/textsplitters |
-| ----------------------------------------------------------- | ---------- | ---------- | ------------ | ----------------------- | ------------------ | -------- | ------------------------ |
-| **JSON**                                                    |            |            |              |                         |                    |          |                          |
-| Finds JSON in prose, code fences and `<think>` blocks       | Yes        | Partly ¹   | No           | Partly ²                |                    | No       |                          |
-| Repairs quotes, comments, trailing commas, Python constants | Yes        | Yes        | No           | Partly ³                |                    | No       |                          |
-| Reads truncated JSON as a partial value                     | Yes        | Yes        | Yes          | Yes                     |                    | Yes      |                          |
-| Reports what was repaired                                   | Yes        | No         | No           | No                      |                    | Partly ⁴ |                          |
-| Validates with Zod, Valibot, ArkType (Standard Schema)      | Yes        | No         | No           | No                      |                    | Partly ⁵ |                          |
-| **Streams**                                                 |            |            |              |                         |                    |          |                          |
-| Parses SSE                                                  | Yes        |            |              |                         | Yes                | Yes      |                          |
-| One event format for Anthropic, OpenAI, Gemini, any `fetch` | Yes        |            |              |                         | No                 | Partly ⁶ |                          |
-| Detects the provider                                        | Yes        |            |              |                         | No                 | No       |                          |
-| Partial JSON values while the reply streams                 | Yes        |            |              |                         | No                 | Partly ⁶ |                          |
-| **Chunks**                                                  |            |            |              |                         |                    |          |                          |
-| Token-sized chunks without downloading a tokenizer          | Yes        |            |              |                         |                    |          | Partly ⁷                 |
-| Keeps code fences and tables whole when they fit            | Yes        |            |              |                         |                    |          | Partly ⁸                 |
-| Overlap between chunks                                      | Yes        |            |              |                         |                    |          | Yes                      |
-| **Package**                                                 |            |            |              |                         |                    |          |                          |
-| Dependencies                                                | 0          | 0          | 0            | 0                       | 0                  | 3        | 1 + `@langchain/core`    |
-| Size of one function, min+brotli                            | 0.9–3.6 kB | 2.7 kB     | 1.4 kB       | 1.7 kB                  | 1.6 kB             | 31–81 kB | 106 kB                   |
+|                                                             | llmmend    | jsonrepair | partial-json | best-effort-json-parser | eventsource-parser | ai          | @langchain/textsplitters |
+| ----------------------------------------------------------- | ---------- | ---------- | ------------ | ----------------------- | ------------------ | ----------- | ------------------------ |
+| **JSON**                                                    |            |            |              |                         |                    |             |                          |
+| Finds JSON in prose, code fences and `<think>` blocks       | Yes        | Partly ¹   | No           | Partly ²                |                    | No          |                          |
+| Repairs quotes, comments, trailing commas, Python constants | Yes        | Yes        | Partly ³     | Partly ⁴                |                    | No          |                          |
+| Reads truncated JSON as a partial value                     | Yes        | Yes        | Yes          | Yes                     |                    | Yes         |                          |
+| Reports what was repaired                                   | Yes        | No         | No           | No                      |                    | Partly ⁵    |                          |
+| Validates with Zod, Valibot, ArkType (Standard Schema)      | Yes        | No         | No           | No                      |                    | Partly ⁶    |                          |
+| **Streams**                                                 |            |            |              |                         |                    |             |                          |
+| Parses SSE                                                  | Yes        |            |              |                         | Yes                | Yes         |                          |
+| One event format for Anthropic, OpenAI, Gemini, any `fetch` | Yes        |            |              |                         | No                 | Partly ⁷    |                          |
+| Detects the provider                                        | Yes        |            |              |                         | No                 | No          |                          |
+| Partial JSON values while the reply streams                 | Yes        |            |              |                         | No                 | Partly ⁷    |                          |
+| **Chunks**                                                  |            |            |              |                         |                    |             |                          |
+| Token-sized chunks without downloading a tokenizer          | Yes        |            |              |                         |                    |             | Partly ⁸                 |
+| Keeps code fences and tables whole when they fit            | Yes        |            |              |                         |                    |             | Partly ⁹                 |
+| Overlap between chunks                                      | Yes        |            |              |                         |                    |             | Yes                      |
+| **Package**                                                 |            |            |              |                         |                    |             |                          |
+| Dependencies                                                | 0          | 0          | 0            | 0                       | 0                  | 3 + `zod`   | 1 + `@langchain/core`    |
+| Size of one function, min+brotli                            | 0.9–3.7 kB | 2.7 kB     | 1.4 kB       | 1.6 kB                  | 1.6 kB             | 4.8–81.3 kB | 125.3 kB                 |
 
-1. Only a reply that is all one fence: text around the fence turns the result into an array of strings.
+1. Only a reply that is all one fence: text around the fence turns the result into an array that mixes the text and the value.
 2. Fenced JSON only: for JSON inside a sentence it returns the first word.
-3. A `//` comment breaks the rest of the object.
-4. `parsePartialJson` says `repaired-parse`, not what changed.
-5. Inside its own model calls (`generateObject`), not for a reply you already have.
-6. Through its own provider packages, only for requests the SDK makes.
-7. `TokenTextSplitter` fetches the tokenizer from `tiktoken.pages.dev` at run time; `RecursiveCharacterTextSplitter` counts characters.
-8. In our test of 42 chunk sizes, its Markdown splitter cut a block that fit in 16.
+3. Trailing commas only: a `//` comment ends the object there, and single quotes give `{}`.
+4. Python's `True`, `None` and `False` come back as strings.
+5. `parsePartialJson` says `repaired-parse`, not what changed.
+6. With `Output.object` in its own model calls; a reply you already have must be bare JSON, with no text around it.
+7. Through its own provider packages, only for requests the SDK makes: its SSE parser returns each provider's own JSON.
+8. `TokenTextSplitter` fetches the tokenizer from `tiktoken.pages.dev` at run time; `RecursiveCharacterTextSplitter` counts characters.
+9. In our test of 42 chunk sizes, its Markdown splitter cut a block that fit in 23.
 
-Checked on 2026-10-24 with jsonrepair 3.15.0, partial-json 0.1.7, best-effort-json-parser 1.5.1, eventsource-parser 4.1.2, ai 7.0.152, @langchain/textsplitters 1.0.2. Sizes: one import bundled with rolldown, minified and brotli-compressed; for llmmend, `parseSSE` to `streamText`, for ai, `parsePartialJson` to `streamText`. An empty cell means the package does not try.
+Checked on 2026-12-18 with jsonrepair 3.15.0, partial-json 0.1.7, best-effort-json-parser 1.5.1, eventsource-parser 4.1.3, ai 7.1.15, @langchain/textsplitters 1.0.2. Each cell comes from a probe that calls the package on fixed inputs, the ones the footnotes describe: text around a fence, JSON inside a sentence, a `//` comment, an SSE stream that splits a UTF-8 character, Markdown with a table and a code block at 42 chunk sizes. An empty cell means the package does not try. Sizes: one import bundled with rolldown, minified and brotli-compressed, in kB of 1,000 bytes; for llmmend, `parseSSE` to `streamText`, for ai, `parsePartialJson` to `streamText`. `pnpm compare` reproduces the table from [the probes](https://github.com/nightlightmare/llmmend/tree/main/compare), and CI fails when a new release of one of these packages changes a cell or a size.
 
 ## API
 

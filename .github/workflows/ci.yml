@@ -114,6 +114,24 @@ jobs:
       - if: matrix.runtime == 'workers'
         run: pnpm smoke:workers
 
+  # The README's comparison table against the pinned packages in compare/ (ADR 0017). A new
+  # release (Dependabot bumps compare/ monthly) fails here until the table is re-run and re-dated.
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm compare --check
+      # The check itself, on edited copies of the README; the other jobs skip it without `dist`.
+      - run: pnpm vitest run test/scripts/compare-check.test.ts
+
   # The README coverage badge reads coverage.json from the `badges` branch through shields.io.
   # Only this job can write, and it runs no repo code: it force-pushes a one-commit branch.
   coverage-badge:

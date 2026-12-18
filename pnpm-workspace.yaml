@@ -1,6 +1,8 @@
-# The package itself (listed so Changesets sees it) and the examples, which use it through
-# `workspace:*`; examples/deno is a Deno project.
+# The package itself (listed so Changesets sees it), the examples, which use it through
+# `workspace:*` (examples/deno is a Deno project), and compare/, the probes behind the README's
+# comparison table (ADR 0017).
 packages:
   - '.'
   - examples/*
   - '!examples/deno'
+  - compare

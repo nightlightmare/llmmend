@@ -7,6 +7,15 @@ updates:
     groups:
       dev-dependencies:
         dependency-type: development
+  # The packages in the README's comparison table (ADR 0017). A bump fails `pnpm compare --check`
+  # until the table is re-run and re-dated in all three languages.
+  - package-ecosystem: npm
+    directory: /compare
+    schedule:
+      interval: monthly
+    groups:
+      compared:
+        patterns: ['*']
   - package-ecosystem: github-actions
     directory: /
     schedule:
