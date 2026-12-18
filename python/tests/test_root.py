@@ -3,28 +3,34 @@
 from __future__ import annotations
 
 import importlib
+from types import ModuleType
 
 import pytest
 
 import llmmend
 import llmmend.json
+import llmmend.sse
 
 
 def test_every_name_resolves_and_is_unique() -> None:
     assert len(llmmend.__all__) == len(set(llmmend.__all__))
-    assert sorted(llmmend.__all__) == llmmend.__all__
+    # Sorted as ruff's RUF022 sorts: constants, then classes, then functions.
+    kind = {True: 0, False: 1}
+    order = sorted(llmmend.__all__, key=lambda n: (kind[n.isupper()] + (not n[0].isupper()), n))
+    assert order == llmmend.__all__
     for name in llmmend.__all__:
         assert getattr(llmmend, name) is not None
 
 
-def test_the_root_re_exports_every_module_name() -> None:
-    for name in llmmend.json.__all__:
-        assert getattr(llmmend, name) is getattr(llmmend.json, name)
-    assert set(llmmend.json.__all__) <= set(llmmend.__all__)
+@pytest.mark.parametrize("module", [llmmend.json, llmmend.sse], ids=lambda m: m.__name__)
+def test_the_root_re_exports_every_module_name(module: ModuleType) -> None:
+    for name in module.__all__:
+        assert getattr(llmmend, name) is getattr(module, name)
+    assert set(module.__all__) <= set(llmmend.__all__)
 
 
 def test_dir_lists_all() -> None:
-    assert dir(llmmend) == llmmend.__all__
+    assert dir(llmmend) == sorted(llmmend.__all__)  # dir() sorts
 
 
 def test_unknown_names_raise_attribute_error() -> None:
