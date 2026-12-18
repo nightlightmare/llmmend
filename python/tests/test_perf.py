@@ -31,14 +31,9 @@ def elapsed(run: Callable[[], object]) -> float:
     return time.perf_counter() - start
 
 
-def expect_linear(
-    make: Callable[[int], str], run: Callable[[str], object], size: int = 25_000
-) -> None:
-    small, large = make(size), make(4 * size)
-    run(small)
-    run(large)
-    # Best of interleaved runs without the garbage collector's pauses, so that a burst of load on
-    # the machine slows both sizes rather than one.
+def growth(small: str, large: str, run: Callable[[str], object]) -> float:
+    """How much longer `large` takes than `small`: best of interleaved runs, without the garbage
+    collector's pauses, so that a burst of load on the machine slows both sizes rather than one."""
     best_small = best_large = float("inf")
     gc.collect()
     gc.disable()
@@ -49,8 +44,24 @@ def expect_linear(
     finally:
         gc.enable()
     # Below a millisecond, timer noise dominates: compare at least that much work.
-    ratio = best_large / max(best_small, 1e-3)
-    assert ratio < 8, f"four times the input took {ratio:.1f}x the time"
+    return best_large / max(best_small, 1e-3)
+
+
+def expect_linear(
+    make: Callable[[int], str], run: Callable[[str], object], size: int = 25_000
+) -> None:
+    small, large = make(size), make(4 * size)
+    run(small)
+    run(large)
+    # Linear code measures about 4x and sometimes passes 8x on a loaded machine; quadratic code
+    # measures about 16x every time. So one attempt of three under the bound is enough.
+    ratios = []
+    for _ in range(3):
+        ratios.append(growth(small, large, run))
+        if ratios[-1] < 8:
+            return
+    shown = ", ".join(f"{r:.1f}x" for r in ratios)
+    raise AssertionError(f"four times the input took {shown} the time")
 
 
 REPLIES = {

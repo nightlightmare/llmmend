@@ -754,7 +754,8 @@ perf tests: about 4× when linear, 16× when quadratic) for `extract_json`,
 CI target.
 **Why:** absolute times are noisy in CI; quadratic regressions are what matter. The first draft
 said "doubling at most ~2.5×"; on a loaded machine that bound failed linear code, so slice 01
-(#122) took the TypeScript bound, with interleaved best-of runs.
+(#122) took the TypeScript bound, with interleaved best-of runs and up to three attempts
+(quadratic code fails all three).
 
 **77. Q:** README examples?
 **A:** Offline examples are `pycon` blocks run as doctests (`--doctest-glob=README.md`, and by the
