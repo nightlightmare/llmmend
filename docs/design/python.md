@@ -917,8 +917,9 @@ chunking, safe prompt templates, cost from usage, provider error classification.
 zero dependencies.`; the npm keywords; classifiers `Development Status :: 4 - Beta`, `Intended
 Audience :: Developers`, `Operating System :: OS Independent`, `Programming Language :: Python ::
 3 :: Only`, 3.11–3.15, `Topic :: Software Development :: Libraries`, `Topic :: Text Processing`,
-`Typing :: Typed`; URLs (Homepage `…/tree/main/python#readme`, Repository, Issues, Changelog
-`…/blob/main/python/CHANGELOG.md`); dev group `coverage[toml]`, `hypothesis`, `mypy`, `pytest`,
+`Typing :: Typed`; URLs (Homepage `https://nightlightmare.github.io/llmmend/`, Documentation
+`…/tree/main/python#readme`, Repository, Issues, Changelog `…/blob/main/python/CHANGELOG.md`;
+Homepage and Documentation per `docs/design/promo.md` Q41); dev group `coverage[toml]`, `hypothesis`, `mypy`, `pytest`,
 `ruff`, `pyright[nodejs]`; group `bench` with `json-repair` and `partial-json-parser`; pytest
 markers `perf`; `[tool.coverage.run] source = ["llmmend"], branch = true`, `fail_under = 95`.
 

@@ -40,7 +40,8 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/nightlightmare/llmmend/tree/main/python#readme"
+Homepage = "https://nightlightmare.github.io/llmmend/"
+Documentation = "https://github.com/nightlightmare/llmmend/tree/main/python#readme"
 Repository = "https://github.com/nightlightmare/llmmend"
 Issues = "https://github.com/nightlightmare/llmmend/issues"
 Changelog = "https://github.com/nightlightmare/llmmend/blob/main/python/CHANGELOG.md"
