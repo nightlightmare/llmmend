@@ -249,7 +249,9 @@ body = {
 headers = {"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"}
 
 with httpx.Client() as client:
-    with client.stream("POST", "https://api.anthropic.com/v1/messages", json=body, headers=headers) as res:
+    with client.stream(
+        "POST", "https://api.anthropic.com/v1/messages", json=body, headers=headers
+    ) as res:
         for ev in stream_llm(res):
             if ev.type == "text":
                 print(ev.text, end="")
@@ -268,7 +270,9 @@ With httpx's async client:
 from llmmend.sse import astream_llm
 
 async with httpx.AsyncClient() as client:
-    async with client.stream("POST", "https://api.anthropic.com/v1/messages", json=body, headers=headers) as res:
+    async with client.stream(
+        "POST", "https://api.anthropic.com/v1/messages", json=body, headers=headers
+    ) as res:
         async for ev in astream_llm(res):
             if ev.type == "text":
                 print(ev.text, end="")
@@ -424,13 +428,16 @@ tool_use True
 >>> from llmmend.sse import DoneEvent, TextEvent
 >>> class MyProvider:
 ...     """A Provider that sends {"t": "..."} pieces and {"end": true} at the end."""
+...
 ...     name = "my-provider"
+...
 ...     def create(self):
 ...         def map_event(event):
 ...             data = json.loads(event.data)
 ...             if data.get("end"):
 ...                 return [DoneEvent(stop_reason="end")]
 ...             return [TextEvent(index=0, text=data["t"])] if data.get("t") else []
+...
 ...         return map_event
 >>> collect_text([b'data: {"t": "Hi"}\n\ndata: {"end": true}\n\n'], provider=MyProvider()).text
 'Hi'
