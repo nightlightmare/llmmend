@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal, TypeAlias
@@ -152,8 +153,12 @@ def chunk_text(
     def count(start: int, end: int) -> int:
         return counter(text[start:end])
 
+    block_starts = [s for s, _ in blocks]
+
     def in_block(cut: int) -> bool:
-        return any(s < cut < e for s, e in blocks)
+        # Blocks are sorted and disjoint: only the last one starting before `cut` can hold it.
+        i = bisect_left(block_starts, cut) - 1
+        return i >= 0 and cut < blocks[i][1]
 
     # Pieces small enough to fit (or indivisible), each ending right after a separator.
     starts: list[int] = []

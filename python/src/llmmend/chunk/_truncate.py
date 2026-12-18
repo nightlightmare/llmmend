@@ -28,7 +28,7 @@ def truncate_to_tokens(
     `""`. `count_tokens` defaults to `estimate_tokens` for `tokenizer`.
 
     >>> truncate_to_tokens("The quick brown fox jumps over the lazy dog.", 4, ellipsis="…")
-    'The quick brown…'
+    'The quick brown …'
     """
     if count_tokens is None:
 

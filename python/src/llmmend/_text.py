@@ -46,7 +46,8 @@ def js_trim_end(text: str) -> str:
 
 def utf16_len(text: str) -> int:
     """`text.length` in JavaScript: UTF-16 code units, so a character above U+FFFF counts twice."""
-    return len(text) + sum(1 for ch in text if ch > "\uffff")
+    # Encoding is done in C; `surrogatepass` counts a lone surrogate as the one unit it is.
+    return len(text.encode("utf-16-le", "surrogatepass")) // 2
 
 
 def js_round(x: float) -> int:

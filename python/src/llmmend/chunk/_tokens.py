@@ -79,36 +79,48 @@ def estimate_tokens(text: str, /, *, tokenizer: Tokenizer = "o200k") -> int:
     ) = _WEIGHTS[tokenizer]
     tokens: float = 0
     counted = 0
+    # The branches are ordered by how often they match; the sum keeps the order of the matches,
+    # so floating-point results stay bit-identical to TypeScript's.
     for match in _RUNS.finditer(text):
-        found = match[0]
         kind = match.lastgroup
-        # Every run is below U+FFFF except symbols: their UTF-16 length is what TypeScript counts.
-        n = utf16_len(found) if kind == "sym" else len(found)
-        counted += n
-        if kind == "lat":
-            tokens += word + max(0, n - 6) * letter
-            # U+019B has an uppercase letter since Unicode 16 (Python 3.14), as in JavaScript.
-            if n > 1 and found == found.upper() and "ƛ" not in found:
-                tokens += n * caps
-        elif kind == "cyr":
-            tokens += cyr_word + max(0, n - 3) * cyr_letter
-        elif kind == "han":
-            tokens += n * han
-        elif kind == "kana":
-            tokens += n * kana
-        elif kind == "hng":
-            tokens += n * hangul
-        elif kind == "sym":
-            tokens += len(found) * symbol
-        elif kind == "dig":
-            tokens += -(-n // 3) * digits
-        elif kind == "ws":
+        found = match[0]
+        if kind == "ws":
+            n = len(found)
+            counted += n
             # A single space before a word costs nothing on its own.
-            tokens += space + n * space_char if "\n" in found or n > 1 else 0
-        elif kind == "rep":
-            tokens += run + n * run_char
-        else:
+            if n > 1 or "\n" in found:
+                tokens += space + n * space_char
+        elif kind == "lat":
+            n = len(found)
+            counted += n
+            # `word + 0 * letter` is `word` exactly.
+            tokens += word + (n - 6) * letter if n > 6 else word
+            # Adding 0 changes nothing, so `o200k` skips the test. U+019B has an uppercase letter
+            # since Unicode 16 (Python 3.14), as in JavaScript.
+            if caps and n > 1 and found == found.upper() and "\u019b" not in found:
+                tokens += n * caps
+        elif kind == "pun":
+            counted += 1
             tokens += pipe if found == "|" else punctuation
+        elif kind == "sym":
+            # The one run with characters above U+FFFF: TypeScript counts its UTF-16 length.
+            counted += utf16_len(found)
+            tokens += len(found) * symbol
+        else:
+            n = len(found)
+            counted += n
+            if kind == "cyr":
+                tokens += cyr_word + max(0, n - 3) * cyr_letter
+            elif kind == "han":
+                tokens += n * han
+            elif kind == "kana":
+                tokens += n * kana
+            elif kind == "hng":
+                tokens += n * hangul
+            elif kind == "dig":
+                tokens += -(-n // 3) * digits
+            else:  # rep
+                tokens += run + n * run_char
     # Everything else (other scripts) is about a token per code unit pair in `o200k_base`.
     tokens += (utf16_len(text) - counted) * other
     return max(1, js_round(tokens)) if text else 0

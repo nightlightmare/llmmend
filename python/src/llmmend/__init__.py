@@ -13,6 +13,16 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from llmmend._errors import LlmmendError, LlmmendErrorCode, LlmmendJsonError
     from llmmend._wire import to_wire
+    from llmmend.chunk import (
+        Chunk,
+        ChunkDocument,
+        DocumentChunk,
+        Tokenizer,
+        chunk_documents,
+        chunk_text,
+        estimate_tokens,
+        truncate_to_tokens,
+    )
     from llmmend.json import (
         AdapterLike,
         AsyncValidator,
@@ -97,13 +107,29 @@ _OWNERS = {
         ),
         "llmmend.json",
     ),
+    **dict.fromkeys(
+        (
+            "Chunk",
+            "ChunkDocument",
+            "DocumentChunk",
+            "Tokenizer",
+            "chunk_documents",
+            "chunk_text",
+            "estimate_tokens",
+            "truncate_to_tokens",
+        ),
+        "llmmend.chunk",
+    ),
 }
 
 __all__ = [
     "AdapterLike",
     "AsyncValidator",
+    "Chunk",
+    "ChunkDocument",
     "CodeBlock",
     "CoercedType",
+    "DocumentChunk",
     "Expect",
     "ExtractError",
     "ExtractResult",
@@ -128,8 +154,12 @@ __all__ = [
     "TagNotFound",
     "TagOk",
     "TagTruncated",
+    "Tokenizer",
     "Validator",
     "aextract_json",
+    "chunk_documents",
+    "chunk_text",
+    "estimate_tokens",
     "extract_all_json",
     "extract_all_tags",
     "extract_code_blocks",
@@ -139,6 +169,7 @@ __all__ = [
     "parse_partial_json",
     "repair_json",
     "to_wire",
+    "truncate_to_tokens",
 ]
 
 

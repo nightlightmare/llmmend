@@ -12,7 +12,10 @@ import time
 from collections.abc import Callable
 
 import pytest
+from fixtures import FIXTURES
 
+from llmmend.chunk import chunk_text
+from llmmend.chunk._split import Mode
 from llmmend.json import (
     extract_all_tags,
     extract_code_blocks,
@@ -116,3 +119,32 @@ BLOCKS = {
 @pytest.mark.parametrize("make", BLOCKS.values(), ids=BLOCKS.keys())
 def test_code_blocks_scale_linearly(make: Callable[[int], str]) -> None:
     expect_linear(make, extract_code_blocks)
+
+
+CORPUS = (FIXTURES / "chunk" / "repo" / "README.md.txt").read_text("utf-8")
+
+
+def corpus(n: int) -> str:
+    """`n` characters of Markdown prose, code fences and tables: the README over and over."""
+    return (CORPUS * (n // len(CORPUS) + 1))[:n]
+
+
+def test_chunk_text_scales_linearly_up_to_a_megabyte() -> None:
+    expect_linear(corpus, lambda t: chunk_text(t, max_tokens=300), size=250_000)
+
+
+def test_chunk_text_scales_linearly_in_markdown_mode() -> None:
+    # Every cut is checked against the protected blocks: a binary search, not a scan.
+    expect_linear(corpus, lambda t: chunk_text(t, max_tokens=300, mode="markdown"), size=62_500)
+
+
+@pytest.mark.parametrize("mode", ["text", "markdown"])
+def test_chunk_text_with_overlap_scales_linearly(mode: Mode) -> None:
+    # Overlap counts many candidate starts per chunk: about ten times the work, still linear.
+    run = lambda t: chunk_text(t, max_tokens=300, overlap=20, mode=mode)  # noqa: E731
+    expect_linear(corpus, run, size=12_500)
+
+
+def test_chunk_text_scales_linearly_on_text_without_separators() -> None:
+    # One long word: only grapheme clusters are left to cut at.
+    expect_linear(lambda n: "x" * n, lambda t: chunk_text(t, max_tokens=300), size=25_000)
