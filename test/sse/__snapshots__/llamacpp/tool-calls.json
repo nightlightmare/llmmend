@@ -1,0 +1,101 @@
+[
+  {
+    "type": "tool_call_start",
+    "index": 0,
+    "id": "eWin3VihsoJbdfuJ1XPG7c3wHpZCZ5mi",
+    "name": "get_weather"
+  },
+  {
+    "type": "tool_call_delta",
+    "index": 0,
+    "argsDelta": "{"
+  },
+  {
+    "type": "tool_call_delta",
+    "index": 0,
+    "argsDelta": "\""
+  },
+  {
+    "type": "tool_call_delta",
+    "index": 0,
+    "argsDelta": "city"
+  },
+  {
+    "type": "tool_call_delta",
+    "index": 0,
+    "argsDelta": "\":"
+  },
+  {
+    "type": "tool_call_delta",
+    "index": 0,
+    "argsDelta": " \""
+  },
+  {
+    "type": "tool_call_delta",
+    "index": 0,
+    "argsDelta": "Paris"
+  },
+  {
+    "type": "tool_call_delta",
+    "index": 0,
+    "argsDelta": "\"}"
+  },
+  {
+    "type": "tool_call_start",
+    "index": 1,
+    "id": "KMGwIt5Dp0Y1RF8LFmcS6xJg5y2SxI2x",
+    "name": "get_time"
+  },
+  {
+    "type": "tool_call_delta",
+    "index": 1,
+    "argsDelta": "{"
+  },
+  {
+    "type": "tool_call_delta",
+    "index": 1,
+    "argsDelta": "\""
+  },
+  {
+    "type": "tool_call_delta",
+    "index": 1,
+    "argsDelta": "city"
+  },
+  {
+    "type": "tool_call_delta",
+    "index": 1,
+    "argsDelta": "\":"
+  },
+  {
+    "type": "tool_call_delta",
+    "index": 1,
+    "argsDelta": " \""
+  },
+  {
+    "type": "tool_call_delta",
+    "index": 1,
+    "argsDelta": "Tok"
+  },
+  {
+    "type": "tool_call_delta",
+    "index": 1,
+    "argsDelta": "yo"
+  },
+  {
+    "type": "tool_call_delta",
+    "index": 1,
+    "argsDelta": "\"}"
+  },
+  {
+    "type": "usage",
+    "inputTokens": 271,
+    "outputTokens": 41,
+    "cacheReadTokens": 18
+  },
+  {
+    "type": "done",
+    "stopReason": "tool_use",
+    "rawStopReason": "tool_calls",
+    "responseId": "chatcmpl-rCpQxOEnSmlHWApAvQtkuihmMsaW3DYS"
+  }
+]

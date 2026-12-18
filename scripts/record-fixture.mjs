@@ -11,6 +11,18 @@ import { sendViaBedrock } from './bedrock.mjs'
 const root = new URL('../', import.meta.url)
 const requestsDir = new URL('fixtures/requests/', root)
 
+// OpenAI-compatible servers on this machine: no key, a base URL from the environment. A server
+// that does not answer `GET /v1/models` is skipped, like a Provider without a key.
+const localServers = {
+  llamacpp: ['LLAMACPP_BASE_URL', 'http://localhost:8080'],
+  vllm: ['VLLM_BASE_URL', 'http://localhost:8000'],
+  lmstudio: ['LMSTUDIO_BASE_URL', 'http://localhost:1234'],
+}
+const localBaseUrl = (server) => {
+  const [env, fallback] = localServers[server]
+  return process.env[env] ?? fallback
+}
+
 // Where each Provider lives and how it authenticates. `key: null` means no key is needed.
 const providers = {
   anthropic: {
@@ -39,6 +51,17 @@ const providers = {
     key: null,
     auth: () => ({}),
   },
+  ...Object.fromEntries(
+    Object.keys(localServers).map((server) => [
+      server,
+      {
+        url: `${localBaseUrl(server)}/v1/chat/completions`,
+        key: null,
+        auth: () => ({}),
+        local: server,
+      },
+    ]),
+  ),
   // The model goes in the URL, not the body.
   gemini: {
     url: (body) =>
@@ -80,9 +103,22 @@ async function sendDirect(config, key, body) {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...config.auth(key) },
     body: JSON.stringify(config.body ? config.body(body) : body),
-    signal: AbortSignal.timeout(300_000),
+    // Long enough for a small model on a CPU-only runner.
+    signal: AbortSignal.timeout(1_800_000),
   })
   return { status: res.status, bytes: new Uint8Array(await res.arrayBuffer()) }
+}
+
+// Whether a local server is up, asked once per server.
+const reachable = {}
+function answers(server) {
+  reachable[server] ??= fetch(`${localBaseUrl(server)}/v1/models`, {
+    signal: AbortSignal.timeout(5_000),
+  }).then(
+    (res) => res.ok,
+    () => false,
+  )
+  return reachable[server]
 }
 
 async function record(id) {
@@ -92,6 +128,8 @@ async function record(id) {
   const viaBedrock = provider === 'anthropic' && process.env.ANTHROPIC_VIA === 'bedrock'
   const key = config.key ? process.env[config.key] : ''
   if (key === undefined && !viaBedrock) return console.log(`skip ${id}: ${config.key} is not set`)
+  if (config.local && !(await answers(config.local)))
+    return console.log(`skip ${id}: no server answers ${localBaseUrl(config.local)}/v1/models`)
 
   const request = JSON.parse(await readFile(new URL(`${id}.json`, requestsDir), 'utf8'))
   const body = expand(request.body)
@@ -108,6 +146,7 @@ async function record(id) {
     case: name,
     description: request.description,
     model: body.model,
+    ...(request.server && { server: request.server }),
     ...(viaBedrock && { via: 'bedrock' }),
     recordedAt: new Date().toISOString(),
     synthetic: false,

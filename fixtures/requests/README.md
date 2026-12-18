@@ -35,6 +35,26 @@ The `ollama-responses` cases record Ollama's OpenAI Responses API (`/v1/response
 
 Ollama needs no key; it must be running locally with the models named in `ollama/*.json` pulled (`OLLAMA_BASE_URL` overrides `http://localhost:11434`). A provider whose key is missing is skipped.
 
+### Local OpenAI-compatible servers
+
+The `llamacpp`, `vllm` and `lmstudio` cases go to `/v1/chat/completions` of a server on this machine. No key is needed; each base URL can be overridden:
+
+| Directory  | Variable            | Default                 |
+| ---------- | ------------------- | ----------------------- |
+| `llamacpp` | `LLAMACPP_BASE_URL` | `http://localhost:8080` |
+| `vllm`     | `VLLM_BASE_URL`     | `http://localhost:8000` |
+| `lmstudio` | `LMSTUDIO_BASE_URL` | `http://localhost:1234` |
+
+A server that does not answer `GET /v1/models` is skipped with a message, like a Provider without a key. The recorded `.meta.json` keeps the request's `server` key.
+
+Each `llamacpp/*.json` names the GGUF model it needs in a `server` key, `{ "hf": "<repo>:<quant>", "args": [...] }`; the arguments go to `llama-server` after `-hf`. Cases with the same `server` form a model group. `scripts/local-server.mjs` starts `ghcr.io/ggml-org/llama.cpp:server` in Docker once per group, waits for `GET /health`, runs a command with the group's cases, and stops the container:
+
+```sh
+node scripts/local-server.mjs llamacpp -- pnpm record   # LLAMACPP_CACHE=<dir> keeps the models between runs
+```
+
+`.github/workflows/record-local.yml` does the same in Actions (run it from the Actions tab, input `suite`) with the image pinned by digest, and uploads `test/fixtures/sse/llamacpp/` and `test/fixtures/llm-replies/real-llamacpp-*` as an artifact. Review the files and commit them; write the `.expected.json` of each reply by hand. `llamacpp/error-mid-stream` is synthetic: llama.cpp sends an error mid-stream only when decoding fails, so the fixture is written from the server's source.
+
 Recording costs a few cents per run. Re-record a case when a Provider changes its format, and review the diff of the `.sse` file before committing.
 
 ## Drift check
@@ -45,4 +65,6 @@ Recording costs a few cents per run. Re-record a case when a Provider changes it
 - an event type from `expectEvents` is missing;
 - a chunk carries a JSON field the recorded fixture does not have, a hint that the format grew.
 
-It writes `drift-report.md` and exits non-zero; the workflow then opens an issue labelled `drift`, or comments on the open one. Cloud Providers are not called from CI: before each release, re-record the Anthropic cases by hand and review the diff.
+`pnpm drift --suite llamacpp` replays the `llamacpp` cases instead (`--suite` can repeat; the base URLs are those of the table above). The workflow runs it through `scripts/local-server.mjs` with `--append`, so each model group adds its part to one report, against the latest `llama.cpp:server` image rather than the pinned one.
+
+It writes `drift-report.md` and exits non-zero; the workflow then opens an issue labelled `drift` titled after the suite (`Provider format drift: llamacpp`), or comments on the open one. Cloud Providers are not called from CI: before each release, re-record the Anthropic cases by hand and review the diff.

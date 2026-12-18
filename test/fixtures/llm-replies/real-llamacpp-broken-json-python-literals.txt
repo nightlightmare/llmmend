@@ -1,0 +1,8 @@
+```python
+{
+    "name": "John Doe",
+    "is_admin": True,
+    "manager": None,
+    "roles": ["Developer"]
+}
+```

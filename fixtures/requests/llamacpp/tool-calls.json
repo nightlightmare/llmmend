@@ -1,0 +1,52 @@
+{
+  "description": "Parallel tool calls to two tools in the OpenAI-compatible format.",
+  "server": {
+    "hf": "Qwen/Qwen2.5-3B-Instruct-GGUF:Q4_K_M",
+    "args": ["--jinja", "--reasoning-format", "deepseek"]
+  },
+  "expectEvents": ["tool_call_start", "tool_call_delta"],
+  "body": {
+    "model": "qwen2.5-3b-instruct",
+    "stream": true,
+    "stream_options": { "include_usage": true },
+    "parallel_tool_calls": true,
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "get_weather",
+          "description": "Get the current weather for a city.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "city": { "type": "string", "description": "City name" }
+            },
+            "required": ["city"],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "get_time",
+          "description": "Get the current local time in a city.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "city": { "type": "string", "description": "City name" }
+            },
+            "required": ["city"],
+            "additionalProperties": false
+          }
+        }
+      }
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": "What is the weather in Paris and what time is it in Tokyo right now? Call one tool for each."
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "provider": "llamacpp",
+  "case": "broken-json-python-literals",
+  "description": "Reply likely to use True/False/None and single quotes.",
+  "model": "qwen2.5-3b-instruct",
+  "server": {
+    "hf": "Qwen/Qwen2.5-3B-Instruct-GGUF:Q4_K_M",
+    "args": ["--jinja", "--reasoning-format", "deepseek"]
+  },
+  "recordedAt": "2026-12-18T19:55:25.936Z",
+  "synthetic": false,
+  "note": "Recorded with the pinned image (b13449-0e66caddc) in local Docker; the GGUF named in server.hf was loaded with -m."
+}

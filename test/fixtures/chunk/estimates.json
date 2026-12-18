@@ -767,6 +767,21 @@
       "claude": {"600":[],"1000":[],"whole":44},
       "gemini": {"600":[],"1000":[],"whole":35}
     },
+    "llm-replies/real-llamacpp-broken-json-comments.txt": {
+      "o200k": {"600":[144],"1000":[],"whole":189},
+      "claude": {"600":[220],"1000":[],"whole":293},
+      "gemini": {"600":[171],"1000":[],"whole":214}
+    },
+    "llm-replies/real-llamacpp-broken-json-fenced-intro.txt": {
+      "o200k": {"600":[],"1000":[],"whole":101},
+      "claude": {"600":[],"1000":[],"whole":155},
+      "gemini": {"600":[],"1000":[],"whole":112}
+    },
+    "llm-replies/real-llamacpp-broken-json-python-literals.txt": {
+      "o200k": {"600":[],"1000":[],"whole":37},
+      "claude": {"600":[],"1000":[],"whole":55},
+      "gemini": {"600":[],"1000":[],"whole":45}
+    },
     "llm-replies/real-ollama-broken-json-comments.txt": {
       "o200k": {"600":[164],"1000":[],"whole":179},
       "claude": {"600":[257],"1000":[],"whole":281},

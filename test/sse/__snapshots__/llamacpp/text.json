@@ -1,0 +1,159 @@
+[
+  {
+    "type": "text",
+    "index": 0,
+    "text": "П"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "ри"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "р"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "ода"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": " с"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "е"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": " чув"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "ства"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": " на"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "сл"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "ажд"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "ая"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "ми"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": " на"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": " м"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "ор"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "е"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": ","
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": " кол"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "ик"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "о"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": " с"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "е"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": " рад"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "ству"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "ј"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "е"
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": "."
+  },
+  {
+    "type": "text",
+    "index": 0,
+    "text": " 🌊"
+  },
+  {
+    "type": "usage",
+    "inputTokens": 46,
+    "outputTokens": 32,
+    "cacheReadTokens": 24
+  },
+  {
+    "type": "done",
+    "stopReason": "end",
+    "rawStopReason": "stop",
+    "responseId": "chatcmpl-2lh0v2CwVX6hrMkg8whEh7KmVScRDjJJ"
+  }
+]

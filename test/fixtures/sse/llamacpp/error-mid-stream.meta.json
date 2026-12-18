@@ -1,0 +1,8 @@
+{
+  "provider": "llamacpp",
+  "case": "error-mid-stream",
+  "description": "An error payload after the first text delta (a failed decode aborts the slot). The server ends the stream right after it, without [DONE].",
+  "model": "qwen2.5-3b-instruct",
+  "synthetic": true,
+  "source": "https://github.com/ggml-org/llama.cpp/blob/0e66caddc718cfabf35b7c04c4097a8cfa26eb4e/tools/server/server-context.cpp#L5776"
+}
