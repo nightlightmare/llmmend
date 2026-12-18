@@ -82,6 +82,20 @@ _Avoid_: delimiter, boundary
 The Markdown headings in effect where a Chunk's own text starts, outermost first: the section a Chunk belongs to, as context for search.
 _Avoid_: breadcrumb, section title
 
+### Conversation history
+
+**Message**:
+One entry of a conversation history as a Provider's API takes it, in that Provider's own shape: a chat message, an Anthropic or Gemini turn, an OpenAI Responses input item, an AI SDK `ModelMessage`. llmmend reads Messages by their fields and hands back the same objects; it has no Message type of its own and converts nothing.
+_Avoid_: entry, item (except for Responses items), chat message
+
+**Turn**:
+A user Message that holds no tool result, and every Message after it up to the next such one: one exchange between the person and the model, however many tool calls the model made in it. An agent loop is one long Turn.
+_Avoid_: round, exchange (reserved for Tool exchange), step
+
+**Tool exchange**:
+A Message holding Tool calls and every Message up to the last one holding their results. A history may not be cut inside one: every Provider rejects a tool result whose call is missing.
+_Avoid_: tool round trip, tool turn
+
 ### Prompts
 
 **Prompt**:

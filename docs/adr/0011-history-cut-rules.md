@@ -12,3 +12,7 @@ Do not "improve" this into best-fit selection (skipping a large old turn to keep
 - **Cut only at turn starts**: rejected, it cannot shorten an agent loop.
 - **Edit messages** (drop old tool outputs, images, reasoning; truncate long texts): rejected, needs Provider knowledge of which fields must come back unchanged; `pruneMessages` (AI SDK) and `truncateToTokens` exist for that.
 - **Throw when the minimal set doesn't fit**: rejected, data never throws in llmmend (`estimateCost`, `classifyError`), and `chunkText` already reports `oversized` the same way.
+
+## Amendments
+
+- **Slice 02 (`trimHistory`)**: "never right before a tool result" looks past pinned messages. The property tests found `[assistant, system, tool result without its call]` under `keep-system`: cutting before the system message kept it (pinned) and left the orphan result as the first unpinned message. A position is now no cut point when the first unpinned message from it on is a tool result; with valid input nothing changes, since a result's call sits before any message between them. Invariant 3 also reads both ways for glued items: a Responses `reasoning` item and the item after it are kept or dropped together.

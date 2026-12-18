@@ -1,0 +1,49 @@
+{
+  "description": "A system prompt alone over budget: kept and flagged under keep-system, dropped like history under drop-oldest.",
+  "messages": [
+    {
+      "role": "system",
+      "content": "A very long system prompt."
+    },
+    {
+      "role": "user",
+      "content": "Hi"
+    },
+    {
+      "role": "assistant",
+      "content": "Hello"
+    },
+    {
+      "role": "user",
+      "content": "Bye"
+    },
+    {
+      "role": "assistant",
+      "content": "Goodbye"
+    }
+  ],
+  "tokens": [1000, 10, 10, 10, 10],
+  "cases": [
+    {
+      "strategy": "keep-system",
+      "budget": 100,
+      "kept": [0, 3, 4],
+      "tokens": 1020,
+      "oversized": true
+    },
+    {
+      "strategy": "drop-oldest",
+      "budget": 100,
+      "kept": [1, 2, 3, 4],
+      "tokens": 40,
+      "oversized": false
+    },
+    {
+      "strategy": "drop-oldest",
+      "budget": 30,
+      "kept": [3, 4],
+      "tokens": 20,
+      "oversized": false
+    }
+  ]
+}

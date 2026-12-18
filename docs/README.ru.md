@@ -122,6 +122,21 @@ truncateToTokens('A title far too long for the card it has to fit on', 8, { elli
 
 Каждый пресет укладывается в ±15 % на любом окне в 1000 символов калибровочного корпуса. Для точного бюджета передайте `countTokens`.
 
+## История, которая влезет в контекст
+
+```ts
+import { trimHistory } from 'llmmend/messages'
+
+declare const history: { role: string; content: unknown }[] // ваши сообщения в том виде, в каком вы их отправляете
+
+const { messages, dropped, oversized } = trimHistory(history, {
+  budget: 128_000 - 4_000 - 2_000, // контекстное окно − максимум ответа − инструменты и запас
+})
+// messages: системный промпт и последние ходы, которые влезли; dropped: остальное, по порядку
+```
+
+`trimHistory` выбрасывает самые старые сообщения, пока разговор не влезет в `budget` токенов, в той форме, в какой вы его и отправляете: Anthropic, OpenAI Chat Completions и Responses, Gemini, Ollama, AI SDK. Сообщения остаются или уходят только целиком, и вызов инструмента никогда не отделяется от своего результата. Сначала уходят целые ходы, потом самые старые обмены с инструментами в агентном цикле. Системный промпт (при `keep-system` по умолчанию), последнее сообщение пользователя и последнее сообщение остаются всегда; если не влезают даже они, вы получите их обратно с `oversized: true`.
+
 ## Промпты, из которых ввод не вырвется
 
 ```ts
@@ -231,7 +246,7 @@ const { text } = await withRetry(async () =>
 | `llmmend/prompt`   | `safePrompt`, `trusted`, `escapeTags`                                                                                                                            |
 | `llmmend/cost`     | `estimateCost`, `toUsage`                                                                                                                                        |
 | `llmmend/retry`    | `classifyError`                                                                                                                                                  |
-| `llmmend/messages` | `estimateMessageTokens`                                                                                                                                          |
+| `llmmend/messages` | `trimHistory`, `estimateMessageTokens`                                                                                                                           |
 
 Всё также реэкспортируется из корня: `import { extractJson } from 'llmmend'` по-прежнему поддерживает tree-shaking.
 
@@ -249,7 +264,7 @@ const { text } = await withRetry(async () =>
 | `llmmend/prompt`   | ~0.6 kB                                                                          |
 | `llmmend/cost`     | ~0.7 kB                                                                          |
 | `llmmend/retry`    | ~1.4 kB                                                                          |
-| `llmmend/messages` | ~1.5 kB                                                                          |
+| `llmmend/messages` | ~2.1 kB                                                                          |
 
 ## Участие
 

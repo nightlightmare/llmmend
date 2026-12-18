@@ -1,0 +1,101 @@
+{
+  "description": "Anthropic: a user message holding tool results followed by text is a tool result, never a turn start.",
+  "source": "https://docs.claude.com/en/docs/agents-and-tools/tool-use/implement-tool-use",
+  "messages": [
+    {
+      "role": "user",
+      "content": "What's the weather in Paris and London?"
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "Two cities, two calls.",
+          "signature": "EqQBCgIYAhIM"
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01",
+          "name": "get_weather",
+          "input": {
+            "location": "Paris"
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_02",
+          "name": "get_weather",
+          "input": {
+            "location": "London"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_01",
+          "content": "18°C"
+        },
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_02",
+          "content": "15°C"
+        },
+        {
+          "type": "text",
+          "text": "Also, which one is warmer?"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "Paris is warmer: 18°C against 15°C."
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "Thanks! And tomorrow?"
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "I can't forecast that far."
+        }
+      ]
+    }
+  ],
+  "tokens": [10, 10, 10, 10, 10, 10],
+  "cases": [
+    {
+      "strategy": "keep-system",
+      "budget": 60,
+      "kept": [0, 1, 2, 3, 4, 5],
+      "tokens": 60,
+      "oversized": false
+    },
+    {
+      "strategy": "keep-system",
+      "budget": 50,
+      "kept": [4, 5],
+      "tokens": 20,
+      "oversized": false
+    },
+    {
+      "strategy": "keep-system",
+      "budget": 19,
+      "kept": [4, 5],
+      "tokens": 20,
+      "oversized": true
+    }
+  ]
+}

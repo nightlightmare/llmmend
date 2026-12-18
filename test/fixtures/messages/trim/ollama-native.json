@@ -1,0 +1,82 @@
+{
+  "description": "Ollama native /api/chat: tool calls and tool messages without ids pair first in, first out.",
+  "source": "https://github.com/ollama/ollama/blob/main/docs/api.md#chat-request-with-tools",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Answer briefly."
+    },
+    {
+      "role": "user",
+      "content": "Weather in Toronto and Paris?"
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+        {
+          "function": {
+            "name": "get_weather",
+            "arguments": {
+              "city": "Toronto"
+            }
+          }
+        },
+        {
+          "function": {
+            "name": "get_weather",
+            "arguments": {
+              "city": "Paris"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_name": "get_weather",
+      "content": "11°C"
+    },
+    {
+      "role": "tool",
+      "tool_name": "get_weather",
+      "content": "18°C"
+    },
+    {
+      "role": "assistant",
+      "content": "Toronto 11°C, Paris 18°C."
+    },
+    {
+      "role": "user",
+      "content": "Thanks."
+    },
+    {
+      "role": "assistant",
+      "content": "You're welcome."
+    }
+  ],
+  "tokens": [10, 10, 10, 10, 10, 10, 10, 10],
+  "cases": [
+    {
+      "strategy": "keep-system",
+      "budget": 79,
+      "kept": [0, 6, 7],
+      "tokens": 30,
+      "oversized": false
+    },
+    {
+      "strategy": "keep-system",
+      "budget": 80,
+      "kept": [0, 1, 2, 3, 4, 5, 6, 7],
+      "tokens": 80,
+      "oversized": false
+    },
+    {
+      "strategy": "drop-oldest",
+      "budget": 25,
+      "kept": [6, 7],
+      "tokens": 20,
+      "oversized": false
+    }
+  ]
+}

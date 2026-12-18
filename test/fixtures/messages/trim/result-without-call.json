@@ -1,0 +1,50 @@
+{
+  "description": "A tool result whose call is missing stays where it is, but the history never starts with it.",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Hi"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_gone",
+      "content": "orphan"
+    },
+    {
+      "role": "assistant",
+      "content": "Hello"
+    },
+    {
+      "role": "user",
+      "content": "Bye"
+    },
+    {
+      "role": "assistant",
+      "content": "Goodbye"
+    }
+  ],
+  "tokens": [10, 10, 10, 10, 10],
+  "cases": [
+    {
+      "strategy": "keep-system",
+      "budget": 50,
+      "kept": [0, 1, 2, 3, 4],
+      "tokens": 50,
+      "oversized": false
+    },
+    {
+      "strategy": "keep-system",
+      "budget": 40,
+      "kept": [3, 4],
+      "tokens": 20,
+      "oversized": false
+    },
+    {
+      "strategy": "drop-oldest",
+      "budget": 5,
+      "kept": [3, 4],
+      "tokens": 20,
+      "oversized": true
+    }
+  ]
+}
