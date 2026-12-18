@@ -12,3 +12,7 @@ There is no bundle to measure, so the "typical import + full subpath" budget rul
 - **An eager root like russkit's**: rejected, see above.
 - **Gating import time in CI**: rejected, CI timings are too noisy; the README reports the measured `-X importtime` figures at release instead.
 - **No budget at all for Python**: rejected, an accidental `import asyncio` or a cross-module import is exactly the regression the size-limit entries exist to catch.
+
+## Amendments
+
+- **`llmmend.sse` (issue #123)**: the wheel limit in `python/scripts/wheel_size.sh` rises from 45 000 to 89 000 bytes, still under the 120 kB ceiling. The wheel measured 80 688 bytes with `llmmend.sse`: 30.1 kB (compressed) for the package itself (decoder, parser, four adapters and detection, the stream core, tool calls, `stream_json`, `stream_tool_calls`, serving, each with a sync and an async loop), 26.1 kB for `llmmend.json`, and 10.1 kB of `METADATA`, which carries the README (now with the `llmmend.sse` section) as the PyPI description. The twins already share one core (ADR 0008), so the growth is the new code and its docs, not duplication. The remaining 31 kB under the ceiling is for `chunk` (with its grapheme tables), `prompt`, `cost` and `retry`; if they do not fit, the ceiling itself needs revisiting.
