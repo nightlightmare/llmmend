@@ -192,6 +192,13 @@ def test_syntax_repair_reports_truncation() -> None:
     assert result.error == "truncated"
 
 
+def test_repairs_a_control_character_in_a_key() -> None:
+    result = parse_json('{"a\tb": 1}', repair="full")
+    assert isinstance(result, Parsed)
+    assert result.value == {"a\tb": 1}
+    assert [(i.code, i.at) for i in result.issues] == [("unescaped_control_char", 3)]
+
+
 def test_partial_mode_leaves_out_unfinished_scalars() -> None:
     assert parse_value_at('{"a": 12', 0, repair="partial").value == {}  # type: ignore[union-attr]
     assert parse_value_at("[1, tru", 0, repair="partial").value == [1]  # type: ignore[union-attr]
