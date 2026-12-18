@@ -3,6 +3,7 @@
 # llmmend
 
 [![npm](https://img.shields.io/npm/v/llmmend)](https://www.npmjs.com/package/llmmend)
+[![PyPI](https://img.shields.io/pypi/v/llmmend)](https://pypi.org/project/llmmend/)
 [![downloads](https://img.shields.io/npm/dm/llmmend)](https://www.npmjs.com/package/llmmend)
 [![GitHub stars](https://img.shields.io/github/stars/nightlightmare/llmmend)](https://github.com/nightlightmare/llmmend/stargazers)
 [![bundle size](https://img.shields.io/bundlejs/size/llmmend)](https://bundlejs.com/?q=llmmend)
@@ -287,7 +288,15 @@ Docs: [python/README.md](https://github.com/nightlightmare/llmmend/blob/main/pyt
 
 ## Contributing
 
-Found a model reply that `llmmend` can't handle? [Open an issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.md) with the raw text: it becomes a test fixture.
+Found a model reply that `llmmend` can't handle? [Open an issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.yml) with the raw text: it becomes a test fixture. The same goes for a stream that doesn't parse: [report the stream](https://github.com/nightlightmare/llmmend/issues/new?template=broken-stream.yml).
+
+Setup, the fixture rules and how to send a pull request: [CONTRIBUTING.md](https://github.com/nightlightmare/llmmend/blob/main/CONTRIBUTING.md).
+
+## More from nightlightmare
+
+- [promisepilot](https://github.com/nightlightmare/promisepilot): retry, limiter, debounce, circuit breaker and fetch, AbortSignal-first, zero dependencies
+- [frontstash](https://github.com/nightlightmare/frontstash): typed browser storage, CSV and XLSX export that opens correctly in Excel, downloads
+- [russkit](https://github.com/nightlightmare/russkit): Russian requisites, amounts in words, plurals, phones and name declension (TypeScript and Python)
 
 ## License
 

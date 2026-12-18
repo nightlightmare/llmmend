@@ -149,6 +149,15 @@ const tools = {
       </div>`,
 }
 
+/** The other nightlightmare libraries, a second footer line on every page (promo design Q34). */
+const LIBRARIES = ['promisepilot', 'frontstash', 'russkit']
+const more = (t) => `<nav class="more" aria-label="${escape(t.more.title)}">
+        <ul role="list">${LIBRARIES.map(
+          (name) =>
+            `<li><a href="https://github.com/nightlightmare/${name}">${escape(t.more[name])}</a></li>`,
+        ).join('')}</ul>
+      </nav>`
+
 function page(lang, tab, { version, goatcounter }) {
   const t = STRINGS[lang]
   const depth = pagePath(lang, tab).split('/').length - 1
@@ -248,6 +257,7 @@ function page(lang, tab, { version, goatcounter }) {
       <a href="${REPO}">${escape(t.footer)}</a> ·
       <a href="https://www.npmjs.com/package/llmmend">npm i llmmend@${escape(version)}</a> ·
       <a href="${BASE}llms.txt">llms.txt</a>
+      ${more(t)}
     </footer>
   </body>
 </html>
@@ -269,12 +279,16 @@ export function writePages(dir, options) {
   return inputs
 }
 
-/** sitemap.xml with every page and its translations. */
-export function sitemap() {
+/**
+ * sitemap.xml with every page and its translations, each dated `date` (YYYY-MM-DD, the build
+ * date by default): the pages change only when a build deploys them.
+ */
+export function sitemap({ date = new Date().toISOString().slice(0, 10) } = {}) {
   const entries = LANGS.flatMap((lang) =>
     TABS.map(
       (tab) => `  <url>
     <loc>${url(lang, tab)}</loc>
+    <lastmod>${date}</lastmod>
 ${LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${url(l, tab)}" />`).join('\n')}
   </url>`,
     ),
