@@ -1321,7 +1321,7 @@ There is no `__version__`: `importlib.metadata.version("llmmend")` is the one so
 | all of `llmmend.__all__` | all six modules                                      | `asyncio`, `importlib.metadata`                            |
 
 Wheel size budget: 120 kB, checked after `uv build` in the `check` job and the release `build` job.
-With all six modules the wheel measures 116,501 bytes (slice 04, #125; ADR 0004 amendment).
+With all six modules the wheel measures 116,508 bytes (slice 04, #125; ADR 0004 amendment).
 
 ## Part 3: what needs the maintainer
 

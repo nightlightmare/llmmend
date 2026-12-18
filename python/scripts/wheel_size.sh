@@ -5,7 +5,7 @@
 #   scripts/wheel_size.sh
 set -euo pipefail
 
-limit=120000 # bytes, the ceiling: json 40 727; + chunk 61 475; + sse 101 407; all six modules 116 501
+limit=120000 # bytes, the ceiling: json 40 727; + chunk 61 475; + sse 101 407; all six modules 116 508
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
 wheel="$(ls "$here"/dist/llmmend-*.whl | head -n 1)"
