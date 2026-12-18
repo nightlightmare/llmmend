@@ -289,6 +289,8 @@ if res.ok:
 
 遇到 `llmmend` 处理不了的模型回复？[提交 issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.md) 并附上原始文本：它会成为一个测试用例。
 
+开发环境配置、测试用例规则以及如何提交 pull request：见 [CONTRIBUTING.md](https://github.com/nightlightmare/llmmend/blob/main/CONTRIBUTING.md)（英文）。
+
 ## nightlightmare 的其他库
 
 - [promisepilot](https://github.com/nightlightmare/promisepilot)：重试、限流、防抖、熔断器和 fetch，以 AbortSignal 为核心，零依赖

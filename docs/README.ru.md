@@ -289,6 +289,8 @@ if res.ok:
 
 Нашли ответ модели, с которым `llmmend` не справляется? [Откройте issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.md) с исходным текстом: он станет тестовой фикстурой.
 
+Настройка окружения, правила для фикстур и как прислать pull request: [CONTRIBUTING.md](https://github.com/nightlightmare/llmmend/blob/main/CONTRIBUTING.md) (на английском).
+
 ## Другие библиотеки nightlightmare
 
 - [promisepilot](https://github.com/nightlightmare/promisepilot): повторы, лимиты, debounce, circuit breaker и fetch, с AbortSignal в основе, без зависимостей

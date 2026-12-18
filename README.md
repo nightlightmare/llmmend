@@ -289,6 +289,8 @@ Docs: [python/README.md](https://github.com/nightlightmare/llmmend/blob/main/pyt
 
 Found a model reply that `llmmend` can't handle? [Open an issue](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.md) with the raw text: it becomes a test fixture.
 
+Setup, the fixture rules and how to send a pull request: [CONTRIBUTING.md](https://github.com/nightlightmare/llmmend/blob/main/CONTRIBUTING.md).
+
 ## More from nightlightmare
 
 - [promisepilot](https://github.com/nightlightmare/promisepilot): retry, limiter, debounce, circuit breaker and fetch, AbortSignal-first, zero dependencies
