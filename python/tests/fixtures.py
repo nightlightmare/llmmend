@@ -24,6 +24,7 @@ from llmmend import SchemaIssue, SchemaMismatch, to_wire
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "test" / "fixtures"
 SNAPSHOTS = ROOT / "test" / "sse" / "__snapshots__"
+SSE = FIXTURES / "sse"
 
 Case = dict[str, Any]
 T = TypeVar("T")
@@ -51,7 +52,8 @@ def snake(name: str) -> str:
     if name.endswith("Async"):
         name = name[: -len("Async")]
         prefix = "a"
-    return prefix + re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
+    # `parseSSE` → `parse_sse`, `encodeSSEMessage` → `encode_sse_message`.
+    return prefix + re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", "_", name).lower()
 
 
 def load(name: str) -> list[Case]:
@@ -69,12 +71,15 @@ _SPECIAL = {"NaN": math.nan, "Infinity": math.inf, "-Infinity": -math.inf, "-0":
 
 
 def decode(value: Any, text: str | None = None) -> Any:
-    """Replace `{"$num": ...}` with the number and `{"$at": n}` with an offset into `text`."""
+    """Replace `{"$num": ...}` with the number, `{"$at": n}` with an offset into `text` and
+    `{"$bytes": hex}` with the bytes."""
     if isinstance(value, list):
         return [decode(v, text) for v in value]
     if isinstance(value, dict):
         if "$num" in value:
             return _SPECIAL[value["$num"]]
+        if "$bytes" in value:
+            return bytes.fromhex(value["$bytes"])
         if "$at" in value:
             return code_points(text or "", value["$at"])
         if "$shape" in value:
@@ -263,3 +268,23 @@ def check(functions: Any, case: Case, *, convert: Callable[[Any], Any] = to_wire
         else:
             want = offsets(decode(pattern, text), text)
             assert subset(result, want), f"\n{result!r}\ndoes not match\n{want!r}"
+
+
+def sse_providers() -> dict[str, str]:
+    """The Provider each SSE fixture directory is read with (`sse/providers.json`)."""
+    providers: dict[str, str] = json.loads((SSE / "providers.json").read_text("utf-8"))
+    return providers
+
+
+def sse_fixtures() -> list[tuple[str, str, bytes]]:
+    """Every recorded and synthetic stream: `(directory/case, provider, bytes)`."""
+    return [
+        (f"{folder}/{path.stem}", provider, path.read_bytes())
+        for folder, provider in sse_providers().items()
+        for path in sorted((SSE / folder).glob("*.sse"))
+    ]
+
+
+def sse_snapshot(name: str) -> Any:
+    """The events a fixture must give, in the TypeScript JSON shape."""
+    return json.loads((SNAPSHOTS / f"{name}.json").read_text("utf-8"))
