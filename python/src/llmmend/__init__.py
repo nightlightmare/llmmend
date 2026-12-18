@@ -29,6 +29,14 @@ if TYPE_CHECKING:
         estimate_tokens,
         truncate_to_tokens,
     )
+    from llmmend.cost import (
+        Cost,
+        Prices,
+        PriceSet,
+        PriceTier,
+        estimate_cost,
+        to_usage,
+    )
     from llmmend.json import (
         AdapterLike,
         AsyncValidator,
@@ -65,6 +73,17 @@ if TYPE_CHECKING:
         extract_tag,
         parse_partial_json,
         repair_json,
+    )
+    from llmmend.prompt import (
+        Trusted,
+        escape_tags,
+        safe_prompt,
+        trusted,
+    )
+    from llmmend.retry import (
+        ErrorClass,
+        ErrorKind,
+        classify_error,
     )
     from llmmend.sse import (
         SSE_HEADERS,
@@ -240,6 +259,34 @@ _OWNERS = {
         ),
         "llmmend.sse",
     ),
+    **dict.fromkeys(
+        (
+            "Trusted",
+            "escape_tags",
+            "safe_prompt",
+            "trusted",
+        ),
+        "llmmend.prompt",
+    ),
+    **dict.fromkeys(
+        (
+            "Cost",
+            "PriceSet",
+            "PriceTier",
+            "Prices",
+            "estimate_cost",
+            "to_usage",
+        ),
+        "llmmend.cost",
+    ),
+    **dict.fromkeys(
+        (
+            "ErrorClass",
+            "ErrorKind",
+            "classify_error",
+        ),
+        "llmmend.retry",
+    ),
 }
 
 __all__ = [
@@ -252,10 +299,13 @@ __all__ = [
     "CodeBlock",
     "CoercedType",
     "CollectedText",
+    "Cost",
     "CustomToolCallOk",
     "DocumentChunk",
     "DoneEvent",
+    "ErrorClass",
     "ErrorEvent",
+    "ErrorKind",
     "Expect",
     "ExtractError",
     "ExtractResult",
@@ -276,6 +326,9 @@ __all__ = [
     "OtherEvent",
     "PartialJson",
     "Pick",
+    "PriceSet",
+    "PriceTier",
+    "Prices",
     "Provider",
     "ProviderAdapter",
     "ProviderName",
@@ -308,6 +361,7 @@ __all__ = [
     "ToolCallStartEvent",
     "ToolCallTextItem",
     "ToolCallsDone",
+    "Trusted",
     "UsageEvent",
     "Validator",
     "acollect_text",
@@ -320,8 +374,11 @@ __all__ = [
     "astream_tool_calls",
     "chunk_documents",
     "chunk_text",
+    "classify_error",
     "collect_text",
     "encode_sse",
+    "escape_tags",
+    "estimate_cost",
     "estimate_tokens",
     "extract_all_json",
     "extract_all_tags",
@@ -332,13 +389,16 @@ __all__ = [
     "parse_partial_json",
     "parse_sse",
     "repair_json",
+    "safe_prompt",
     "serve_sse",
     "stream_json",
     "stream_llm",
     "stream_text",
     "stream_tool_calls",
+    "to_usage",
     "to_wire",
     "truncate_to_tokens",
+    "trusted",
 ]
 
 

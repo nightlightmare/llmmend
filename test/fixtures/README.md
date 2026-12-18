@@ -14,7 +14,7 @@ the paths from the repository root. A change here runs both CI workflows (`ci.ym
 | `llm-replies/` | Replies (`*.txt`) with their expected outcome (`*.expected.json`)          |
 | `cases/`       | Table-like call cases shared by both suites (format below)                 |
 | `sse/`         | Recorded and synthetic SSE streams, one directory per Provider             |
-| `errors/`      | Recorded provider error responses                                          |
+| `errors/`      | Recorded provider error responses and the kind each must get               |
 | `chunk/`       | The chunk calibration corpus, token counts, and the generated parity files |
 | `messages/`    | Message shapes of each provider (TypeScript only for now)                  |
 
@@ -32,6 +32,13 @@ there too.
   names to snake_case).
 - `repair-*` go through `repairJson` (Python: `repair_json`): `{ "value", "issues" }`, where
   `value` is the repaired JSON parsed back, or `{ "error" }` for the code of the error raised.
+
+### Error responses
+
+`errors/<provider>/<case>.json` is a recorded error response, `{ "status", "headers", "body" }`
+(`scripts/record-errors.mjs`), read as an `LlmmendHttpError` and given to `classifyError` (Python:
+`classify_error`). `errors/expected.json` maps every `<provider>/<case>` to the `kind` it must get;
+both suites fail on a fixture missing from it.
 
 ### Parity files
 
@@ -94,6 +101,15 @@ Special values, anywhere in `args`, `opts` and the outcome:
   exact budgets.
 - `{ "$regex": source }`: a regular expression (`new RegExp(source)`, Python
   `re.compile(source)`); only syntax both languages read the same way.
+- `{ "$trusted": text }`: `trusted(text)`, for `safePrompt` substitutions.
+- `{ "$http": { "status", "headers", "body" } }`: an `LlmmendHttpError` with that response, as the
+  error fixtures are read.
+- `{ "$event": { "message", "raw" } }`: a stream `error` event (Python: `ErrorEvent`).
+
+`safePrompt` cases give the template as its first argument, an array of the literal parts (what a
+tag function receives), and the substitutions after it. Python runs each case twice: as a
+`str.format` template with the parts joined by numbered fields, and on 3.14 as a t-string
+(`string.templatelib.Template`).
 
 Offsets (`at`, `start`, `end`, and `$at`) are written as TypeScript reports them, in UTF-16 code
 units. Python reports code points (ADR 0007), so its runner converts them against the case's text

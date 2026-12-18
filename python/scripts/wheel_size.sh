@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Fails when the built wheel is over its size budget (ADR 0004). The ceiling is 120 kB; the limit
-# is the size measured when the last module landed plus 10 %, so growth shows up in review.
-# Raise it, up to the ceiling, together with ADR 0004. Run from python/ after `uv build`:
+# is the size measured when the last module landed plus 10 %, capped at the ceiling, so growth
+# shows up in review. Raise it, up to the ceiling, together with ADR 0004. Run from python/ after `uv build`:
 #   scripts/wheel_size.sh
 set -euo pipefail
 
-limit=111600 # bytes: llmmend.json measured 40 727 bytes; with llmmend.chunk, 61 475; with llmmend.sse too, 101 407
+limit=120000 # bytes, the ceiling: json 40 727; + chunk 61 475; + sse 101 407; all six modules 116 508
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
 wheel="$(ls "$here"/dist/llmmend-*.whl | head -n 1)"

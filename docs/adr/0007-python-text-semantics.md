@@ -16,3 +16,7 @@ JavaScript strings are UTF-16 and Python strings are code points, and the two la
 - **`unicodedata.iter_graphemes` where available, a fallback elsewhere**: rejected, behaviour would depend on the Python version and two code paths would need full coverage on every version.
 - **A grapheme library from PyPI**: rejected, breaks zero dependencies.
 - **Reproducing V8's number printing in `repair_json`**: rejected, nothing a caller can observe after parsing changes.
+
+## Amendments
+
+- **Case folding in `escape_tags` (issue #125)**: the design said `re.IGNORECASE` restricted to ASCII, on the reasoning that JavaScript's `i` flag acts on an ASCII class. The class is ASCII, but the names are the caller's: JavaScript's `i` (without `u`) folds non-ASCII letters too (`/документ/i` matches `ДОКУМЕНТ`), so ASCII-only folding would leave a Cyrillic or Greek tag of the template unescaped in Python while TypeScript escapes it, the unsafe direction. `escape_tags` and `safe_prompt` therefore use Unicode `re.IGNORECASE`. It matches everything JavaScript's `i` matches and, beyond it, a few pairs JavaScript keeps apart (`ſ` and `s`, the Kelvin sign and `k`): those can only escape more, never less. A shared case pins the Cyrillic behaviour. Patterns that are ASCII on both sides (`classify_error`'s message rules) use `re.IGNORECASE | re.ASCII`, which is exactly JavaScript's `i` on them.

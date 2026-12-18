@@ -65,4 +65,5 @@ Install with `npm i llmmend`. Import from `llmmend/json`, `llmmend/sse`, `llmmen
 - [Full API reference in one file](https://github.com/nightlightmare/llmmend/blob/main/llms-full.txt): the same as docs/api.md, without links to translations
 - [README](https://github.com/nightlightmare/llmmend#readme): overview, token estimate accuracy, comparison with other packages
 - [Changelog](https://github.com/nightlightmare/llmmend/blob/main/CHANGELOG.md)
+- [Python package](https://github.com/nightlightmare/llmmend/blob/main/python/README.md): the same modules except messages for Python 3.11+ (`pip install llmmend`), with sync and async streams
 - [Playground](https://nightlightmare.github.io/llmmend/): try JSON repair, SSE parsing, chunking, prompt escaping, cost and error classification in the browser

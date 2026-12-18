@@ -19,7 +19,7 @@ from typing import Any, TypeVar
 
 import pytest
 
-from llmmend import SchemaIssue, SchemaMismatch, to_wire
+from llmmend import LlmmendHttpError, SchemaIssue, SchemaMismatch, to_wire
 from llmmend._text import utf16_len
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -87,8 +87,9 @@ COUNTERS: dict[str, Callable[[str], int]] = {
 
 def decode(value: Any, text: str | None = None) -> Any:
     """Replace `{"$num": ...}` with the number, `{"$at": n}` with an offset into `text`,
-    `{"$bytes": hex}` with the bytes, and `$shape`, `$count` and `$regex` with a validator,
-    a token counter and a pattern."""
+    `{"$bytes": hex}` with the bytes, `$shape`, `$count` and `$regex` with a validator,
+    a token counter and a pattern, and `$trusted`, `$http` and `$event` with `Trusted`,
+    `LlmmendHttpError` and `ErrorEvent`."""
     if isinstance(value, list):
         return [decode(v, text) for v in value]
     if isinstance(value, dict):
@@ -104,6 +105,17 @@ def decode(value: Any, text: str | None = None) -> Any:
             return COUNTERS[value["$count"]]
         if "$regex" in value:
             return re.compile(value["$regex"])
+        if "$trusted" in value:
+            from llmmend.prompt import trusted
+
+            return trusted(value["$trusted"])
+        if "$http" in value:
+            http = value["$http"]
+            return LlmmendHttpError(http["status"], http["headers"], http["body"])
+        if "$event" in value:
+            from llmmend.sse import ErrorEvent
+
+            return ErrorEvent(message=value["$event"]["message"], raw=value["$event"]["raw"])
         return {k: decode(v, text) for k, v in value.items()}
     return value
 

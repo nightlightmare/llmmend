@@ -1,0 +1,688 @@
+[
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 429,
+          "headers": {
+            "retry-after-ms": "1500",
+            "retry-after": "2"
+          },
+          "body": "{\"error\":{\"message\":\"Slow down\",\"type\":\"tokens\",\"code\":\"rate_limit_exceeded\"}}"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "rate_limit",
+      "retryable": true,
+      "message": "Slow down",
+      "retryAfter": 1500,
+      "status": 429
+    },
+    "comment": "retry-after-ms wins over retry-after"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 429,
+          "headers": {
+            "retry-after": "20"
+          },
+          "body": "{\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"Too many\"}}"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "rate_limit",
+      "retryable": true,
+      "message": "Too many",
+      "retryAfter": 20000,
+      "status": 429
+    },
+    "comment": "retry-after in seconds"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 503,
+          "headers": {
+            "retry-after": "0.25"
+          },
+          "body": ""
+        }
+      }
+    ],
+    "returns": {
+      "kind": "overloaded",
+      "retryable": true,
+      "message": "HTTP 503",
+      "retryAfter": 250,
+      "status": 503
+    }
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 503,
+          "headers": {
+            "Retry-After": "5"
+          },
+          "body": ""
+        }
+      }
+    ],
+    "returns": {
+      "kind": "overloaded",
+      "retryable": true,
+      "message": "HTTP 503",
+      "retryAfter": 5000,
+      "status": 503
+    },
+    "comment": "header names in any case"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 429,
+          "headers": {
+            "retry-after-ms": "soon",
+            "retry-after": "3"
+          },
+          "body": ""
+        }
+      }
+    ],
+    "returns": {
+      "kind": "rate_limit",
+      "retryable": true,
+      "message": "HTTP 429",
+      "retryAfter": 3000,
+      "status": 429
+    },
+    "comment": "an unreadable retry-after-ms falls back to retry-after"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 429,
+          "headers": {},
+          "body": "{\"error\":{\"code\":429,\"message\":\"Quota exceeded for metric: per minute\",\"status\":\"RESOURCE_EXHAUSTED\",\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.RetryInfo\",\"retryDelay\":\"8s\"}]}}"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "rate_limit",
+      "retryable": true,
+      "message": "Quota exceeded for metric: per minute",
+      "retryAfter": 8000,
+      "status": 429
+    },
+    "comment": "Gemini RetryInfo"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 429,
+          "headers": {},
+          "body": "{\"error\":{\"code\":429,\"message\":\"Slow down\",\"status\":\"RESOURCE_EXHAUSTED\",\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.RetryInfo\",\"retryDelay\":\"1.5s\"}]}}"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "rate_limit",
+      "retryable": true,
+      "message": "Slow down",
+      "retryAfter": 1500,
+      "status": 429
+    }
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 429,
+          "headers": {},
+          "body": "{\"error\":{\"code\":429,\"message\":\"Daily\",\"status\":\"RESOURCE_EXHAUSTED\",\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.QuotaFailure\",\"violations\":[{\"quotaId\":\"GenerateRequestsPerDayPerProjectPerModel-FreeTier\"}]},{\"@type\":\"type.googleapis.com/google.rpc.RetryInfo\",\"retryDelay\":\"30s\"}]}}"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "quota",
+      "retryable": false,
+      "message": "Daily",
+      "status": 429
+    },
+    "comment": "Gemini daily quota: not retryable, no retryAfter"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 429,
+          "headers": {},
+          "body": "{\"error\":{\"code\":429,\"message\":\"Per minute\",\"status\":\"RESOURCE_EXHAUSTED\",\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.QuotaFailure\",\"violations\":[{\"quotaId\":\"GenerateRequestsPerMinutePerProjectPerModel\"}]}]}}"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "rate_limit",
+      "retryable": true,
+      "message": "Per minute",
+      "status": 429
+    },
+    "comment": "Gemini per-minute quota is a rate limit"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 429,
+          "headers": {
+            "retry-after": "60"
+          },
+          "body": "{\"error\":{\"message\":\"You exceeded your current quota\",\"type\":\"insufficient_quota\",\"param\":null,\"code\":\"insufficient_quota\"}}"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "quota",
+      "retryable": false,
+      "message": "You exceeded your current quota",
+      "status": 429
+    },
+    "comment": "no retryAfter for kinds not worth retrying"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 418,
+          "headers": {},
+          "body": "not json"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "invalid_request",
+      "retryable": false,
+      "message": "HTTP 418",
+      "status": 418
+    },
+    "comment": "an unreadable body: the status decides"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 500,
+          "headers": {},
+          "body": ""
+        }
+      }
+    ],
+    "returns": {
+      "kind": "server",
+      "retryable": true,
+      "message": "HTTP 500",
+      "status": 500
+    }
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 529,
+          "headers": {},
+          "body": ""
+        }
+      }
+    ],
+    "returns": {
+      "kind": "overloaded",
+      "retryable": true,
+      "message": "HTTP 529",
+      "status": 529
+    }
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 504,
+          "headers": {},
+          "body": ""
+        }
+      }
+    ],
+    "returns": {
+      "kind": "timeout",
+      "retryable": true,
+      "message": "HTTP 504",
+      "status": 504
+    }
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 408,
+          "headers": {},
+          "body": ""
+        }
+      }
+    ],
+    "returns": {
+      "kind": "timeout",
+      "retryable": true,
+      "message": "HTTP 408",
+      "status": 408
+    }
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 413,
+          "headers": {},
+          "body": ""
+        }
+      }
+    ],
+    "returns": {
+      "kind": "context_length",
+      "retryable": false,
+      "message": "HTTP 413",
+      "status": 413
+    }
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 402,
+          "headers": {},
+          "body": ""
+        }
+      }
+    ],
+    "returns": {
+      "kind": "quota",
+      "retryable": false,
+      "message": "HTTP 402",
+      "status": 402
+    }
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 401,
+          "headers": {},
+          "body": ""
+        }
+      }
+    ],
+    "returns": {
+      "kind": "auth",
+      "retryable": false,
+      "message": "HTTP 401",
+      "status": 401
+    }
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 302,
+          "headers": {},
+          "body": ""
+        }
+      }
+    ],
+    "returns": {
+      "kind": "unknown",
+      "retryable": false,
+      "message": "HTTP 302",
+      "status": 302
+    }
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 400,
+          "headers": {},
+          "body": "{\"error\":{\"code\":400,\"message\":\"API key not valid. Please pass a valid API key.\",\"status\":\"INVALID_ARGUMENT\",\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.ErrorInfo\",\"reason\":\"API_KEY_INVALID\"}]}}"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "auth",
+      "retryable": false,
+      "message": "API key not valid. Please pass a valid API key.",
+      "status": 400
+    },
+    "comment": "Gemini API_KEY_INVALID is auth"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 400,
+          "headers": {},
+          "body": "{\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"prompt is too long: 1125057 tokens > 1000000 maximum\"}}"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "context_length",
+      "retryable": false,
+      "message": "prompt is too long: 1125057 tokens > 1000000 maximum",
+      "status": 400
+    },
+    "comment": "the message says the prompt is too long"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 400,
+          "headers": {},
+          "body": "[{\"error\":{\"code\":400,\"message\":\"The input token count exceeds the maximum number of tokens allowed\",\"status\":\"INVALID_ARGUMENT\"}}]"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "context_length",
+      "retryable": false,
+      "message": "The input token count exceeds the maximum number of tokens allowed",
+      "status": 400
+    },
+    "comment": "Gemini wraps its error in an array"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 400,
+          "headers": {},
+          "body": "{\"response\":{\"error\":{\"code\":\"server_error\",\"message\":\"Inner\"}}}"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "server",
+      "retryable": true,
+      "message": "Inner",
+      "status": 400
+    },
+    "comment": "a Responses body"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 400,
+          "headers": {},
+          "body": "{\"error\":{\"type\":\"overloaded_error\",\"message\":\"x\",\"n\":NaN}}"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "invalid_request",
+      "retryable": false,
+      "message": "HTTP 400",
+      "status": 400
+    },
+    "comment": "JSON.parse rejects NaN: the status decides"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$http": {
+          "status": 400,
+          "headers": {},
+          "body": "\"oops\""
+        }
+      }
+    ],
+    "returns": {
+      "kind": "invalid_request",
+      "retryable": false,
+      "message": "HTTP 400",
+      "status": 400
+    },
+    "comment": "a body that is not an object"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$event": {
+          "message": "Overloaded",
+          "raw": {
+            "type": "error",
+            "error": {
+              "type": "overloaded_error",
+              "message": "Overloaded"
+            }
+          }
+        }
+      }
+    ],
+    "returns": {
+      "kind": "overloaded",
+      "retryable": true,
+      "message": "Overloaded"
+    },
+    "comment": "anthropic/overloaded-mid-stream"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$event": {
+          "message": "The model is overloaded. Please try again later.",
+          "raw": {
+            "error": {
+              "code": 503,
+              "message": "The model is overloaded. Please try again later.",
+              "status": "UNAVAILABLE"
+            }
+          }
+        }
+      }
+    ],
+    "returns": {
+      "kind": "overloaded",
+      "retryable": true,
+      "message": "The model is overloaded. Please try again later."
+    },
+    "comment": "gemini/error-mid-stream"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$event": {
+          "message": "The server had an error while processing your request. Sorry about that!",
+          "raw": {
+            "error": {
+              "message": "The server had an error while processing your request. Sorry about that!",
+              "type": "server_error",
+              "param": null,
+              "code": null
+            }
+          }
+        }
+      }
+    ],
+    "returns": {
+      "kind": "server",
+      "retryable": true,
+      "message": "The server had an error while processing your request. Sorry about that!"
+    },
+    "comment": "openai/error-mid-stream"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$event": {
+          "message": "Slow down",
+          "raw": {
+            "type": "response.failed",
+            "response": {
+              "error": {
+                "code": "rate_limit_exceeded",
+                "message": "Slow down"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "returns": {
+      "kind": "rate_limit",
+      "retryable": true,
+      "message": "Slow down"
+    },
+    "comment": "an OpenAI Responses response.failed event"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$event": {
+          "message": "Too long",
+          "raw": {
+            "type": "error",
+            "code": "context_length_exceeded",
+            "message": "Too long"
+          }
+        }
+      }
+    ],
+    "returns": {
+      "kind": "context_length",
+      "retryable": false,
+      "message": "Too long"
+    }
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$event": {
+          "message": "Busy",
+          "raw": {
+            "error": {
+              "code": 429,
+              "message": "Busy",
+              "status": "RESOURCE_EXHAUSTED",
+              "details": [
+                {
+                  "@type": "type.googleapis.com/google.rpc.RetryInfo",
+                  "retryDelay": "2s"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "returns": {
+      "kind": "rate_limit",
+      "retryable": true,
+      "message": "Busy",
+      "retryAfter": 2000
+    },
+    "comment": "Gemini RetryInfo in a stream error"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$event": {
+          "message": "fallback",
+          "raw": "not json"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "unknown",
+      "retryable": false,
+      "message": "fallback"
+    },
+    "comment": "an unreadable payload: the event’s message"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$event": {
+          "message": "fallback",
+          "raw": "{\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"Slow\"}}"
+        }
+      }
+    ],
+    "returns": {
+      "kind": "rate_limit",
+      "retryable": true,
+      "message": "Slow"
+    },
+    "comment": "a payload given as JSON text"
+  },
+  {
+    "call": "classifyError",
+    "args": [
+      {
+        "$event": {
+          "message": "Stopped",
+          "raw": {
+            "error": {
+              "message": "Stopped"
+            }
+          }
+        }
+      }
+    ],
+    "returns": {
+      "kind": "unknown",
+      "retryable": false,
+      "message": "Stopped"
+    },
+    "comment": "a payload without a kind"
+  }
+]

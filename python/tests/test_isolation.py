@@ -41,18 +41,37 @@ def test_chunk_loads_only_text() -> None:
     assert [m for m in own if not m.startswith("llmmend.chunk")] == ["llmmend", "llmmend._text"]
 
 
+@pytest.mark.parametrize(
+    ("target", "shared"),
+    [
+        ("llmmend.prompt", ["llmmend", "llmmend._text"]),
+        ("llmmend.cost", ["llmmend", "llmmend._usage"]),
+        ("llmmend.retry", ["llmmend"]),
+    ],
+)
+def test_small_modules_load_only_their_shared_files(target: str, shared: list[str]) -> None:
+    own = sorted(m for m in loaded(target) if m.startswith("llmmend"))
+    assert own == sorted([*shared, target])
+
+
+def test_retry_loads_email_only_for_a_date() -> None:
+    assert isolation.email_is_lazy()
+
+
 def test_touching_every_name_loads_every_module() -> None:
     modules = loaded("llmmend", touch_all=True)
-    assert "llmmend.json" in modules
-    assert "llmmend.chunk" in modules
+    for module in ("json", "sse", "chunk", "prompt", "cost", "retry"):
+        assert f"llmmend.{module}" in modules
 
 
 def test_the_check_reports_what_it_forbids(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(isolation.ALLOWED, "llmmend.json", {"llmmend._text"})
     monkeypatch.setattr(isolation, "FORBIDDEN", ("dataclasses",))
+    monkeypatch.setattr(isolation, "EMAIL_PROBE", "print('True True')")
     found = isolation.problems()
     assert any("llmmend._errors" in p for p in found)
     assert any("'dataclasses'" in p for p in found)
+    assert any("loads email" in p for p in found)
 
 
 # Escapes that mean something else in Python than in JavaScript: written outside _text.py they

@@ -38,6 +38,9 @@ jobs:
       - run: uv run ruff format --check
       - run: uv run mypy
       - run: uv run pyright tests/typing
+      # safe_prompt's t-string signature: unreachable for python_version 3.11, so checked again.
+      - run: uv run mypy --python-version 3.14 tests/typing/prompt_cost_retry.py
+      - run: uv run pyright --pythonversion 3.14 tests/typing/prompt_cost_retry.py
       # Tracing makes timings meaningless: the perf tests run in the `test` job (Q76).
       - run: uv run coverage run -m pytest -m 'not perf'
       # docs/design/python.md Q73: ≥ 95 % overall, 100 % for the scanner, the grapheme segmenter

@@ -7,17 +7,24 @@ the frameworks.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import io
+import random
 from collections.abc import AsyncGenerator, AsyncIterator, Generator, Iterator, Mapping
 from contextlib import redirect_stdout
+from types import SimpleNamespace
 from typing import Any
 
+import pytest
 from fixtures import run
 from sse_support import FakeAiohttp, FakeAsyncHttpx, FakeHttpx, sse
 
+from llmmend.cost import Prices, estimate_cost, to_usage
+from llmmend.retry import classify_error
 from llmmend.sse import (
     SSE_HEADERS,
+    LlmmendHttpError,
     ToolCallFailed,
     aserve_sse,
     astream_llm,
@@ -269,3 +276,72 @@ def test_aclosing_closes_the_source_at_break() -> None:
             return int(client.response.iterator.closed)
 
     assert run(main()) == 1
+
+
+# --- llmmend.cost and llmmend.retry ----------------------------------------------------------
+
+PRICES: Prices = {"input": 3, "output": 15, "cache_read": 0.3, "cache_write": 3.75}
+
+
+def test_cost_of_a_stream() -> None:
+    client = Client(FakeHttpx(ANTHROPIC))
+    with client.stream("POST", "https://api.anthropic.com/v1/messages") as response:
+        res = collect_text(response)
+    cost = estimate_cost(res.usage, PRICES)
+    assert (cost.total, cost.missing) == (5 * 3 / 1e6 + 2 * 15 / 1e6, ())
+
+
+def test_cost_of_an_sdk_reply() -> None:
+    class Usage:  # anthropic.types.Usage: a Pydantic model
+        def model_dump(self, *, by_alias: bool = False) -> dict[str, Any]:
+            return {"input_tokens": 10, "output_tokens": 2, "cache_read_input_tokens": None}
+
+    message = SimpleNamespace(usage=Usage())
+    cost = estimate_cost(to_usage(message.usage), PRICES)
+    assert cost.total == 10 * 3 / 1e6 + 2 * 15 / 1e6
+
+
+def test_retry_loop(monkeypatch: pytest.MonkeyPatch) -> None:
+    slept: list[float] = []
+
+    async def sleep(seconds: float) -> None:
+        slept.append(seconds)
+
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    failures = [
+        LlmmendHttpError(429, {"retry-after": "2"}, ""),
+        LlmmendHttpError(529, {}, ""),
+    ]
+
+    async def call() -> str:
+        if failures:
+            raise failures.pop(0)
+        return "ok"
+
+    async def with_retry(call: Any, attempts: int = 4) -> Any:
+        for attempt in range(1, attempts + 1):
+            try:
+                return await call()
+            except Exception as error:
+                c = classify_error(error)
+                if not c.retryable or attempt == attempts:
+                    raise
+                backoff = 0.5 * 2**attempt * (0.5 + random.random())
+                await asyncio.sleep(c.retry_after or backoff)
+        return None
+
+    assert run(with_retry(call)) == "ok"
+    assert slept[0] == 2
+    assert 1 <= slept[1] <= 3  # no hint for the 529: backoff
+    quota = LlmmendHttpError(429, {}, '{"error": {"code": "insufficient_quota"}}')
+    failures.append(quota)
+    with pytest.raises(LlmmendHttpError):
+        run(with_retry(call))
+
+
+def test_tenacity_predicate() -> None:
+    def predicate(e: BaseException) -> bool:
+        return classify_error(e).retryable
+
+    assert predicate(TimeoutError())
+    assert not predicate(ValueError("bug"))

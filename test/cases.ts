@@ -1,6 +1,8 @@
 // Runs the shared call cases in test/fixtures/cases/ (ADR 0005; format in
 // test/fixtures/README.md). The Python suite reads the same files.
 import { expect } from 'vitest'
+import { trusted } from '../src/prompt/index'
+import { LlmmendHttpError } from '../src/shared/errors'
 import { fixtureDir } from './fixtures'
 import { type Shape, shapeSchema } from './shape'
 
@@ -15,6 +17,13 @@ export interface Case {
 }
 
 const files = fixtureDir('cases')
+
+/** A recorded HTTP error response, as in `errors/` and `{ $http }`. */
+export interface Recorded {
+  status: number
+  headers: Record<string, string>
+  body: string
+}
 
 /** The cases of `test/fixtures/cases/<name>.json`. */
 export function cases(name: string): Case[] {
@@ -48,8 +57,9 @@ const COUNTERS: Record<string, (text: string) => number> = {
 
 /**
  * Replaces `{ $num }`, `{ $at }` (a UTF-16 offset, as is), `{ $shape }` (a schema), `{ $bytes }`
- * (hex digits, as a `Uint8Array`), `{ $count }` (a token counter) and `{ $regex }` (a regular
- * expression).
+ * (hex digits, as a `Uint8Array`), `{ $count }` (a token counter), `{ $regex }` (a regular
+ * expression), `{ $trusted }` (`trusted(text)`), `{ $http }` (an `LlmmendHttpError`) and
+ * `{ $event }` (a stream `error` event).
  */
 export function decode(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(decode)
@@ -61,6 +71,12 @@ export function decode(value: unknown): unknown {
     if ('$shape' in record) return shapeSchema(record.$shape as Shape)
     if ('$count' in record) return COUNTERS[record.$count as string]
     if ('$regex' in record) return new RegExp(record.$regex as string)
+    if ('$trusted' in record) return trusted(record.$trusted as string)
+    if ('$http' in record) {
+      const { status, headers, body } = record.$http as Recorded
+      return new LlmmendHttpError(status, new Headers(headers), body)
+    }
+    if ('$event' in record) return { type: 'error', ...(record.$event as object) }
     return Object.fromEntries(Object.entries(record).map(([k, v]) => [k, decode(v)]))
   }
   return value
