@@ -10,6 +10,7 @@
     "CHANGELOG.md",
     ".github/ISSUE_TEMPLATE",
     "test/fixtures/chunk/estimates.json",
-    "test/fixtures/chunk/chunks.json"
+    "test/fixtures/chunk/chunks.json",
+    "site/public/google*.html"
   ]
 }
