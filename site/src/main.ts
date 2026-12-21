@@ -1,9 +1,12 @@
 // Wires a page: loads its tab's tool, restores a shared link or the first example, and re-renders
 // the result as the input or an option changes.
-// oxlint-disable-next-line import/no-unassigned-import -- the style and language menus.
-import './chrome'
+// oxlint-disable-next-line import/no-unassigned-import -- Vite bundles the page's styles from here.
+import './style.css'
+import { chrome } from './chrome'
 import type { Strings, Tool } from './dom'
 import { decodeState, encodeState, type State } from './share'
+
+chrome()
 
 const t = JSON.parse(document.getElementById('strings')!.textContent!) as Strings
 

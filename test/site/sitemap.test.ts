@@ -47,6 +47,24 @@ describe('pnpm site:build output', () => {
     for (const entry of entries) expect(entry).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/)
   })
 
+  it('gives every page its styles and the script of its kind', () => {
+    const pages = [
+      'index.html',
+      'ru/sse/index.html',
+      'compare/index.html',
+      'zh-CN/compare/index.html',
+    ]
+    for (const name of pages) {
+      const html = readFileSync(dist(name), 'utf8')
+      expect(html).toMatch(
+        /<link rel="stylesheet" crossorigin href="\/llmmend\/assets\/[^"]+\.css">/,
+      )
+      expect(html).toMatch(
+        name.includes('compare') ? /assets\/prose-[^"]+\.js/ : /assets\/main-[^"]+\.js/,
+      )
+    }
+  })
+
   it('takes public files from site/public/, not from the generated root', async () => {
     const config = await resolveConfig({ configFile: site('vite.config.mjs') }, 'build')
     expect(config.publicDir).toBe(site('public'))
