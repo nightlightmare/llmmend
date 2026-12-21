@@ -139,6 +139,19 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  examples/local:
+    dependencies:
+      llmmend:
+        specifier: workspace:*
+        version: link:../..
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   examples/nextjs:
     dependencies:
       llmmend:

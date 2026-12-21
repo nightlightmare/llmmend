@@ -1,6 +1,7 @@
 // A stand-in for the provider APIs, so the examples' checks run in CI without keys or network.
 // It answers a streaming request with `reply`, split into small deltas in the format of the
-// provider the URL points to, the way the real APIs stream it.
+// provider the URL points to, the way the real APIs stream it. A recorded stream (a fixture from
+// test/fixtures/sse/) can stand in for the first replies instead.
 
 export interface MockProvider {
   fetch: typeof fetch
@@ -58,20 +59,28 @@ function gemini(reply: string): string {
   )
 }
 
+export interface MockOptions {
+  /** Raw SSE bodies sent as they are to the first requests, in order; `reply` answers the rest. */
+  recorded?: string[]
+}
+
 /** Answers Anthropic Messages, Chat Completions and Gemini streaming requests with `reply`. */
-export function mockProvider(reply: string): MockProvider {
+export function mockProvider(reply: string, options: MockOptions = {}): MockProvider {
   const requests: Request[] = []
+  const recorded = [...(options.recorded ?? [])]
   const mock = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const request = new Request(input, init)
     requests.push(request.clone())
     const { pathname } = new URL(request.url)
-    const body = pathname.endsWith('/messages')
-      ? anthropic(reply)
-      : pathname.endsWith('/chat/completions')
-        ? openai(reply)
-        : pathname.endsWith(':streamGenerateContent')
-          ? gemini(reply)
-          : undefined
+    const body = recorded.length
+      ? recorded.shift()
+      : pathname.endsWith('/messages')
+        ? anthropic(reply)
+        : pathname.endsWith('/chat/completions')
+          ? openai(reply)
+          : pathname.endsWith(':streamGenerateContent')
+            ? gemini(reply)
+            : undefined
     if (body === undefined) return new Response('not found', { status: 404 })
     return new Response(body, { headers: { 'content-type': 'text/event-stream' } })
   }

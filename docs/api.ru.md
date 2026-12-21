@@ -254,10 +254,48 @@ for await (const ev of streamLlm(res, { provider: 'openai' })) {
 
 - `'auto'` (по умолчанию): выбирает адаптер по первому событию, по которому виден формат (события `message_*` — Anthropic; `response.*` — OpenAI Responses; `choices` — Chat Completions; `candidates` — Gemini). Неопределённые события вроде `ping` придерживаются, не больше 20, и прогоняются через адаптер, когда формат стал ясен; ошибка до начала ответа в любом из этих форматов приходит как `error`. Стрим, так и не показавший формат, заканчивается `done { stopReason: 'unknown' }`; 20 неопределённых событий подряд бросают `LlmmendError` с кодом `unknown_provider`. Чтобы пропустить определение, передайте провайдера явно.
 - `'anthropic'`: Anthropic Messages API.
-- `'openai'`: OpenAI Chat Completions и API, повторяющие его формат: OpenRouter, Groq, Ollama, DeepSeek, vLLM, LM Studio. Читается только первый вариант ответа; `n > 1` не поддерживается. OpenAI присылает расход токенов только с `stream_options: { include_usage: true }`.
+- `'openai'`: OpenAI Chat Completions и API, повторяющие его формат: OpenRouter, Groq, DeepSeek и локальные серверы из раздела [Локальные модели](#локальные-модели-серверы-совместимые-с-openai). Читается только первый вариант ответа; `n > 1` не поддерживается. OpenAI присылает расход токенов только с `stream_options: { include_usage: true }`.
 - `'openai-responses'`: OpenAI Responses API (его же отдаёт Ollama по `/v1/responses`). Каждый элемент ответа — один блок с номером `output_index`; сводки рассуждений приходят как `reasoning`, а `encrypted_content` (при `include: ['reasoning.encrypted_content']`) — как `reasoning_signature`, который нужно вернуть вместе с этим блоком. Элементы `function_call` и `custom_tool_call` — вызовы инструментов; встроенные инструменты вроде веб-поиска приходят как `other`. Причины остановки: `response.completed` — это `end` (`tool_use` после вызовов инструментов, `refused` после отказа), у `response.incomplete` берётся причина (`max_output_tokens` → `max_tokens`, `content_filter` → `refused`), `response.failed` — это `error`.
 - `'gemini'`: Google Gemini `streamGenerateContent` (`?alt=sse`). Читается только первый кандидат. Новый блок начинается, когда меняется вид части (рассуждение ↔ текст), и у каждого вызова функции свой блок, поэтому блоки идут в том же порядке, что части у Gemini. Вызовы функций приходят целиком: `tool_call_start`, затем один `tool_call_delta`.
 - свой адаптер, см. ниже.
+
+### Локальные модели (серверы, совместимые с OpenAI)
+
+Локальные серверы отвечают по адресу `<base URL>/chat/completions` в формате Chat Completions, поэтому `streamLlm` читает их с `'auto'` или `'openai'`, вместе с рассуждениями. Каждый сервер ниже присылает расход токенов, только если в запросе есть `stream_options: { include_usage: true }`.
+
+| Сервер           | Base URL по умолчанию       | Поле рассуждений                                                  | Расход токенов                                                                  | Записан                                                                                           |
+| ---------------- | --------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Ollama           | `http://localhost:11434/v1` | `reasoning`                                                       | последний чанк с пустым `choices`                                               | да, [`ollama/`](https://github.com/nightlightmare/llmmend/tree/main/test/fixtures/sse/ollama)     |
+| llama.cpp server | `http://localhost:8080/v1`  | `reasoning_content` (с `--reasoning-format deepseek`)             | последний чанк с пустым `choices`; сервер добавляет `timings`, оно игнорируется | да, [`llamacpp/`](https://github.com/nightlightmare/llmmend/tree/main/test/fixtures/sse/llamacpp) |
+| vLLM             | `http://localhost:8000/v1`  | `reasoning` (с `--reasoning-parser`)                              | последний чанк с пустым `choices`                                               | по исходному коду; ещё не записан                                                                 |
+| LM Studio        | `http://localhost:1234/v1`  | не документировано; читаются и `reasoning_content`, и `reasoning` | не документировано                                                              | по документации; ещё не записан                                                                   |
+
+В колонке «Записан» — ссылки на стримы, которые проигрывают тесты; стримы Ollama и llama.cpp ещё и раз в неделю сверяются с последней версией сервера. Сервер с пометкой «ещё не записан» описан по исходному коду или документации, и записанного стрима за этим пока нет. Если его стрим не разбирается, [пришлите его нам](https://github.com/nightlightmare/llmmend/issues/new?template=broken-stream.yml).
+
+```ts
+import { streamLlm } from 'llmmend/sse'
+
+// llama-server -hf unsloth/Qwen3-1.7B-GGUF:Q4_K_M --jinja --reasoning-format deepseek
+const res = await fetch('http://localhost:8080/v1/chat/completions', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({
+    model: 'qwen3-1.7b',
+    stream: true,
+    stream_options: { include_usage: true },
+    messages: [{ role: 'user', content: 'What is 17 * 23?' }],
+  }),
+})
+
+for await (const ev of streamLlm(res)) {
+  // Рассуждения тусклым цветом, ответ обычным.
+  if (ev.type === 'reasoning') process.stdout.write(`\x1b[2m${ev.text}\x1b[0m`)
+  if (ev.type === 'text') process.stdout.write(ev.text)
+  if (ev.type === 'usage') console.log('\ntokens in:', ev.inputTokens, 'out:', ev.outputTokens)
+}
+```
+
+Готовый к запуску вариант, который ещё и извлекает JSON из второго ответа, лежит в [`examples/local`](https://github.com/nightlightmare/llmmend/tree/main/examples/local).
 
 ### LLM-события
 

@@ -297,7 +297,7 @@ DoneEvent(type='done', stop_reason='end', raw_stop_reason='stop', response_id=No
 
 ```
 
-`stream_llm(source, *, provider="auto")` 产生 LLM 事件。`provider` 可以是 `"auto"`（从流中检测格式）、`"anthropic"`、`"openai"`（Chat Completions，也适用于 OpenRouter、Groq、Ollama、vLLM、LM Studio）、`"openai-responses"`、`"gemini"` 或自定义适配器；每种读取什么，见 [`streamLlm`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.zh-CN.md#streamllm)。未知名称会抛出代码为 `unknown_provider` 的 `LlmmendError`。
+`stream_llm(source, *, provider="auto")` 产生 LLM 事件。`provider` 可以是 `"auto"`（从流中检测格式）、`"anthropic"`、`"openai"`（Chat Completions，也适用于 OpenRouter、Groq 和[本地服务器](https://github.com/nightlightmare/llmmend/blob/main/docs/api.zh-CN.md#本地模型兼容-openai-的服务器)）、`"openai-responses"`、`"gemini"` 或自定义适配器；每种读取什么，见 [`streamLlm`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.zh-CN.md#streamllm)。未知名称会抛出代码为 `unknown_provider` 的 `LlmmendError`。
 
 事件是不可变 dataclass，以 `type` 区分：
 

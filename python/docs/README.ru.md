@@ -297,7 +297,7 @@ DoneEvent(type='done', stop_reason='end', raw_stop_reason='stop', response_id=No
 
 ```
 
-`stream_llm(source, *, provider="auto")` выдаёт LLM-события. `provider` — это `"auto"` (определить формат по потоку), `"anthropic"`, `"openai"` (Chat Completions, а также OpenRouter, Groq, Ollama, vLLM, LM Studio), `"openai-responses"`, `"gemini"` или свой адаптер; что читает каждый, описано в [`streamLlm`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.ru.md#streamllm). Неизвестное имя бросает `LlmmendError` с кодом `unknown_provider`.
+`stream_llm(source, *, provider="auto")` выдаёт LLM-события. `provider` — это `"auto"` (определить формат по потоку), `"anthropic"`, `"openai"` (Chat Completions, а также OpenRouter, Groq и [локальные серверы](https://github.com/nightlightmare/llmmend/blob/main/docs/api.ru.md#локальные-модели-серверы-совместимые-с-openai)), `"openai-responses"`, `"gemini"` или свой адаптер; что читает каждый, описано в [`streamLlm`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.ru.md#streamllm). Неизвестное имя бросает `LlmmendError` с кодом `unknown_provider`.
 
 События — неизменяемые dataclass, различаются по `type`:
 

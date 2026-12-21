@@ -297,7 +297,7 @@ DoneEvent(type='done', stop_reason='end', raw_stop_reason='stop', response_id=No
 
 ```
 
-`stream_llm(source, *, provider="auto")` yields LLM events. `provider` is `"auto"` (detect the format from the stream), `"anthropic"`, `"openai"` (Chat Completions, also OpenRouter, Groq, Ollama, vLLM, LM Studio), `"openai-responses"`, `"gemini"`, or a custom adapter; see [`streamLlm`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.md#streamllm) for what each one reads. An unknown name raises `LlmmendError` with code `unknown_provider`.
+`stream_llm(source, *, provider="auto")` yields LLM events. `provider` is `"auto"` (detect the format from the stream), `"anthropic"`, `"openai"` (Chat Completions, also OpenRouter, Groq and the [local servers](https://github.com/nightlightmare/llmmend/blob/main/docs/api.md#local-models-openai-compatible-servers)), `"openai-responses"`, `"gemini"`, or a custom adapter; see [`streamLlm`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.md#streamllm) for what each one reads. An unknown name raises `LlmmendError` with code `unknown_provider`.
 
 The events are frozen dataclasses, told apart by `type`:
 

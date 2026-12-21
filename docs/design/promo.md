@@ -142,7 +142,7 @@ Rationale: the drift check already exists and costs nothing; llama.cpp changes i
 
 **Q23. What may the docs claim?**
 Options: (a) keep today's list (README: "Ollama, vLLM, LM Studio") as is; (b) name a server only when a recorded fixture backs it; (c) name all of them with "untested" next to the unrecorded ones.
-Adopted: **(b)**, see ADR 0018. Until vLLM is recorded, the README sentence and `docs/api.md` list say "vLLM (from its source; not yet recorded)". After that, plain.
+Adopted: **(b)**, see ADR 0018. Until vLLM is recorded, the README sentence and `docs/api.md` list say "vLLM (from its source; not yet recorded)"; LM Studio, which has no public source, says "(from its docs; not yet recorded)" until its recording lands. After that, plain. `test/docs/claims.test.ts` enforces it.
 Rationale: the README already names vLLM and LM Studio without evidence, which is what research §3 flags as **unverified**. A wrong compatibility claim in a launch post is the first comment.
 
 **Q24. If a server's stream does not parse (e.g. LM Studio uses a reasoning field the adapter does not read)?**
