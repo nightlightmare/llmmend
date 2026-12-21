@@ -4,6 +4,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { LANGS, STRINGS, TABS } from './i18n.mjs'
 import { icon, THEMES } from './icons.mjs'
+import { checkedOn, escape, readComparison, renderMarkdown } from './markdown.mjs'
 
 export const ORIGIN = 'https://nightlightmare.github.io'
 export const BASE = '/llmmend/'
@@ -14,12 +15,6 @@ export const pagePath = (lang, tab) =>
   `${lang === 'en' ? '' : `${lang}/`}${tab === 'json' ? '' : `${tab}/`}`
 
 const url = (lang, tab) => `${ORIGIN}${BASE}${pagePath(lang, tab)}`
-
-const escape = (text) =>
-  String(text).replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
-  )
 
 const select = (id, label, options) => `
         <label>${escape(label)}
@@ -158,37 +153,60 @@ const more = (t) => `<nav class="more" aria-label="${escape(t.more.title)}">
         ).join('')}</ul>
       </nav>`
 
-function page(lang, tab, { version, goatcounter }) {
+const json = (value) => JSON.stringify(value).replace(/</g, '\\u003c')
+
+/** A prose page's path below BASE: `compare/`, `ru/compare/`, `articles/<slug>/`. */
+export const prosePath = (lang, slug) => `${lang === 'en' ? '' : `${lang}/`}${slug}/`
+
+/**
+ * The page shell every page shares: head (canonical URL, `hreflang` alternates, Open Graph,
+ * JSON-LD, the optional GoatCounter counter), header with the style and language menus, the
+ * tabs, and the footer. `alternates` maps each language with a version of the page to its path;
+ * the language menu sends the others to their home page.
+ */
+function shell(lang, path, options) {
+  const {
+    title,
+    description,
+    alternates,
+    jsonLd,
+    main,
+    tab,
+    ogType = 'website',
+    head = '',
+  } = options
+  const { version, goatcounter, articles = [], script = 'prose.ts' } = options
   const t = STRINGS[lang]
-  const depth = pagePath(lang, tab).split('/').length - 1
-  const up = '../'.repeat(depth + 1)
-  const alternates = LANGS.map(
-    (l) => `<link rel="alternate" hreflang="${l}" href="${url(l, tab)}" />`,
-  ).join('\n    ')
-  const strings = JSON.stringify({ ...t, lang, tab }).replace(/</g, '\\u003c')
-  const jsonLd = JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: `llmmend: ${t.h1[tab]}`,
-    applicationCategory: 'DeveloperApplication',
-    operatingSystem: 'Any (runs in the browser)',
-    offers: { '@type': 'Offer', price: '0' },
-    url: url(lang, tab),
-  }).replace(/</g, '\\u003c')
+  const up = '../'.repeat(path.split('/').length)
+  const href = (p) => `${ORIGIN}${BASE}${p}`
+  const translated = Object.keys(alternates)
+  const links = [
+    ...(translated.length > 1
+      ? [
+          ...translated.map(
+            (l) => `<link rel="alternate" hreflang="${l}" href="${href(alternates[l])}" />`,
+          ),
+          `<link rel="alternate" hreflang="x-default" href="${href(alternates.en ?? path)}" />`,
+        ]
+      : []),
+    ...(articles.length
+      ? [
+          `<link rel="alternate" type="application/atom+xml" title="llmmend articles" href="${BASE}articles/feed.xml" />`,
+        ]
+      : []),
+  ]
   return `<!doctype html>
 <html lang="${lang}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escape(t.title[tab])} · llmmend</title>
-    <meta name="description" content="${escape(t.description[tab])}" />
-    <link rel="canonical" href="${url(lang, tab)}" />
-    ${alternates}
-    <link rel="alternate" hreflang="x-default" href="${url('en', tab)}" />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="${escape(t.title[tab])}" />
-    <meta property="og:description" content="${escape(t.description[tab])}" />
-    <meta property="og:url" content="${url(lang, tab)}" />
+    <title>${escape(title)} · llmmend</title>
+    <meta name="description" content="${escape(description)}" />
+    <link rel="canonical" href="${href(path)}" />${links.map((l) => `\n    ${l}`).join('')}
+    <meta property="og:type" content="${ogType}" />
+    <meta property="og:title" content="${escape(title)}" />
+    <meta property="og:description" content="${escape(description)}" />
+    <meta property="og:url" content="${href(path)}" />${head}
     <script>
       // The saved style, applied before the first paint so the page does not flash another one.
       try {
@@ -196,9 +214,12 @@ function page(lang, tab, { version, goatcounter }) {
         if (theme) document.documentElement.dataset.theme = theme
       } catch {}
     </script>
-    <script type="application/ld+json">${jsonLd}</script>
-    <script type="application/json" id="strings">${strings}</script>
-    <script type="module" src="${up}src/main.ts"></script>${
+    <script type="application/ld+json">${json(jsonLd)}</script>${
+      tab
+        ? `\n    <script type="application/json" id="strings">${json({ ...t, lang, tab })}</script>`
+        : ''
+    }
+    <script type="module" src="${up}src/${script}"></script>${
       goatcounter
         ? `\n    <script data-goatcounter="https://${goatcounter}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>`
         : ''
@@ -223,7 +244,7 @@ function page(lang, tab, { version, goatcounter }) {
           <ul role="list">${LANGS.map((l) =>
             l === lang
               ? `<li><span aria-current="page" lang="${l}">${escape(STRINGS[l].langName)}</span></li>`
-              : `<li><a href="${BASE}${pagePath(l, tab)}" hreflang="${l}" lang="${l}">${escape(STRINGS[l].langName)}</a></li>`,
+              : `<li><a href="${BASE}${alternates[l] ?? pagePath(l, 'json')}" hreflang="${l}" lang="${l}">${escape(STRINGS[l].langName)}</a></li>`,
           ).join('')}</ul>
         </details>
       </div>
@@ -233,7 +254,40 @@ function page(lang, tab, { version, goatcounter }) {
         ? `<span aria-current="page">${escape(t.tabs[tb])}</span>`
         : `<a href="${BASE}${pagePath(lang, tb)}">${escape(t.tabs[tb])}</a>`,
     ).join('')}</nav>
-    <main>
+    ${main}
+    <footer>
+      <a href="${REPO}">${escape(t.footer)}</a> ·
+      <a href="${BASE}${prosePath(lang, 'compare')}">${escape(t.compare.footer)}</a> ·${
+        articles.length ? `\n      <a href="${BASE}articles/">${escape(t.articles)}</a> ·` : ''
+      }
+      <a href="https://www.npmjs.com/package/llmmend">npm i llmmend@${escape(version)}</a> ·
+      <a href="${BASE}llms.txt">llms.txt</a>
+      ${more(t)}
+    </footer>
+  </body>
+</html>
+`
+}
+
+function page(lang, tab, site) {
+  const t = STRINGS[lang]
+  return shell(lang, pagePath(lang, tab), {
+    ...site,
+    tab,
+    script: 'main.ts',
+    title: t.title[tab],
+    description: t.description[tab],
+    alternates: Object.fromEntries(LANGS.map((l) => [l, pagePath(l, tab)])),
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: `llmmend: ${t.h1[tab]}`,
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'Any (runs in the browser)',
+      offers: { '@type': 'Offer', price: '0' },
+      url: url(lang, tab),
+    },
+    main: `<main>
       <h1>${escape(t.h1[tab])}</h1>
       <p class="lead">${escape(t.description[tab])}</p>
       ${tools[tab](t)}
@@ -251,47 +305,114 @@ function page(lang, tab, { version, goatcounter }) {
           <div id="output" aria-live="polite"></div>
         </section>
       </div>
-      <p class="note">${escape(t.privacy)}${goatcounter ? ` ${escape(t.analytics)}` : ''}</p>
-    </main>
-    <footer>
-      <a href="${REPO}">${escape(t.footer)}</a> ·
-      <a href="https://www.npmjs.com/package/llmmend">npm i llmmend@${escape(version)}</a> ·
-      <a href="${BASE}llms.txt">llms.txt</a>
-      ${more(t)}
-    </footer>
-  </body>
-</html>
-`
+      <p class="note">${escape(t.privacy)}${site.goatcounter ? ` ${escape(t.analytics)}` : ''}</p>
+    </main>`,
+  })
+}
+
+/**
+ * A page of prose rendered from Markdown, in the shell of the tool pages but with no tab.
+ * @param {string} lang
+ * @param {string} slug the path below the language's root, without slashes around it
+ * @param {{
+ *   title: string, description: string, html: string, alternates: Record<string, string>,
+ *   h1?: string, lead?: string, jsonLd?: object, ogType?: string, head?: string,
+ *   version: string, goatcounter: string, articles?: unknown[],
+ * }} options `alternates` maps languages to their version's path; `html` is the rendered body
+ */
+export function prosePage(lang, slug, options) {
+  const { h1 = options.title, lead, html } = options
+  const path = prosePath(lang, slug)
+  return shell(lang, path, {
+    ...options,
+    jsonLd: options.jsonLd ?? {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: options.title,
+      url: `${ORIGIN}${BASE}${path}`,
+    },
+    main: `<main class="prose">
+      <h1>${escape(h1)}</h1>${lead ? `\n      ${lead}` : ''}
+      ${html}${
+        options.goatcounter ? `\n      <p class="note">${escape(STRINGS[lang].analytics)}</p>` : ''
+      }
+    </main>`,
+  })
+}
+
+/** The comparison page in `lang`, from the README section of that language (promo design Q16). */
+function comparePage(lang, section, site) {
+  const c = STRINGS[lang].compare
+  const path = prosePath(lang, 'compare')
+  return prosePage(lang, 'compare', {
+    ...site,
+    title: c.title,
+    h1: c.h1,
+    description: c.description,
+    lead: `<p class="lead">${escape(c.intro)}</p>`,
+    alternates: Object.fromEntries(LANGS.map((l) => [l, prosePath(l, 'compare')])),
+    html: renderMarkdown(section, {
+      caption: c.caption,
+      label: c.region,
+      note: c.note,
+      back: c.back,
+    }),
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'TechArticle',
+      headline: c.h1,
+      name: c.title,
+      description: c.description,
+      inLanguage: lang,
+      dateModified: checkedOn(section),
+      url: `${ORIGIN}${BASE}${path}`,
+      author: {
+        '@type': 'Person',
+        name: 'nightlightmare',
+        url: 'https://github.com/nightlightmare',
+      },
+    },
+  })
 }
 
 /** Writes every page into `dir` and returns their paths, for Vite's `build.rollupOptions.input`. */
 export function writePages(dir, options) {
   rmSync(dir, { recursive: true, force: true })
   const inputs = {}
+  const write = (key, path, html) => {
+    mkdirSync(`${dir}/${path}`, { recursive: true })
+    writeFileSync(`${dir}/${path}index.html`, html)
+    inputs[key] = `${dir}/${path}index.html`
+  }
+  const sections = readComparison()
   for (const lang of LANGS) {
-    for (const tab of TABS) {
-      const path = pagePath(lang, tab)
-      mkdirSync(`${dir}/${path}`, { recursive: true })
-      writeFileSync(`${dir}/${path}index.html`, page(lang, tab, options))
-      inputs[`${lang}-${tab}`] = `${dir}/${path}index.html`
-    }
+    for (const tab of TABS) write(`${lang}-${tab}`, pagePath(lang, tab), page(lang, tab, options))
+    write(`${lang}-compare`, prosePath(lang, 'compare'), comparePage(lang, sections[lang], options))
   }
   return inputs
 }
+
+/** Every translated page: its path in each language. */
+const translatedPages = () => [
+  ...TABS.map((tab) => Object.fromEntries(LANGS.map((l) => [l, pagePath(l, tab)]))),
+  Object.fromEntries(LANGS.map((l) => [l, prosePath(l, 'compare')])),
+]
 
 /**
  * sitemap.xml with every page and its translations, each dated `date` (YYYY-MM-DD, the build
  * date by default): the pages change only when a build deploys them.
  */
 export function sitemap({ date = new Date().toISOString().slice(0, 10) } = {}) {
-  const entries = LANGS.flatMap((lang) =>
-    TABS.map(
-      (tab) => `  <url>
-    <loc>${url(lang, tab)}</loc>
-    <lastmod>${date}</lastmod>
-${LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${url(l, tab)}" />`).join('\n')}
-  </url>`,
-    ),
+  const entry = (path, lastmod, alternates = {}) => `  <url>
+    <loc>${ORIGIN}${BASE}${path}</loc>
+    <lastmod>${lastmod}</lastmod>
+${Object.entries(alternates)
+  .map(
+    ([l, p]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${ORIGIN}${BASE}${p}" />\n`,
+  )
+  .join('')}  </url>`
+  const entries = translatedPages().flatMap((paths) =>
+    LANGS.map((lang) => entry(paths[lang], date, paths)),
   )
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">

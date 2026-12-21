@@ -205,6 +205,8 @@ const { text } = await withRetry(async () =>
 
 ## Сравнение с другими пакетами
 
+Это сравнение есть и [на сайте](https://nightlightmare.github.io/llmmend/ru/compare/): там таблица прокручивается на телефоне, а каждая сноска — ссылка.
+
 |                                                                  | llmmend    | jsonrepair | partial-json | best-effort-json-parser | eventsource-parser | ai          | @langchain/textsplitters |
 | ---------------------------------------------------------------- | ---------- | ---------- | ------------ | ----------------------- | ------------------ | ----------- | ------------------------ |
 | **JSON**                                                         |            |            |              |                         |                    |             |                          |

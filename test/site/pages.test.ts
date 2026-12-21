@@ -8,8 +8,8 @@ const pages = renderPages()
 const LIBRARIES = ['promisepilot', 'frontstash', 'russkit']
 
 describe('playground pages', () => {
-  it('are written for every language and tab', () => {
-    expect(Object.keys(pages).length).toBe(LANGS.length * TABS.length)
+  it('are written for every language and tab, and the comparison page', () => {
+    expect(Object.keys(pages).length).toBe(LANGS.length * (TABS.length + 1))
   })
 
   it.each(Object.entries(pages))('%s has the "More from nightlightmare" nav', (_key, html) => {

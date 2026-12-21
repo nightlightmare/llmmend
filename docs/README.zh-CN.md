@@ -205,6 +205,8 @@ const { text } = await withRetry(async () =>
 
 ## 与其他包对比
 
+此对比也发布在[网站上](https://nightlightmare.github.io/llmmend/zh-CN/compare/)：表格在手机上可滚动，每个脚注都是链接。
+
 |                                                      | llmmend    | jsonrepair | partial-json | best-effort-json-parser | eventsource-parser | ai          | @langchain/textsplitters |
 | ---------------------------------------------------- | ---------- | ---------- | ------------ | ----------------------- | ------------------ | ----------- | ------------------------ |
 | **JSON**                                             |            |            |              |                         |                    |             |                          |
