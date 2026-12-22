@@ -11,6 +11,7 @@
     ".github/ISSUE_TEMPLATE",
     "test/fixtures/chunk/estimates.json",
     "test/fixtures/chunk/chunks.json",
-    "site/public/google*.html"
+    "site/public/google*.html",
+    "test/scripts/__fixtures__"
   ]
 }
