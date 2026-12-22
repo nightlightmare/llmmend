@@ -5,10 +5,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { writePages } from '../../site/pages.mjs'
 
-export function renderPages() {
+export function renderPages(articles = []) {
   const dir = mkdtempSync(join(tmpdir(), 'llmmend-pages-'))
   try {
-    const inputs = writePages(join(dir, 'pages'), { version: '0.0.0-test', goatcounter: '' })
+    const inputs = writePages(join(dir, 'pages'), {
+      version: '0.0.0-test',
+      goatcounter: '',
+      articles,
+    })
     return Object.fromEntries(
       Object.entries(inputs).map(([key, file]) => [key, readFileSync(file, 'utf8')]),
     )
