@@ -28,4 +28,18 @@ describe('playground pages', () => {
     }
     expect(list).not.toContain('nightlightmare/llmmend')
   })
+
+  it.each(Object.entries(pages))(
+    '%s has the report button on the JSON and SSE tabs only (ADR 0016)',
+    (key, html) => {
+      const lang = html.match(/<html lang="([^"]+)"/)![1]!
+      const t = STRINGS[lang]! as { report: { button: string }; privacy: string }
+      const button = html.match(/<button id="report-button"[^>]*disabled>(.*?)<\/button>/)
+      const wanted = key.endsWith('-json') || key.endsWith('-sse')
+      expect(button?.[1]?.endsWith(`<span>${t.report.button}</span>`) ?? false).toBe(wanted)
+      expect(html.includes('id="report-button"')).toBe(wanted)
+      // The privacy note sits under the playground's input, so only tool pages carry it.
+      expect(html.includes(t.privacy)).toBe(!key.endsWith('-compare'))
+    },
+  )
 })

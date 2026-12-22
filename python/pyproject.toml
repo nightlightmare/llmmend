@@ -89,6 +89,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D"]
 "scripts/**" = ["D"]
+"compare/**" = ["D"]
 
 [tool.mypy]
 strict = true

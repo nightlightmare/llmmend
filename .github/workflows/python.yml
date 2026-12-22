@@ -53,6 +53,9 @@ jobs:
       - run: scripts/wheel_size.sh
       - run: scripts/smoke.sh 3.11
       - run: scripts/smoke.sh 3.14
+      # The "Compared with json-repair" table in README.md against its probes (promo design Q45).
+      # A separate uv project, not in the wheel; Dependabot bumps json-repair monthly.
+      - run: uv run --project compare --locked compare/check.py --check
 
   test:
     runs-on: ubuntu-latest

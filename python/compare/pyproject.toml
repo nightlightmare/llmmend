@@ -1,0 +1,15 @@
+# The probes behind the "Compared with json-repair" table in python/README.md (ADR 0017's pattern,
+# promo design Q45). Not part of the llmmend wheel: uv_build packages only src/llmmend.
+#   uv run python/compare/check.py            print the table
+#   uv run python/compare/check.py --check    fail when the README disagrees
+[project]
+name = "llmmend-compare"
+version = "0.0.0"
+requires-python = ">=3.14"
+dependencies = ["json-repair[schema]==0.64.10", "llmmend", "pydantic==2.14.4"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+llmmend = { path = "..", editable = true }

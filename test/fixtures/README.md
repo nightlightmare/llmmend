@@ -9,14 +9,14 @@ the paths from the repository root. A change here runs both CI workflows (`ci.ym
 
 ## What is here
 
-| Path           | What                                                                       |
-| -------------- | -------------------------------------------------------------------------- |
-| `llm-replies/` | Replies (`*.txt`) with their expected outcome (`*.expected.json`)          |
-| `cases/`       | Table-like call cases shared by both suites (format below)                 |
-| `sse/`         | Recorded and synthetic SSE streams, one directory per Provider             |
-| `errors/`      | Recorded provider error responses and the kind each must get               |
-| `chunk/`       | The chunk calibration corpus, token counts, and the generated parity files |
-| `messages/`    | Message shapes of each provider (TypeScript only for now)                  |
+| Path           | What                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------- |
+| `llm-replies/` | Replies (`*.txt`) with their expected outcome (`*.expected.json`)                     |
+| `cases/`       | Table-like call cases shared by both suites (format below)                            |
+| `sse/`         | Recorded and synthetic SSE streams, one directory per Provider (`contrib/`: reported) |
+| `errors/`      | Recorded provider error responses and the kind each must get                          |
+| `chunk/`       | The chunk calibration corpus, token counts, and the generated parity files            |
+| `messages/`    | Message shapes of each provider (TypeScript only for now)                             |
 
 The SSE event snapshots live next to their test, in `test/sse/__snapshots__/`; Python reads them
 there too.
@@ -32,6 +32,33 @@ there too.
   names to snake_case).
 - `repair-*` go through `repairJson` (Python: `repair_json`): `{ "value", "issues" }`, where
   `value` is the repaired JSON parsed back, or `{ "error" }` for the code of the error raised.
+
+### Reported cases
+
+An accepted "Broken reply" or "Broken stream" issue (the playground's "Report as a test case"
+button, [ADR 0016](../../docs/adr/0016-corpus-contributions-through-issue-forms.md)) becomes
+fixture files with a maintainer script:
+
+```sh
+node scripts/fixture-from-issue.mjs <issue number> [--force]
+```
+
+It reads the issue with `gh issue view`, splits the form's body by its `### <label>` headings and
+writes:
+
+- for a reply: `llm-replies/real-issue-<n>.txt` (the reply as GitHub stores it, `\n` line
+  endings), `.expected.json` (`{ "value", "issues": [] }` from the expected value, with the
+  `options` that differ from the defaults; fill in the Issue codes once the fix lands) and
+  `.meta.json` (`source`: the issue, `model`, `version`, `synthetic: false`). The `real-` prefix
+  puts it through both suites as it is;
+- for a stream: `sse/contrib/issue-<n>.sse` and `.meta.json` (`source`, `server`, `provider`,
+  `synthetic: false`). `providers.json` maps `contrib` to `auto`: the TypeScript suite reads each
+  stream with its meta's `provider` (detected when there is none) and snapshots it; the Python
+  suite reads it with `auto`, which `test/sse/auto.test.ts` keeps equal.
+
+It refuses to overwrite files without `--force`, an issue whose consent box is unchecked, and a
+reply without an expected value. Before committing, check every file for private data, then run
+`pnpm parity` (a new reply makes `chunk/estimates.json` stale), `pnpm format` and both suites.
 
 ### Error responses
 

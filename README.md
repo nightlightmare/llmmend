@@ -89,7 +89,7 @@ for await (const ev of streamLlm(res)) {
 }
 ```
 
-Supports Anthropic, Google Gemini, the OpenAI Responses API and OpenAI-compatible Chat Completions APIs (OpenAI, OpenRouter, Groq, Ollama, vLLM, LM Studio). The format is detected from the stream; pass `{ provider }` to skip that. Bring your own format with a 10-line adapter. `done` always arrives exactly once, last; mid-stream provider errors arrive as an `error` event, not an exception.
+Supports Anthropic, Google Gemini, the OpenAI Responses API and OpenAI-compatible Chat Completions APIs: OpenAI, OpenRouter, Groq and the [local servers](https://github.com/nightlightmare/llmmend/blob/main/docs/api.md#local-models-openai-compatible-servers) Ollama, llama.cpp server, LM Studio (from its docs; not yet recorded) and vLLM (from its source; not yet recorded). The format is detected from the stream; pass `{ provider }` to skip that. Bring your own format with a 10-line adapter. `done` always arrives exactly once, last; mid-stream provider errors arrive as an `error` event, not an exception.
 
 > **OpenAI usage:** pass `stream_options: { include_usage: true }` in the request, or OpenAI won't send token usage at all.
 

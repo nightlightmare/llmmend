@@ -6,7 +6,7 @@ Thanks for helping. The most useful contribution is often the smallest: a real m
 
 1. Paste the reply into the [playground](https://nightlightmare.github.io/llmmend/) (the SSE tab for a stream) and check what `llmmend` does with it. Everything runs in your browser.
 2. Open an issue:
-   - a **reply** that is extracted or repaired wrongly: the [Broken reply](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.md) template. Give the raw reply exactly as the model returned it, the call and options, the value you expected and what `llmmend` returned. The playground's Share button makes a link you can paste into the issue;
+   - a **reply** that is extracted or repaired wrongly: the [Broken reply](https://github.com/nightlightmare/llmmend/issues/new?template=broken-reply.yml) form. Give the raw reply exactly as the model returned it, the call and options, the value you expected and what `llmmend` returned. The playground's Share button makes a link you can paste into the issue;
    - a **stream** that is parsed wrongly, or anything else that does not work as documented: the [Bug report](https://github.com/nightlightmare/llmmend/issues/new?template=bug.md) template, with the raw SSE bytes (as `curl -N` prints them) in a code block, the Provider or server, the model, and the events you expected.
 
 Accepted replies and streams are committed to this public repository: remove keys, personal data and anything private first.
@@ -44,6 +44,7 @@ So a new or changed fixture changes both suites. Run `pnpm test` and `uv run pyt
 
 - **Replies** for `extractJson` live in `test/fixtures/llm-replies/`: a `.txt` with the raw reply and an `.expected.json` with the value and its `issues`. Name it after what it covers (`extract-…` for extraction, `repair-…` for repair).
 - **Streams** live in `test/fixtures/sse/<provider>/`. Recorded ones are made by `pnpm record` from the request descriptions in `fixtures/requests/`; see [fixtures/requests/README.md](https://github.com/nightlightmare/llmmend/blob/main/fixtures/requests/README.md) for recording, keys and the drift check. Recording needs API keys and costs a few cents, so a maintainer usually records; you can propose the request file.
+- **Reported** replies and streams become fixtures through `node scripts/fixture-from-issue.mjs <issue number>` (maintainers: it needs `gh`). It writes `test/fixtures/llm-replies/real-issue-<n>.*` or `test/fixtures/sse/contrib/issue-<n>.*` from the issue form and prints what to check before committing; see [test/fixtures/README.md](https://github.com/nightlightmare/llmmend/blob/main/test/fixtures/README.md#reported-cases).
 - Recorded fixtures (streams, and replies named `real-…`) have a `.meta.json` sidecar with the model and date (`synthetic: false`). A hand-written stream has one too, with `synthetic: true` and a `source` link.
 
 ## Changesets

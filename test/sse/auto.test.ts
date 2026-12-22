@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { LlmmendError, streamLlm } from '../../src/sse/index'
-import { byteStream, collectEvents, PROVIDERS, sseFixtures } from './fixtures'
+import { byteStream, collectEvents, expectInvariants, PROVIDERS, sseFixtures } from './fixtures'
 
 const encoder = new TextEncoder()
 
 // Every recorded and synthetic stream, with the Provider it was written for.
 // Shared with the Python suite: test/fixtures/sse/providers.json.
 const providers = PROVIDERS
-const fixtures = Object.entries(providers).flatMap(([dir, provider]) =>
-  sseFixtures(dir).map((f) => ({ name: `${dir}/${f.name}`, provider, bytes: f.bytes })),
+// The reported streams in contrib/ are read with their meta's provider, else detected.
+const fixtures = Object.keys(providers).flatMap((dir) =>
+  sseFixtures(dir).map((f) => ({ ...f, name: `${dir}/${f.name}` })),
 )
+// The reported streams the openai suite does not snapshot (it takes those read as 'openai').
+const contrib = fixtures.filter((f) => f.name.startsWith('contrib/') && f.provider !== 'openai')
 
 const sse = (...events: string[]): ReadableStream<Uint8Array> =>
   byteStream([encoder.encode(events.map((e) => `${e}\n\n`).join(''))])
@@ -17,9 +20,11 @@ const data = (payload: unknown): string => `data: ${JSON.stringify(payload)}`
 
 describe("provider: 'auto'", () => {
   it('covers every fixture directory', () => {
-    expect(new Set(fixtures.map((f) => f.name.split('/')[0]))).toEqual(
-      new Set(Object.keys(providers)),
-    )
+    // contrib/ ('auto') may be empty until the first reported stream is accepted.
+    const dirs = new Set(fixtures.map((f) => f.name.split('/')[0]))
+    const named = Object.keys(providers)
+    expect(named.filter((dir) => providers[dir] !== 'auto' && !dirs.has(dir))).toEqual([])
+    expect([...dirs].filter((dir) => !named.includes(dir as string))).toEqual([])
   })
 
   it.each(fixtures.map((f) => [f.name, f] as const))(
@@ -99,4 +104,23 @@ describe("provider: 'auto'", () => {
       { type: 'done', stopReason: 'unknown' },
     ])
   })
+})
+
+describe('reported streams (contrib/)', () => {
+  it('are read with a Provider their meta names, or detected', () => {
+    const names = ['auto', 'anthropic', 'openai', 'openai-responses', 'gemini']
+    for (const f of fixtures.filter((f) => f.name.startsWith('contrib/')))
+      expect(names).toContain(f.provider)
+  })
+
+  it.each(contrib.map((f) => [f.name, f] as const))(
+    '%s matches the snapshot and keeps the stream invariants',
+    async (name, { provider, bytes }) => {
+      const events = await collectEvents(byteStream([bytes]), { provider })
+      await expect(JSON.stringify(events, null, 2) + '\n').toMatchFileSnapshot(
+        `__snapshots__/${name}.json`,
+      )
+      expectInvariants(events)
+    },
+  )
 })

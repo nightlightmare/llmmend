@@ -297,7 +297,7 @@ DoneEvent(type='done', stop_reason='end', raw_stop_reason='stop', response_id=No
 
 ```
 
-`stream_llm(source, *, provider="auto")` 产生 LLM 事件。`provider` 可以是 `"auto"`（从流中检测格式）、`"anthropic"`、`"openai"`（Chat Completions，也适用于 OpenRouter、Groq、Ollama、vLLM、LM Studio）、`"openai-responses"`、`"gemini"` 或自定义适配器；每种读取什么，见 [`streamLlm`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.zh-CN.md#streamllm)。未知名称会抛出代码为 `unknown_provider` 的 `LlmmendError`。
+`stream_llm(source, *, provider="auto")` 产生 LLM 事件。`provider` 可以是 `"auto"`（从流中检测格式）、`"anthropic"`、`"openai"`（Chat Completions，也适用于 OpenRouter、Groq 和[本地服务器](https://github.com/nightlightmare/llmmend/blob/main/docs/api.zh-CN.md#本地模型兼容-openai-的服务器)）、`"openai-responses"`、`"gemini"` 或自定义适配器；每种读取什么，见 [`streamLlm`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.zh-CN.md#streamllm)。未知名称会抛出代码为 `unknown_provider` 的 `LlmmendError`。
 
 事件是不可变 dataclass，以 `type` 区分：
 
@@ -908,6 +908,29 @@ match extract_json(reply):
 - **错误**：`LlmmendError`（带 `code`）；`LlmmendJsonError`，同时也是 `ValueError`；以及用于响应不是 2xx 的流的 `LlmmendHttpError`（代码 `http_error`）。误用（例如 `model` 既不是模型也不可调用，或在 `safe_prompt` 中传入 `None`）会抛出 `TypeError`。
 - **单位**：`retry_after` 以秒为单位；`to_wire(error_class)` 给出 TypeScript 的 `retryAfter`，以毫秒为单位。价格和费用是普通的 `float`，不做舍入。
 - **提示词中的标量**按 Python 的写法输出（`True` 而不是 `true`）；容器以 JSON 输出，与 TypeScript 相同。
+
+## 与 json-repair 的比较
+
+[json-repair](https://github.com/mangiucugna/json_repair) 是 Python 中使用最广的 JSON 修复包。它能修复的损坏种类比 llmmend 多；llmmend 则能在完整回复中找到 JSON，说明修复了什么，并返回你的模型。
+
+|                                                | llmmend        | json-repair               |
+| ---------------------------------------------- | -------------- | ------------------------- |
+| 在正文、代码围栏和 `<think>` 块中找到 JSON     | 是             | 部分 ¹                    |
+| 修复引号、注释、尾随逗号、Python 常量          | 是             | 是                        |
+| 修复缺失的逗号和冒号、未加引号的值、多余的引号 | 10 个中 0 个 ² | 10 个中 9 个              |
+| 读取被截断的 JSON                              | 是             | 是                        |
+| 报告修复了什么                                 | 是             | 部分 ³                    |
+| 用 Pydantic 模型校验                           | 是             | 部分 ⁴                    |
+| 读取文件对象                                   | 否             | 是                        |
+| 依赖                                           | 0              | 0，使用 `[schema]` 时为 2 |
+| 导入时间，CPython 3.14                         | 70 毫秒        | 60 毫秒                   |
+
+1. 当 `<think>` 块里有花括号时：它返回所找到的全部对象组成的列表，包括思考内容中的对象。
+2. llmmend 返回 `unparseable` 和出错位置，而不是去猜测无法安全读取的文本。
+3. `logging=True` 返回解析器的说明，例如 "Found line comment"；单引号、Python 常量和尾随逗号不会留下说明。
+4. 使用 `[schema]` 附加依赖（jsonschema 和 pydantic）时，它按模型的 JSON Schema 修复并转换类型，但返回的是 `dict` 而不是模型，不匹配时抛出只带一条消息的 `ValueError`。
+
+于 2026-12-22 使用 json-repair 0.64.10 和 pydantic 2.14.4 在 CPython 3.14.10（Linux x86-64）上检查。每个单元格都来自一个探针，它用固定输入调用两个包：JSON 周围有正文的回复、带代码围栏的回复、带有含花括号的 `<think>` 块的回复；四种常见失误；十个以其他方式损坏、但只有一种明显读法的输入（缺少逗号或冒号、未加引号的值、未转义的内部引号、弯引号、括号不匹配、`.5`、`01`）；一个被截断的对象。"报告"一行对 json-repair 使用 `logging=True`。依赖先算必需的，再算每个附加依赖。导入时间是 `import llmmend.json` 和 `import json_repair` 的 `python -X importtime` 累计值，取 5 次运行的中位数。对于模型很少产生的损坏，json-repair 是更强的修复器，而且它能读取文件。`uv run python/compare/check.py` 会根据[探针](https://github.com/nightlightmare/llmmend/tree/main/python/compare)重新生成该表，新的 json-repair 版本改变任何单元格时 CI 都会失败。
 
 ## nightlightmare 的其他库
 

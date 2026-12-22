@@ -297,7 +297,7 @@ DoneEvent(type='done', stop_reason='end', raw_stop_reason='stop', response_id=No
 
 ```
 
-`stream_llm(source, *, provider="auto")` выдаёт LLM-события. `provider` — это `"auto"` (определить формат по потоку), `"anthropic"`, `"openai"` (Chat Completions, а также OpenRouter, Groq, Ollama, vLLM, LM Studio), `"openai-responses"`, `"gemini"` или свой адаптер; что читает каждый, описано в [`streamLlm`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.ru.md#streamllm). Неизвестное имя бросает `LlmmendError` с кодом `unknown_provider`.
+`stream_llm(source, *, provider="auto")` выдаёт LLM-события. `provider` — это `"auto"` (определить формат по потоку), `"anthropic"`, `"openai"` (Chat Completions, а также OpenRouter, Groq и [локальные серверы](https://github.com/nightlightmare/llmmend/blob/main/docs/api.ru.md#локальные-модели-серверы-совместимые-с-openai)), `"openai-responses"`, `"gemini"` или свой адаптер; что читает каждый, описано в [`streamLlm`](https://github.com/nightlightmare/llmmend/blob/main/docs/api.ru.md#streamllm). Неизвестное имя бросает `LlmmendError` с кодом `unknown_provider`.
 
 События — неизменяемые dataclass, различаются по `type`:
 
@@ -908,6 +908,29 @@ match extract_json(reply):
 - **Ошибки**: `LlmmendError` (с `code`); `LlmmendJsonError`, который ещё и `ValueError`; и `LlmmendHttpError` (код `http_error`) для потока, чей ответ не 2xx. Неверное использование, например `model`, который не модель и не вызываемый объект, или `None` в `safe_prompt`, бросает `TypeError`.
 - **Единицы**: `retry_after` — в секундах; `to_wire(error_class)` даёт `retryAfter` из TypeScript в миллисекундах. Цены и стоимости — обычные `float` без округления.
 - **Скаляры в промптах** записываются так, как их пишет Python (`True`, а не `true`); контейнеры — JSON, как в TypeScript.
+
+## Сравнение с json-repair
+
+[json-repair](https://github.com/mangiucugna/json_repair) — самый популярный пакет для починки JSON в Python. Он чинит больше видов поломок, чем llmmend; llmmend зато находит JSON в целом ответе, сообщает, что починил, и возвращает вашу модель.
+
+|                                                                             | llmmend   | json-repair           |
+| --------------------------------------------------------------------------- | --------- | --------------------- |
+| Находит JSON в тексте, блоках кода и блоках `<think>`                       | Да        | Частично ¹            |
+| Чинит кавычки, комментарии, висячие запятые, константы Python               | Да        | Да                    |
+| Чинит пропущенные запятые и двоеточия, значения без кавычек, лишние кавычки | 0 из 10 ² | 9 из 10               |
+| Читает оборванный JSON                                                      | Да        | Да                    |
+| Сообщает, что починил                                                       | Да        | Частично ³            |
+| Проверяет моделью Pydantic                                                  | Да        | Частично ⁴            |
+| Читает файловый объект                                                      | Нет       | Да                    |
+| Зависимости                                                                 | 0         | 0, или 2 с `[schema]` |
+| Время импорта, CPython 3.14                                                 | 70 мс     | 60 мс                 |
+
+1. Если в блоке `<think>` есть фигурные скобки, он возвращает список всех найденных объектов, включая те, что в рассуждениях.
+2. llmmend возвращает `unparseable` с позицией, а не угадывает текст, который не может прочитать надёжно.
+3. `logging=True` возвращает заметки парсера вроде "Found line comment"; одинарные кавычки, константы Python и висячие запятые заметок не оставляют.
+4. С дополнением `[schema]` (jsonschema и pydantic) он чинит и приводит типы по JSON Schema модели, но возвращает `dict`, а не модель, а несовпадение — это `ValueError` с одним сообщением.
+
+Проверено 2026-12-22 с json-repair 0.64.10 и pydantic 2.14.4 на CPython 3.14.10 (Linux x86-64). Каждая ячейка — результат пробы, которая вызывает оба пакета на фиксированных входах: ответ с текстом вокруг JSON, ответ с блоком кода и ответ с блоком `<think>`, в котором есть фигурные скобки; четыре частые ошибки; десять входов, сломанных иначе, но с одним очевидным прочтением (пропущенная запятая или двоеточие, значение без кавычек, неэкранированные кавычки внутри строки, «умные» кавычки, непарная скобка, `.5`, `01`); оборванный объект. Для строки «Сообщает» у json-repair включается `logging=True`. Зависимости — сначала обязательные, затем с каждым дополнением. Время импорта — накопленное время `python -X importtime` для `import llmmend.json` и `import json_repair`, медиана 5 запусков. Там, где текст сломан так, как модели ломают его редко, json-repair чинит лучше, и он умеет читать файлы. `uv run python/compare/check.py` воспроизводит таблицу по [пробам](https://github.com/nightlightmare/llmmend/tree/main/python/compare), а CI падает, когда новый релиз json-repair меняет ячейку.
 
 ## Другие библиотеки nightlightmare
 

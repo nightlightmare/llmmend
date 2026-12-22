@@ -16,12 +16,42 @@ export const PROVIDERS: Record<string, Exclude<Provider, object>> = JSON.parse(
 export const dirsOf = (provider: string): string[] =>
   Object.keys(PROVIDERS).filter((dir) => PROVIDERS[dir] === provider)
 
-/** The recorded and synthetic streams of one fixture directory, by case name. */
-export function sseFixtures(dir: string): { name: string; bytes: Uint8Array }[] {
-  return [...fixtureDir(`sse/${dir}`)]
+/**
+ * The recorded and synthetic streams of one fixture directory, by case name, with the Provider
+ * each is read with. A directory mapped to 'auto' (`contrib/`, streams from report issues, ADR
+ * 0016) holds streams of any Provider: each is read with its meta's `provider`, else detected.
+ */
+export function sseFixtures(
+  dir: string,
+): { name: string; provider: Exclude<Provider, object>; bytes: Uint8Array }[] {
+  const files = fixtureDir(`sse/${dir}`)
+  return [...files]
     .filter(([f]) => f.endsWith('.sse'))
-    .map(([f, text]) => ({ name: f.slice(0, -'.sse'.length), bytes: encoder.encode(text) }))
+    .map(([f, text]) => {
+      const name = f.slice(0, -'.sse'.length)
+      let provider = PROVIDERS[dir] ?? 'auto'
+      if (provider === 'auto') {
+        const meta = JSON.parse(files.get(`${name}.meta.json`) ?? '{}') as {
+          provider?: Exclude<Provider, object>
+        }
+        provider = meta.provider ?? 'auto'
+      }
+      return { name, provider, bytes: encoder.encode(text) }
+    })
 }
+
+/**
+ * Every stream read with `provider`, named `<directory>/<case>`: those of its directories and
+ * those of `contrib/` whose meta names it.
+ */
+export const fixturesOf = (
+  provider: string,
+): { name: string; provider: Exclude<Provider, object>; bytes: Uint8Array }[] =>
+  Object.keys(PROVIDERS).flatMap((dir) =>
+    sseFixtures(dir)
+      .filter((f) => f.provider === provider)
+      .map((f) => ({ ...f, name: `${dir}/${f.name}` })),
+  )
 
 export function byteStream(chunks: Uint8Array[]): ReadableStream<Uint8Array> {
   return new ReadableStream({
