@@ -909,6 +909,29 @@ match extract_json(reply):
 - **Units**: `retry_after` is in seconds; `to_wire(error_class)` gives TypeScript's `retryAfter` in milliseconds. Prices and costs are plain `float`s, unrounded.
 - **Scalars in prompts** are written as Python writes them (`True`, not `true`); containers are JSON, as in TypeScript.
 
+## Compared with json-repair
+
+[json-repair](https://github.com/mangiucugna/json_repair) is the most used JSON repair package for Python. It repairs more kinds of broken text than llmmend does; llmmend finds the JSON in a whole reply, says what it repaired and returns your model.
+
+|                                                                  | llmmend   | json-repair             |
+| ---------------------------------------------------------------- | --------- | ----------------------- |
+| Finds JSON in prose, code fences and `<think>` blocks            | Yes       | Partly ¹                |
+| Repairs quotes, comments, trailing commas, Python constants      | Yes       | Yes                     |
+| Repairs missing commas and colons, unquoted values, stray quotes | 0 of 10 ² | 9 of 10                 |
+| Reads truncated JSON                                             | Yes       | Yes                     |
+| Reports what was repaired                                        | Yes       | Partly ³                |
+| Validates with a Pydantic model                                  | Yes       | Partly ⁴                |
+| Reads a file object                                              | No        | Yes                     |
+| Dependencies                                                     | 0         | 0, or 2 with `[schema]` |
+| Import time, CPython 3.14                                        | 70 ms     | 60 ms                   |
+
+1. A `<think>` block with braces in it: it returns a list of every object it found, the thinking's included.
+2. llmmend returns `unparseable` with the position rather than guess at text it cannot read safely.
+3. `logging=True` returns parser notes such as "Found line comment"; single quotes, Python constants and trailing commas leave no note.
+4. With the `[schema]` extra (jsonschema and pydantic) it repairs and coerces against the model's JSON Schema, but returns a `dict`, not the model, and a mismatch is a `ValueError` with one message.
+
+Checked on 2026-12-22 with json-repair 0.64.10 and pydantic 2.14.4, on CPython 3.14.10 (Linux x86-64). Each cell comes from a probe that calls both packages on fixed inputs: a reply with prose around the JSON, one with a code fence and one with a `<think>` block that has braces in it; the four common slips; ten inputs broken in other ways, each with one obvious reading (a missing comma or colon, an unquoted value, unescaped inner quotes, smart quotes, a mismatched bracket, `.5`, `01`); a cut-off object. "Reports" asks json-repair for `logging=True`. Dependencies are the required ones, then with each extra. Import time is `python -X importtime` for `import llmmend.json` and `import json_repair`, cumulative, the median of 5 runs. Where the text is broken in ways models rarely produce, json-repair is the stronger repairer, and it reads files. `uv run python/compare/check.py` reproduces the table from [the probes](https://github.com/nightlightmare/llmmend/tree/main/python/compare), and CI fails when a new json-repair release changes a cell.
+
 ## More from nightlightmare
 
 - [promisepilot](https://github.com/nightlightmare/promisepilot): retry, limiter, debounce, circuit breaker and fetch, AbortSignal-first, zero dependencies
