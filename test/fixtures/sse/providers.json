@@ -1,5 +1,6 @@
 {
   "anthropic": "anthropic",
+  "contrib": "auto",
   "gemini": "gemini",
   "llamacpp": "openai",
   "ollama": "openai",

@@ -61,14 +61,14 @@ const options = [
     'select, input, textarea:not(#input)',
   ),
 ].filter((element) => element !== sample)
+const values = () => Object.fromEntries(options.map((element) => [element.id, element.value]))
 
 let latest = 0
 async function render() {
   const run = ++latest
-  const values = Object.fromEntries(options.map((element) => [element.id, element.value]))
   let result: Node
   try {
-    result = await tool.render(input.value, values, t)
+    result = await tool.render(input.value, values(), t)
   } catch (error) {
     result = document.createTextNode(String(error))
   }
@@ -90,19 +90,23 @@ function apply(state: State) {
 
 const shared = await decodeState(location.hash)
 apply(shared ?? { input: tool.samples[sample.value] ?? '', options: {} })
+const status = document.getElementById('share-status')!
+const reportButton = document.getElementById('report-button') as HTMLButtonElement | null
+const syncReport = reportButton
+  ? tool.report?.({ button: reportButton, status, input, values, t })
+  : undefined
 input.addEventListener('input', soon)
 for (const element of options) element.addEventListener('input', soon)
 sample.addEventListener('change', () => {
   input.value = tool.samples[sample.value] ?? ''
+  syncReport?.()
   void render()
 })
 
-const status = document.getElementById('share-status')!
 const share = document.getElementById('share')!
 let shareTimer: ReturnType<typeof setTimeout> | undefined
 share.addEventListener('click', async () => {
-  const values = Object.fromEntries(options.map((element) => [element.id, element.value]))
-  const hash = await encodeState({ input: input.value, options: values })
+  const hash = await encodeState({ input: input.value, options: values() })
   if (!hash) {
     status.classList.remove('sr-only')
     status.textContent = t.tooLong

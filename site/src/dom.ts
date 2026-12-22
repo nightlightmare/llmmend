@@ -1,9 +1,19 @@
+import type { ReportPage, SecretKind } from './report'
+
 /** The strings a page embeds for its own language (site/i18n.mjs), as far as the scripts use them. */
 export interface Strings {
   lang: string
   tab: 'json' | 'sse' | 'chunk' | 'prompt' | 'cost' | 'retry' | 'messages'
+  /** The package version the site was built from. */
+  version: string
   copied: string
   tooLong: string
+  report: Record<
+    'button' | 'title' | 'body' | 'streamNote' | 'open' | 'cancel' | 'tooLong' | 'copyFailed',
+    string
+  > & {
+    secrets: Record<SecretKind, string>
+  }
   json: Record<
     'schemaInvalid' | 'value' | 'issues' | 'noIssues' | 'raw' | 'schemaIssues' | 'ok' | 'failed',
     string
@@ -37,6 +47,11 @@ export interface Strings {
 export interface Tool {
   samples: Record<string, string>
   render(input: string, options: Record<string, string>, t: Strings): Node | Promise<Node>
+  /**
+   * Wires the "Report as a test case" button, on the tabs that have one (JSON, SSE). Returns
+   * what to call when the page sets the input without an input event.
+   */
+  report?: (page: ReportPage) => () => void
 }
 
 type Child = Node | string | false | null | undefined

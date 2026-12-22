@@ -21,6 +21,7 @@ const FILES = {
   share: lucide('share-2'),
   check: lucide('check'),
   chevron: lucide('chevron-down'),
+  flag: lucide('flag'),
   ...Object.fromEntries(THEMES.map((theme) => [theme.id, theme.file])),
 }
 

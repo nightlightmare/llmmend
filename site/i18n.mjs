@@ -51,7 +51,8 @@ export const STRINGS = {
       messages:
         'Paste a message array from Anthropic, OpenAI Chat Completions, OpenAI Responses or Gemini and a token budget: see which messages stay, which are dropped, and each one’s tokens, without parting a tool call from its result.',
     },
-    privacy: 'Everything runs in your browser: what you paste is never sent anywhere.',
+    privacy:
+      'Everything runs in your browser: what you paste is never sent anywhere, unless you choose to report it as a GitHub issue.',
     analytics: 'A cookie-free counter (GoatCounter) records page visits, never what you paste.',
     input: 'Input',
     output: 'Result',
@@ -59,6 +60,26 @@ export const STRINGS = {
     share: 'Share',
     copied: 'Link copied',
     tooLong: 'Too long for a link: attach the text to the issue instead',
+    report: {
+      button: 'Report as a test case',
+      title: 'Report as a public GitHub issue',
+      body: 'This opens a new issue in the llmmend repository on github.com, prefilled with your input, the options and the result. The issue is public, and accepted inputs become test fixtures in the repository under the MIT license. Remove keys, names, emails and anything else private before you submit it.',
+      streamNote: 'A stream can contain an echo of your prompt, ids and tool arguments.',
+      secrets: {
+        'openai-key': 'The input seems to contain an OpenAI API key (sk-…).',
+        'anthropic-key': 'The input seems to contain an Anthropic API key (sk-ant-…).',
+        'aws-key': 'The input seems to contain an AWS access key (AKIA…).',
+        'google-key': 'The input seems to contain a Google API key (AIza…).',
+        'github-token': 'The input seems to contain a GitHub token (ghp_…, github_pat_…).',
+        'private-key': 'The input seems to contain a private key (-----BEGIN …).',
+        email: 'The input seems to contain an email address.',
+      },
+      open: 'Open the issue',
+      cancel: 'Cancel',
+      tooLong: 'Too long for a link: your input is in the clipboard, paste it into the form',
+      copyFailed:
+        'Too long for a link, and the clipboard is blocked: copy your input and paste it into the form',
+    },
     json: {
       samples: {
         fence: 'Code fence and prose',
@@ -240,7 +261,8 @@ export const STRINGS = {
       messages:
         'Вставьте массив сообщений Anthropic, OpenAI Chat Completions, OpenAI Responses или Gemini и бюджет токенов: увидите, какие сообщения остаются, какие отброшены, и токены каждого, причём вызов инструмента не отделяется от его результата.',
     },
-    privacy: 'Всё работает в браузере: то, что вы вставили, никуда не отправляется.',
+    privacy:
+      'Всё работает в браузере: то, что вы вставили, никуда не отправляется, если только вы сами не решите сообщить об этом в issue на GitHub.',
     analytics:
       'Счётчик без cookie (GoatCounter) учитывает посещения страниц, но никогда не то, что вы вставили.',
     input: 'Ввод',
@@ -249,6 +271,27 @@ export const STRINGS = {
     share: 'Поделиться',
     copied: 'Ссылка скопирована',
     tooLong: 'Слишком длинно для ссылки: приложите текст к issue',
+    report: {
+      button: 'Сообщить как тест-кейс',
+      title: 'Сообщить в публичном issue на GitHub',
+      body: 'Откроется новый issue в репозитории llmmend на github.com, заполненный вашим вводом, параметрами и результатом. Issue публичный, а принятые входные данные становятся тестовыми фикстурами в репозитории под лицензией MIT. Перед отправкой удалите ключи, имена, адреса почты и всё остальное личное.',
+      streamNote:
+        'Поток может содержать эхо вашего промпта, идентификаторы и аргументы вызовов инструментов.',
+      secrets: {
+        'openai-key': 'Похоже, во вводе есть API-ключ OpenAI (sk-…).',
+        'anthropic-key': 'Похоже, во вводе есть API-ключ Anthropic (sk-ant-…).',
+        'aws-key': 'Похоже, во вводе есть ключ доступа AWS (AKIA…).',
+        'google-key': 'Похоже, во вводе есть API-ключ Google (AIza…).',
+        'github-token': 'Похоже, во вводе есть токен GitHub (ghp_…, github_pat_…).',
+        'private-key': 'Похоже, во вводе есть закрытый ключ (-----BEGIN …).',
+        email: 'Похоже, во вводе есть адрес электронной почты.',
+      },
+      open: 'Открыть issue',
+      cancel: 'Отмена',
+      tooLong: 'Слишком длинно для ссылки: ввод скопирован в буфер обмена, вставьте его в форму',
+      copyFailed:
+        'Слишком длинно для ссылки, а доступ к буферу обмена закрыт: скопируйте ввод и вставьте его в форму',
+    },
     json: {
       samples: {
         fence: 'Блок кода и текст',
@@ -430,7 +473,8 @@ export const STRINGS = {
       messages:
         '粘贴来自 Anthropic、OpenAI Chat Completions、OpenAI Responses 或 Gemini 的消息数组和 token 预算：查看哪些消息保留、哪些被丢弃，以及每条消息的 token 数，工具调用不会与其结果分开。',
     },
-    privacy: '一切都在浏览器中运行：粘贴的内容不会发送到任何地方。',
+    privacy:
+      '一切都在浏览器中运行：粘贴的内容不会发送到任何地方，除非你选择把它作为 GitHub issue 报告。',
     analytics: '无 cookie 的计数器（GoatCounter）只记录页面访问，从不记录你粘贴的内容。',
     input: '输入',
     output: '结果',
@@ -438,6 +482,25 @@ export const STRINGS = {
     share: '分享',
     copied: '链接已复制',
     tooLong: '内容太长，无法放进链接：请把文本附在 issue 中',
+    report: {
+      button: '报告为测试用例',
+      title: '作为公开的 GitHub issue 报告',
+      body: '这会在 github.com 上的 llmmend 仓库中打开一个新 issue，并预先填好你的输入、选项和结果。issue 是公开的，被接受的输入会以 MIT 许可证成为仓库中的测试用例。提交前请删除密钥、姓名、邮箱以及其他任何私密内容。',
+      streamNote: '流中可能包含你的提示词回显、各种 ID 和工具调用参数。',
+      secrets: {
+        'openai-key': '输入中似乎包含 OpenAI API 密钥（sk-…）。',
+        'anthropic-key': '输入中似乎包含 Anthropic API 密钥（sk-ant-…）。',
+        'aws-key': '输入中似乎包含 AWS 访问密钥（AKIA…）。',
+        'google-key': '输入中似乎包含 Google API 密钥（AIza…）。',
+        'github-token': '输入中似乎包含 GitHub 令牌（ghp_…、github_pat_…）。',
+        'private-key': '输入中似乎包含私钥（-----BEGIN …）。',
+        email: '输入中似乎包含电子邮件地址。',
+      },
+      open: '打开 issue',
+      cancel: '取消',
+      tooLong: '内容太长，无法放进链接：输入已复制到剪贴板，请粘贴到表单中',
+      copyFailed: '内容太长，无法放进链接，且剪贴板被阻止：请自行复制输入并粘贴到表单中',
+    },
     json: {
       samples: {
         fence: '代码块和正文',

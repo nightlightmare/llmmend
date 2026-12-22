@@ -9,6 +9,9 @@ export const ORIGIN = 'https://nightlightmare.github.io'
 export const BASE = '/llmmend/'
 const REPO = 'https://github.com/nightlightmare/llmmend'
 
+/** The tabs with a "Report as a test case" button (promo design Q2, ADR 0016). */
+export const REPORT_TABS = ['json', 'sse']
+
 /** The page's path below BASE: English at the root, tabs other than JSON in subfolders. */
 export const pagePath = (lang, tab) =>
   `${lang === 'en' ? '' : `${lang}/`}${tab === 'json' ? '' : `${tab}/`}`
@@ -82,6 +85,7 @@ const tools = {
         ['openrouter-reasoning', 'OpenRouter: reasoning'],
         ['responses-refusal', 'OpenAI Responses: refusal'],
         ['gemini-max-tokens', 'Gemini: cut off by max tokens'],
+        ['llamacpp-reasoning', 'llama.cpp server: reasoning'],
       ])}${select('provider', t.sse.provider, [
         ['auto', t.sse.auto],
         ['anthropic', 'anthropic'],
@@ -165,7 +169,7 @@ function page(lang, tab, { version, goatcounter }) {
   const alternates = LANGS.map(
     (l) => `<link rel="alternate" hreflang="${l}" href="${url(l, tab)}" />`,
   ).join('\n    ')
-  const strings = JSON.stringify({ ...t, lang, tab }).replace(/</g, '\\u003c')
+  const strings = JSON.stringify({ ...t, lang, tab, version }).replace(/</g, '\\u003c')
   const jsonLd = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
@@ -241,7 +245,12 @@ function page(lang, tab, { version, goatcounter }) {
         <section>
           <div class="pane-head">
             <h2><label for="input">${escape(t.input)}</label></h2>
-            <button id="share" class="icon-button" type="button" aria-label="${escape(t.share)}" title="${escape(t.share)}">${icon('share', 'i-share')}${icon('check', 'i-check')}</button>
+            <button id="share" class="icon-button" type="button" aria-label="${escape(t.share)}" title="${escape(t.share)}">${icon('share', 'i-share')}${icon('check', 'i-check')}</button>${
+              REPORT_TABS.includes(tab)
+                ? `
+            <button id="report-button" class="text-button" type="button" disabled>${icon('flag')}<span>${escape(t.report.button)}</span></button>`
+                : ''
+            }
             <span id="share-status" role="status"></span>
           </div>
           <textarea id="input" rows="18" spellcheck="false"></textarea>
