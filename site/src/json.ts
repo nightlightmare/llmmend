@@ -1,6 +1,7 @@
 import { extractJson, type ExtractOptions } from 'llmmend/json'
 import { block, h, json, pre, type Tool } from './dom'
 import { jsonSchema } from './json-schema'
+import { type Fields, mountReport } from './report'
 
 const samples: Record<string, string> = {
   fence:
@@ -20,23 +21,57 @@ function describe(issue: Record<string, unknown>): string {
   return details.length ? `${String(code)} (${details.join(', ')})` : String(code)
 }
 
+type Options = Required<ExtractOptions<unknown>>
+
+/** The options from the page, or 'invalid' when the schema field holds no valid JSON. */
+function parse(options: Record<string, string>): {
+  call: { pick: string; repair: string; expect: string; schema?: unknown }
+  extract: ExtractOptions<unknown> | 'invalid'
+} {
+  const call: { pick: string; repair: string; expect: string; schema?: unknown } = {
+    pick: options.pick ?? 'last',
+    repair: options.repair ?? 'full',
+    expect: options.expect ?? 'any',
+  }
+  const extract: ExtractOptions<unknown> = {
+    pick: call.pick as Options['pick'],
+    repair: call.repair as Options['repair'],
+    expect: call.expect as Options['expect'],
+  }
+  const schemaText = options.schema?.trim()
+  if (!schemaText) return { call, extract }
+  try {
+    call.schema = JSON.parse(schemaText)
+  } catch {
+    call.schema = schemaText
+    return { call, extract: 'invalid' }
+  }
+  extract.schema = jsonSchema(call.schema as Parameters<typeof jsonSchema>[0])
+  return { call, extract }
+}
+
+const pretty = (value: unknown) => JSON.stringify(value, null, 2)
+
+/** The report's `call` (the options as JSON) and `actual` (what llmmend returned, as JSON). */
+export function reportFields(input: string, options: Record<string, string>): Fields {
+  const { call, extract } = parse(options)
+  if (extract === 'invalid') return { call: pretty(call) }
+  const res = extractJson(input, extract)
+  const { ok, issues } = res
+  const actual = ok
+    ? { ok, value: res.value, issues }
+    : res.error === 'schema_mismatch'
+      ? { ok, error: res.error, value: res.value, issues, schemaIssues: res.schemaIssues }
+      : { ok, error: res.error, issues }
+  return { call: pretty(call), actual: pretty(actual) }
+}
+
 export const tool: Tool = {
   samples,
+  report: (page) => mountReport('broken-reply', reportFields, page),
   render(input, options, t) {
-    type Options = Required<ExtractOptions<unknown>>
-    const extract: ExtractOptions<unknown> = {
-      pick: (options.pick ?? 'last') as Options['pick'],
-      repair: (options.repair ?? 'full') as Options['repair'],
-      expect: (options.expect ?? 'any') as Options['expect'],
-    }
-    const schemaText = options.schema?.trim()
-    if (schemaText) {
-      try {
-        extract.schema = jsonSchema(JSON.parse(schemaText))
-      } catch {
-        return h('p', { class: 'error' }, t.json.schemaInvalid)
-      }
-    }
+    const { extract } = parse(options)
+    if (extract === 'invalid') return h('p', { class: 'error' }, t.json.schemaInvalid)
     const res = extractJson(input, extract)
     const issues = block(
       t.json.issues,

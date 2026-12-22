@@ -9,7 +9,8 @@ const coverage = process.argv.includes('--coverage')
 export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
-    exclude: coverage ? ['test/**/*.perf.test.ts'] : [],
+    // test/webkit/ needs a browser: `pnpm test:webkit` runs it.
+    exclude: [...(coverage ? ['test/**/*.perf.test.ts'] : []), 'test/webkit/**'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
