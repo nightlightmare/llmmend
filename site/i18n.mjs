@@ -204,6 +204,21 @@ export const STRINGS = {
       exchange: 'Tool exchange',
       note: 'Token counts are estimates; pass countTokens or countMessage in code for exact counts. keep-system never drops system and developer messages; drop-oldest may. In code: trimHistory and estimateMessageTokens from llmmend/messages.',
     },
+    compare: {
+      footer: 'Compare',
+      title:
+        'llmmend vs jsonrepair, partial-json, eventsource-parser, the AI SDK and LangChain splitters',
+      h1: 'llmmend compared with other packages',
+      description:
+        'What llmmend, jsonrepair, partial-json, best-effort-json-parser, eventsource-parser, the AI SDK and LangChain text splitters do with LLM replies, streams and chunks, row by row, with sizes.',
+      intro:
+        'Each row is a task from working with LLM replies, and each cell comes from a probe that calls the package on fixed inputs, so the table is re-checked when a new version comes out. The notes under the table explain every “Partly”.',
+      caption: 'llmmend and other packages, task by task',
+      region: 'Comparison table (scrolls sideways)',
+      note: 'Note',
+      back: 'Back to the table',
+    },
+    articles: 'Articles',
     footer: 'Source, docs and issues',
     more: {
       title: 'More from nightlightmare',
@@ -417,6 +432,20 @@ export const STRINGS = {
       exchange: 'Обмен с инструментом',
       note: 'Число токенов — оценка; для точного счёта передайте countTokens или countMessage в коде. keep-system никогда не отбрасывает сообщения system и developer; drop-oldest может. В коде: trimHistory и estimateMessageTokens из llmmend/messages.',
     },
+    compare: {
+      footer: 'Сравнение',
+      title: 'llmmend и jsonrepair, partial-json, eventsource-parser, AI SDK и сплиттеры LangChain',
+      h1: 'llmmend в сравнении с другими пакетами',
+      description:
+        'Что делают llmmend, jsonrepair, partial-json, best-effort-json-parser, eventsource-parser, AI SDK и сплиттеры текста LangChain с ответами LLM, стримами и чанками, построчно и с размерами.',
+      intro:
+        'Каждая строка — задача из работы с ответами LLM, а каждая ячейка — результат пробы, которая вызывает пакет на фиксированных входных данных, так что таблица перепроверяется с выходом новой версии. Сноски под таблицей объясняют каждое «Частично».',
+      caption: 'llmmend и другие пакеты по задачам',
+      region: 'Таблица сравнения (прокручивается вбок)',
+      note: 'Сноска',
+      back: 'Назад к таблице',
+    },
+    articles: 'Статьи (на английском)',
     footer: 'Исходники, документация и issues',
     more: {
       title: 'Другие библиотеки nightlightmare',
@@ -625,6 +654,21 @@ export const STRINGS = {
       exchange: '工具交互',
       note: 'token 数为估算值；需要精确计数时，请在代码中传入 countTokens 或 countMessage。keep-system 从不丢弃 system 和 developer 消息；drop-oldest 可能会丢弃。代码中使用 llmmend/messages 的 trimHistory 和 estimateMessageTokens。',
     },
+    compare: {
+      footer: '对比',
+      title:
+        'llmmend 对比 jsonrepair、partial-json、eventsource-parser、AI SDK 和 LangChain 分割器',
+      h1: 'llmmend 与其他包对比',
+      description:
+        'llmmend、jsonrepair、partial-json、best-effort-json-parser、eventsource-parser、AI SDK 和 LangChain 文本分割器如何处理 LLM 回复、流和分块：逐行对比，附体积。',
+      intro:
+        '每一行是处理 LLM 回复时的一项任务，每个单元格都来自一个用固定输入调用该包的探针，因此每当有新版本发布，表格都会重新检查。表格下方的脚注解释了每个“部分”。',
+      caption: 'llmmend 与其他包：逐项任务对比',
+      region: '对比表（可横向滚动）',
+      note: '脚注',
+      back: '返回表格',
+    },
+    articles: '文章（英文）',
     footer: '源码、文档和 issue',
     more: {
       title: 'nightlightmare 的其他库',

@@ -8,8 +8,8 @@ const pages = renderPages()
 const LIBRARIES = ['promisepilot', 'frontstash', 'russkit']
 
 describe('playground pages', () => {
-  it('are written for every language and tab', () => {
-    expect(Object.keys(pages).length).toBe(LANGS.length * TABS.length)
+  it('are written for every language and tab, and the comparison page', () => {
+    expect(Object.keys(pages).length).toBe(LANGS.length * (TABS.length + 1))
   })
 
   it.each(Object.entries(pages))('%s has the "More from nightlightmare" nav', (_key, html) => {
@@ -38,7 +38,8 @@ describe('playground pages', () => {
       const wanted = key.endsWith('-json') || key.endsWith('-sse')
       expect(button?.[1]?.endsWith(`<span>${t.report.button}</span>`) ?? false).toBe(wanted)
       expect(html.includes('id="report-button"')).toBe(wanted)
-      expect(html).toContain(t.privacy)
+      // The privacy note sits under the playground's input, so only tool pages carry it.
+      expect(html.includes(t.privacy)).toBe(!key.endsWith('-compare'))
     },
   )
 })

@@ -205,6 +205,8 @@ const { text } = await withRetry(async () =>
 
 ## Compared with other packages
 
+This comparison is also [on the site](https://nightlightmare.github.io/llmmend/compare/), where the table scrolls on a phone and each note is a link.
+
 |                                                             | llmmend    | jsonrepair | partial-json | best-effort-json-parser | eventsource-parser | ai          | @langchain/textsplitters |
 | ----------------------------------------------------------- | ---------- | ---------- | ------------ | ----------------------- | ------------------ | ----------- | ------------------------ |
 | **JSON**                                                    |            |            |              |                         |                    |             |                          |

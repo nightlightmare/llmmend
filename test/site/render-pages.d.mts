@@ -1,2 +1,4 @@
 // Types of render-pages.mjs.
-export function renderPages(): Record<string, string>
+import type { Article } from '../../site/articles.mjs'
+
+export function renderPages(articles?: Article[]): Record<string, string>
