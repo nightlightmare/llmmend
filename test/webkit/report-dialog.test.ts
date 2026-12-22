@@ -1,11 +1,13 @@
 // The report dialog in WebKit (promo design Q6, Q8, Q12): it opens from the button with focus on
-// its heading, Escape and Cancel close it, and focus returns to the button.
+// its heading, Escape and Cancel close it, and focus returns to the button. The SSE tab (#147)
+// gets the same dialog for the stream form.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { STRINGS } from '../../site/i18n.mjs'
 import type { Strings } from '../../site/src/dom'
 import { tool as jsonTool } from '../../site/src/json'
 import { mountReport } from '../../site/src/report'
+import { tool as sseTool } from '../../site/src/sse'
 
 const t = { ...STRINGS.en, lang: 'en', tab: 'json', version: '0.0.0-test' } as unknown as Strings
 
@@ -129,5 +131,55 @@ describe('report dialog', () => {
     await expect
       .poll(() => page.status.textContent)
       .toMatch(new RegExp(`^(${t.report.tooLong}|${t.report.copyFailed})$`))
+  })
+})
+
+describe('report dialog on the SSE tab', () => {
+  const stream =
+    'data: {"choices":[{"index":0,"delta":{"content":"Hi"},"finish_reason":null}]}\n\n' +
+    'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n'
+  const mountSse = () =>
+    sseTool.report!({
+      button: page.button,
+      status: page.status,
+      input: page.input,
+      values: () => ({ provider: 'openai' }),
+      t,
+      open: (url) => page.opened.push(url),
+    })
+
+  it('opens from the button with the stream note; Escape closes it and focus returns', async () => {
+    mountSse()
+    expect(page.button.disabled).toBe(true)
+    await type(stream)
+    page.button.focus()
+    await openDialog()
+    expect(document.activeElement).toBe(dialog().querySelector('h2'))
+    expect(dialog().textContent).toContain(t.report.streamNote)
+    await userEvent.keyboard('{Escape}')
+    await expect.poll(() => dialog().open).toBe(false)
+    expect(document.activeElement).toBe(page.button)
+  })
+
+  it('"Open the issue" opens the prefilled stream form', async () => {
+    mountSse()
+    await type(stream)
+    await openDialog()
+    await userEvent.click(dialog().querySelector('.primary')!)
+    const query = new URL(page.opened[0]!).searchParams
+    expect(query.get('template')).toBe('broken-stream.yml')
+    expect(query.get('stream')).toBe(stream)
+    expect(query.get('provider')).toBe('openai')
+    expect(query.get('actual')).toMatch(/^stop: end \(stop\)\nevents: text 1, done 1$/)
+    expect(query.get('version')).toBe('0.0.0-test')
+    expect(query.has('server')).toBe(false)
+    expect(query.has('labels')).toBe(false)
+  })
+
+  it('the JSON dialog has no stream note', async () => {
+    mount()
+    await type('{"a": 1')
+    await openDialog()
+    expect(dialog().textContent).not.toContain(t.report.streamNote)
   })
 })

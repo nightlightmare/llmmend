@@ -138,6 +138,7 @@ export function mountReport(
     { id: 'report', 'aria-labelledby': 'report-title' },
     heading,
     h('p', {}, s.body),
+    form === 'broken-stream' && h('p', {}, s.streamNote),
     warnings,
     h('div', { class: 'report-actions' }, cancel, go),
   ) as HTMLDialogElement

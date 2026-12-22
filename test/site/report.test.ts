@@ -1,6 +1,8 @@
 // The playground's "Report as a test case" URL builder and secret check (promo design Q4–Q6,
 // ADR 0016). The dialog itself is tested in WebKit (test/webkit/report-dialog.test.ts).
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { reportFields as sseFields } from '../../site/src/sse'
 import { FORMS, MAX_URL, reportUrl, SECRET_KINDS, secretKinds } from '../../site/src/report'
 
 const BASE = 'https://github.com/nightlightmare/llmmend/issues/new?'
@@ -166,5 +168,55 @@ describe('secretKinds', () => {
     secretKinds(`${'a'.repeat(200_000)}@${'b-'.repeat(100_000)}`)
     secretKinds('a.'.repeat(200_000))
     expect(performance.now() - start).toBeLessThan(1000)
+  })
+})
+
+describe('the SSE tab’s report fields', () => {
+  const ollama = readFileSync(
+    new URL('../fixtures/sse/ollama/tool-calls.sse', import.meta.url),
+    'utf8',
+  )
+
+  it('sends the provider chosen and what llmmend returned, and leaves server empty', async () => {
+    const fields = await sseFields(ollama, { provider: 'openai' })
+    expect(Object.keys(fields).sort()).toEqual(['actual', 'provider'])
+    expect(fields.provider).toBe('openai')
+    expect(fields.actual).toMatch(/^stop: tool_use \(tool_calls\)$/m)
+    expect(fields.actual).toMatch(/^events: .*tool_call_start 2, .*done 1$/m)
+  })
+
+  it('defaults to auto and names the first error and unrecognised event', async () => {
+    const stream =
+      'event: weird\ndata: {"x": 1}\n\nevent: weird\ndata: {"x": 2}\n\n' +
+      'data: {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}\n\n'
+    expect((await sseFields(stream, {})).provider).toBe('auto')
+    const fields = await sseFields(stream, { provider: 'anthropic' })
+    expect(fields.actual).toMatch(/^error: .*Overloaded/m)
+    expect(fields.actual).toMatch(/^other: weird {"x": 1}$/m)
+    expect(fields.actual).not.toContain('"x": 2')
+  })
+
+  it('reports a stream that throws', async () => {
+    const fields = await sseFields('data: {}\n\n', { provider: 'nonsense' })
+    expect(fields.actual).toMatch(/^failed: /m)
+  })
+
+  it('fills the stream form, which drops stream and link above the cap', async () => {
+    const big = ollama.repeat(40)
+    const { url, omitted } = reportUrl('broken-stream', {
+      ...(await sseFields(big, { provider: 'openai' })),
+      stream: big,
+      version: '0.7.0',
+      link: 'https://nightlightmare.github.io/llmmend/sse/#s=abc',
+    })
+    expect(big.length).toBeGreaterThan(8000)
+    expect(omitted).toEqual(['stream', 'link'])
+    expect([...params(url).keys()]).toEqual(['template', 'provider', 'actual', 'version'])
+  })
+
+  it('checks the stream for secrets too', () => {
+    expect(
+      secretKinds(`data: {"echo": "my key is sk-ant-api03-Zq8vB2nM4kL7pR1tY6wX"}\n\n`),
+    ).toEqual(['anthropic-key'])
   })
 })

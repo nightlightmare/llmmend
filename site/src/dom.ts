@@ -9,7 +9,7 @@ export interface Strings {
   copied: string
   tooLong: string
   report: Record<
-    'button' | 'title' | 'body' | 'open' | 'cancel' | 'tooLong' | 'copyFailed',
+    'button' | 'title' | 'body' | 'streamNote' | 'open' | 'cancel' | 'tooLong' | 'copyFailed',
     string
   > & {
     secrets: Record<SecretKind, string>

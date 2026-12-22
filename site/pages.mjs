@@ -10,7 +10,7 @@ export const BASE = '/llmmend/'
 const REPO = 'https://github.com/nightlightmare/llmmend'
 
 /** The tabs with a "Report as a test case" button (promo design Q2, ADR 0016). */
-export const REPORT_TABS = ['json']
+export const REPORT_TABS = ['json', 'sse']
 
 /** The page's path below BASE: English at the root, tabs other than JSON in subfolders. */
 export const pagePath = (lang, tab) =>
@@ -85,6 +85,7 @@ const tools = {
         ['openrouter-reasoning', 'OpenRouter: reasoning'],
         ['responses-refusal', 'OpenAI Responses: refusal'],
         ['gemini-max-tokens', 'Gemini: cut off by max tokens'],
+        ['llamacpp-reasoning', 'llama.cpp server: reasoning'],
       ])}${select('provider', t.sse.provider, [
         ['auto', t.sse.auto],
         ['anthropic', 'anthropic'],

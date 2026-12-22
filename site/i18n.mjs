@@ -64,6 +64,7 @@ export const STRINGS = {
       button: 'Report as a test case',
       title: 'Report as a public GitHub issue',
       body: 'This opens a new issue in the llmmend repository on github.com, prefilled with your input, the options and the result. The issue is public, and accepted inputs become test fixtures in the repository under the MIT license. Remove keys, names, emails and anything else private before you submit it.',
+      streamNote: 'A stream can contain an echo of your prompt, ids and tool arguments.',
       secrets: {
         'openai-key': 'The input seems to contain an OpenAI API key (sk-…).',
         'anthropic-key': 'The input seems to contain an Anthropic API key (sk-ant-…).',
@@ -274,6 +275,8 @@ export const STRINGS = {
       button: 'Сообщить как тест-кейс',
       title: 'Сообщить в публичном issue на GitHub',
       body: 'Откроется новый issue в репозитории llmmend на github.com, заполненный вашим вводом, параметрами и результатом. Issue публичный, а принятые входные данные становятся тестовыми фикстурами в репозитории под лицензией MIT. Перед отправкой удалите ключи, имена, адреса почты и всё остальное личное.',
+      streamNote:
+        'Поток может содержать эхо вашего промпта, идентификаторы и аргументы вызовов инструментов.',
       secrets: {
         'openai-key': 'Похоже, во вводе есть API-ключ OpenAI (sk-…).',
         'anthropic-key': 'Похоже, во вводе есть API-ключ Anthropic (sk-ant-…).',
@@ -483,6 +486,7 @@ export const STRINGS = {
       button: '报告为测试用例',
       title: '作为公开的 GitHub issue 报告',
       body: '这会在 github.com 上的 llmmend 仓库中打开一个新 issue，并预先填好你的输入、选项和结果。issue 是公开的，被接受的输入会以 MIT 许可证成为仓库中的测试用例。提交前请删除密钥、姓名、邮箱以及其他任何私密内容。',
+      streamNote: '流中可能包含你的提示词回显、各种 ID 和工具调用参数。',
       secrets: {
         'openai-key': '输入中似乎包含 OpenAI API 密钥（sk-…）。',
         'anthropic-key': '输入中似乎包含 Anthropic API 密钥（sk-ant-…）。',
