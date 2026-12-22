@@ -89,7 +89,7 @@ for await (const ev of streamLlm(res)) {
 }
 ```
 
-Поддерживаются Anthropic, Google Gemini, OpenAI Responses API и API, совместимые с OpenAI Chat Completions (OpenAI, OpenRouter, Groq, Ollama, vLLM, LM Studio). Формат определяется по самому стриму; чтобы пропустить определение, передайте `{ provider }`. Свой формат подключается адаптером строк на десять. `done` всегда приходит ровно один раз и последним; ошибка провайдера посреди стрима приходит событием `error`, а не исключением.
+Поддерживаются Anthropic, Google Gemini, OpenAI Responses API и API, совместимые с OpenAI Chat Completions: OpenAI, OpenRouter, Groq и [локальные серверы](https://github.com/nightlightmare/llmmend/blob/main/docs/api.ru.md#локальные-модели-серверы-совместимые-с-openai) Ollama, llama.cpp server, LM Studio (по документации; ещё не записан) и vLLM (по исходному коду; ещё не записан). Формат определяется по самому стриму; чтобы пропустить определение, передайте `{ provider }`. Свой формат подключается адаптером строк на десять. `done` всегда приходит ровно один раз и последним; ошибка провайдера посреди стрима приходит событием `error`, а не исключением.
 
 > **Usage у OpenAI:** передайте в запросе `stream_options: { include_usage: true }`, иначе OpenAI вообще не пришлёт расход токенов.
 

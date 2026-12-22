@@ -30,3 +30,13 @@ updates:
     groups:
       dev-dependencies:
         patterns: ['*']
+  # The package in python/README.md's comparison table (promo design Q45). A bump fails
+  # `uv run python/compare/check.py --check` until the table is re-run and re-dated in all three
+  # languages.
+  - package-ecosystem: uv
+    directory: /python/compare
+    schedule:
+      interval: monthly
+    groups:
+      compared:
+        patterns: ['*']

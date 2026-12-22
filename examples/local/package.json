@@ -1,0 +1,16 @@
+{
+  "name": "llmmend-example-local",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts",
+    "check": "tsc --noEmit && node check.ts"
+  },
+  "dependencies": {
+    "llmmend": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2"
+  }
+}

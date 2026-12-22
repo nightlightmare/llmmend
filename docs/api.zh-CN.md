@@ -254,10 +254,48 @@ for await (const ev of streamLlm(res, { provider: 'openai' })) {
 
 - `'auto'`（默认）：根据第一个能显示格式的事件选择适配器（`message_*` 事件：Anthropic；`response.*`：OpenAI Responses；`choices`：Chat Completions；`candidates`：Gemini）。`ping` 等无法判断的事件会被暂存（最多 20 个），在格式明确后重新交给适配器；回答开始前的错误无论哪种格式都以 `error` 送达。始终无法判断格式的流以 `done { stopReason: 'unknown' }` 结束；连续 20 个无法判断的事件会抛出代码为 `unknown_provider` 的 `LlmmendError`。显式传入提供商即可跳过检测。
 - `'anthropic'`：Anthropic Messages API。
-- `'openai'`：OpenAI Chat Completions 以及沿用其格式的 API：OpenRouter、Groq、Ollama、DeepSeek、vLLM、LM Studio。只读取第一个候选回答；不支持 `n > 1`。OpenAI 只有在设置 `stream_options: { include_usage: true }` 时才会发送 token 用量。
+- `'openai'`：OpenAI Chat Completions 以及沿用其格式的 API：OpenRouter、Groq、DeepSeek，以及[本地模型](#本地模型兼容-openai-的服务器)中列出的本地服务器。只读取第一个候选回答；不支持 `n > 1`。OpenAI 只有在设置 `stream_options: { include_usage: true }` 时才会发送 token 用量。
 - `'openai-responses'`：OpenAI Responses API（Ollama 也在 `/v1/responses` 提供）。每个输出项是一个块，编号为 `output_index`；推理摘要以 `reasoning` 送达，`encrypted_content`（需设置 `include: ['reasoning.encrypted_content']`）以 `reasoning_signature` 送达，需随该块发回。`function_call` 和 `custom_tool_call` 项是工具调用；网页搜索等内置工具以 `other` 送达。停止原因：`response.completed` 为 `end`（有工具调用时为 `tool_use`，有拒绝时为 `refused`），`response.incomplete` 按其原因映射（`max_output_tokens` → `max_tokens`，`content_filter` → `refused`），`response.failed` 为 `error`。
 - `'gemini'`：Google Gemini `streamGenerateContent`（`?alt=sse`）。只读取第一个候选。每当部分的类型变化（推理 ↔ 文本）时开始一个新块，每次函数调用各占一个块，因此块的顺序与 Gemini 的部分顺序一致。函数调用整体到达：先 `tool_call_start`，再一个 `tool_call_delta`。
 - 自定义适配器，见下文。
+
+### 本地模型（兼容 OpenAI 的服务器）
+
+本地服务器在 `<base URL>/chat/completions` 以 Chat Completions 格式应答，因此 `streamLlm` 用 `'auto'` 或 `'openai'` 就能读取，包括推理内容。下面每个服务器都只在请求带有 `stream_options: { include_usage: true }` 时才发送 token 用量。
+
+| 服务器           | 默认 base URL               | 推理字段                                                | 用量说明                                              | 已录制                                                                                            |
+| ---------------- | --------------------------- | ------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Ollama           | `http://localhost:11434/v1` | `reasoning`                                             | 最后一个 `choices` 为空的块                           | 是，[`ollama/`](https://github.com/nightlightmare/llmmend/tree/main/test/fixtures/sse/ollama)     |
+| llama.cpp server | `http://localhost:8080/v1`  | `reasoning_content`（需 `--reasoning-format deepseek`） | 最后一个 `choices` 为空的块；另附 `timings`，会被忽略 | 是，[`llamacpp/`](https://github.com/nightlightmare/llmmend/tree/main/test/fixtures/sse/llamacpp) |
+| vLLM             | `http://localhost:8000/v1`  | `reasoning`（需 `--reasoning-parser`）                  | 最后一个 `choices` 为空的块                           | 依据其源码；尚未录制                                                                              |
+| LM Studio        | `http://localhost:1234/v1`  | 文档未说明；`reasoning_content` 和 `reasoning` 都会读取 | 文档未说明                                            | 依据其文档；尚未录制                                                                              |
+
+"已录制"一栏链接到测试回放的流；Ollama 和 llama.cpp 的流每周还会对最新版服务器重放一次。"尚未录制"的服务器是依据其源码或文档描述的，还没有录制的流作为依据。如果它的流解析失败，请[发给我们](https://github.com/nightlightmare/llmmend/issues/new?template=broken-stream.yml)。
+
+```ts
+import { streamLlm } from 'llmmend/sse'
+
+// llama-server -hf unsloth/Qwen3-1.7B-GGUF:Q4_K_M --jinja --reasoning-format deepseek
+const res = await fetch('http://localhost:8080/v1/chat/completions', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({
+    model: 'qwen3-1.7b',
+    stream: true,
+    stream_options: { include_usage: true },
+    messages: [{ role: 'user', content: 'What is 17 * 23?' }],
+  }),
+})
+
+for await (const ev of streamLlm(res)) {
+  // 推理内容变暗显示，回答正常显示。
+  if (ev.type === 'reasoning') process.stdout.write(`\x1b[2m${ev.text}\x1b[0m`)
+  if (ev.type === 'text') process.stdout.write(ev.text)
+  if (ev.type === 'usage') console.log('\ntokens in:', ev.inputTokens, 'out:', ev.outputTokens)
+}
+```
+
+可运行的完整版本还会从第二个回复中提取 JSON，见 [`examples/local`](https://github.com/nightlightmare/llmmend/tree/main/examples/local)。
 
 ### LLM 事件
 

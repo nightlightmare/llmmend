@@ -254,10 +254,48 @@ Providers:
 
 - `'auto'` (the default): picks the adapter from the first event that shows the format (`message_*` events: Anthropic; `response.*`: OpenAI Responses; `choices`: Chat Completions; `candidates`: Gemini). Undecided events such as `ping` are held back, at most 20, and replayed once the format is clear; an error payload before the answer arrives as `error` in any of these shapes. A stream that never shows its format ends with `done { stopReason: 'unknown' }`; 20 undecided events throw `LlmmendError` with code `unknown_provider`. Pass a Provider to skip the detection.
 - `'anthropic'`: the Anthropic Messages API.
-- `'openai'`: OpenAI Chat Completions and the APIs that copy its format: OpenRouter, Groq, Ollama, DeepSeek, vLLM, LM Studio. Only the first choice is read; `n > 1` is not supported. OpenAI sends token usage only with `stream_options: { include_usage: true }`.
+- `'openai'`: OpenAI Chat Completions and the APIs that copy its format: OpenRouter, Groq, DeepSeek and the local servers in [Local models](#local-models-openai-compatible-servers). Only the first choice is read; `n > 1` is not supported. OpenAI sends token usage only with `stream_options: { include_usage: true }`.
 - `'openai-responses'`: the OpenAI Responses API (also served by Ollama at `/v1/responses`). Each output item is one Block, numbered by `output_index`; reasoning summaries are `reasoning`, and `encrypted_content` (with `include: ['reasoning.encrypted_content']`) is a `reasoning_signature` to send back with that Block. `function_call` and `custom_tool_call` items are tool calls; built-in tools such as web search arrive as `other`. Stop reasons: `response.completed` is `end` (`tool_use` after tool calls, `refused` after a refusal), `response.incomplete` maps its reason (`max_output_tokens` → `max_tokens`, `content_filter` → `refused`), `response.failed` is `error`.
 - `'gemini'`: Google Gemini `streamGenerateContent` (`?alt=sse`). Only the first candidate is read. A new Block starts whenever the kind of part changes (thought ↔ text), and every function call is its own Block, so Blocks follow Gemini's part order. Function calls arrive whole: `tool_call_start`, then one `tool_call_delta`.
 - a custom adapter, see below.
+
+### Local models (OpenAI-compatible servers)
+
+Local servers answer at `<base URL>/chat/completions` in the Chat Completions format, so `streamLlm` reads them with `'auto'` or `'openai'`, reasoning included. Every server below sends token usage only when the request has `stream_options: { include_usage: true }`.
+
+| Server           | Default base URL            | Reasoning field                                                   | Usage note                                                             | Recorded                                                                                           |
+| ---------------- | --------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Ollama           | `http://localhost:11434/v1` | `reasoning`                                                       | a last chunk with empty `choices`                                      | yes, [`ollama/`](https://github.com/nightlightmare/llmmend/tree/main/test/fixtures/sse/ollama)     |
+| llama.cpp server | `http://localhost:8080/v1`  | `reasoning_content` (with `--reasoning-format deepseek`)          | a last chunk with empty `choices`; it adds `timings`, which is ignored | yes, [`llamacpp/`](https://github.com/nightlightmare/llmmend/tree/main/test/fixtures/sse/llamacpp) |
+| vLLM             | `http://localhost:8000/v1`  | `reasoning` (with `--reasoning-parser`)                           | a last chunk with empty `choices`                                      | from its source; not yet recorded                                                                  |
+| LM Studio        | `http://localhost:1234/v1`  | not documented; `reasoning_content` and `reasoning` are both read | not documented                                                         | from its docs; not yet recorded                                                                    |
+
+"Recorded" links the streams the tests replay; the Ollama and llama.cpp ones are also replayed against the latest server every week. A server "not yet recorded" is described from its source or docs, and no recorded stream backs it yet. If its stream does not parse, [send it to us](https://github.com/nightlightmare/llmmend/issues/new?template=broken-stream.yml).
+
+```ts
+import { streamLlm } from 'llmmend/sse'
+
+// llama-server -hf unsloth/Qwen3-1.7B-GGUF:Q4_K_M --jinja --reasoning-format deepseek
+const res = await fetch('http://localhost:8080/v1/chat/completions', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({
+    model: 'qwen3-1.7b',
+    stream: true,
+    stream_options: { include_usage: true },
+    messages: [{ role: 'user', content: 'What is 17 * 23?' }],
+  }),
+})
+
+for await (const ev of streamLlm(res)) {
+  // Reasoning dimmed, the answer plain.
+  if (ev.type === 'reasoning') process.stdout.write(`\x1b[2m${ev.text}\x1b[0m`)
+  if (ev.type === 'text') process.stdout.write(ev.text)
+  if (ev.type === 'usage') console.log('\ntokens in:', ev.inputTokens, 'out:', ev.outputTokens)
+}
+```
+
+A runnable version that also extracts JSON from a second reply is in [`examples/local`](https://github.com/nightlightmare/llmmend/tree/main/examples/local).
 
 ### LLM events
 
