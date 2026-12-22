@@ -3,7 +3,7 @@
 // would drop a bare `import './chrome'`.
 
 /** Wires the style menu and closes the header menus on an outside click or Escape. */
-export function chrome() {
+export function chrome(): void {
   // The style menu: the choice lives on <html> and in this browser only.
   const THEME_KEY = 'llmmend-theme'
   const choices = [...document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]')]
