@@ -4,6 +4,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { LANGS, STRINGS, TABS } from './i18n.mjs'
 import { icon, THEMES } from './icons.mjs'
+import { articleHtml, articleUrl, humanDate, rfc3339 } from './articles.mjs'
 import { checkedOn, escape, readComparison, renderMarkdown } from './markdown.mjs'
 
 export const ORIGIN = 'https://nightlightmare.github.io'
@@ -375,6 +376,72 @@ function comparePage(lang, section, site) {
   })
 }
 
+const AUTHOR = {
+  '@type': 'Person',
+  name: 'nightlightmare',
+  url: 'https://github.com/nightlightmare',
+}
+
+/** An article, in English only (promo design Q44): no `hreflang`, Open Graph `article`. */
+function articlePage(article, site) {
+  const { slug, title, description, date, updated } = article
+  const modified = updated ?? date
+  const time = (d) => `<time datetime="${escape(d)}">${escape(humanDate(d))}</time>`
+  return prosePage('en', `articles/${slug}`, {
+    ...site,
+    title,
+    description,
+    alternates: { en: `articles/${slug}/` },
+    ogType: 'article',
+    head: `
+    <meta property="article:published_time" content="${escape(rfc3339(date))}" />
+    <meta property="article:modified_time" content="${escape(rfc3339(modified))}" />`,
+    lead: `<p class="published">Published ${time(date)}${updated ? ` · Updated ${time(updated)}` : ''}</p>`,
+    html: articleHtml(article),
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'TechArticle',
+      headline: title,
+      description,
+      inLanguage: 'en',
+      datePublished: rfc3339(date),
+      dateModified: rfc3339(modified),
+      url: articleUrl(slug),
+      mainEntityOfPage: articleUrl(slug),
+      author: AUTHOR,
+    },
+  })
+}
+
+/** /llmmend/articles/: every article, newest first. */
+function articlesIndex(articles, site) {
+  const items = articles.map(
+    (a) => `<li>
+          <a href="${BASE}articles/${a.slug}/">${escape(a.title)}</a>
+          <time datetime="${escape(a.date)}">${escape(humanDate(a.date))}</time>
+          <p>${escape(a.description)}</p>
+        </li>`,
+  )
+  return prosePage('en', 'articles', {
+    ...site,
+    title: 'Articles',
+    description:
+      'Articles on repairing LLM replies, parsing their streams and fitting text into context windows.',
+    alternates: { en: 'articles/' },
+    html: `<ul class="article-list" role="list">
+        ${items.join('\n        ')}
+      </ul>
+      <p><a href="${BASE}articles/feed.xml">Atom feed</a></p>`,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'llmmend articles',
+      inLanguage: 'en',
+      url: articleUrl(),
+    },
+  })
+}
+
 /** Writes every page into `dir` and returns their paths, for Vite's `build.rollupOptions.input`. */
 export function writePages(dir, options) {
   rmSync(dir, { recursive: true, force: true })
@@ -389,6 +456,11 @@ export function writePages(dir, options) {
     for (const tab of TABS) write(`${lang}-${tab}`, pagePath(lang, tab), page(lang, tab, options))
     write(`${lang}-compare`, prosePath(lang, 'compare'), comparePage(lang, sections[lang], options))
   }
+  // No index without an article: the footer links it only then, and the feed is left out too.
+  const articles = options.articles ?? []
+  if (articles.length) write('articles', 'articles/', articlesIndex(articles, options))
+  for (const article of articles)
+    write(`article-${article.slug}`, `articles/${article.slug}/`, articlePage(article, options))
   return inputs
 }
 
@@ -400,9 +472,10 @@ const translatedPages = () => [
 
 /**
  * sitemap.xml with every page and its translations, each dated `date` (YYYY-MM-DD, the build
- * date by default): the pages change only when a build deploys them.
+ * date by default): the pages change only when a build deploys them. Articles are dated by
+ * their own `updated` or `date`, and the index by the newest of them.
  */
-export function sitemap({ date = new Date().toISOString().slice(0, 10) } = {}) {
+export function sitemap({ date = new Date().toISOString().slice(0, 10), articles = [] } = {}) {
   const entry = (path, lastmod, alternates = {}) => `  <url>
     <loc>${ORIGIN}${BASE}${path}</loc>
     <lastmod>${lastmod}</lastmod>
@@ -414,6 +487,12 @@ ${Object.entries(alternates)
   const entries = translatedPages().flatMap((paths) =>
     LANGS.map((lang) => entry(paths[lang], date, paths)),
   )
+  const day = (a) => (a.updated ?? a.date).slice(0, 10)
+  if (articles.length) {
+    const newest = articles.map(day).toSorted().at(-1)
+    entries.push(entry('articles/', newest))
+    for (const a of articles) entries.push(entry(`articles/${a.slug}/`, day(a)))
+  }
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${entries.join('\n')}
