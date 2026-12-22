@@ -4,6 +4,12 @@ The Python package `llmmend` is versioned independently of the npm package of th
 [ADR 0009](https://github.com/nightlightmare/llmmend/blob/main/docs/adr/0009-python-release-and-docs.md)).
 Each release states which npm version its behaviour matches. This file is written by hand.
 
+## 0.1.1 — 2026-12-23
+
+README only, no code changes: a tested comparison with json-repair, links to the local
+OpenAI-compatible servers docs and to the other nightlightmare libraries. Behaviour still matches
+`llmmend` 0.6.0 on npm.
+
 ## 0.1.0 — 2026-12-18
 
 The first release, with six modules: `json`, `sse`, `chunk`, `prompt`, `cost` and `retry`
