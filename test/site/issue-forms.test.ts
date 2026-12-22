@@ -1,19 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
+import { FORMS as REPORT_FORMS } from '../../site/src/report'
 
-// The field ids the playground prefills by query parameter (ADR 0016). Slice #145 moves these
-// lists to site/src/report.ts and this test imports them from there.
-const FORMS = {
-  'broken-reply.yml': {
-    title: 'Broken reply: ',
-    ids: ['reply', 'call', 'actual', 'expected', 'model', 'version', 'link', 'consent'],
-  },
-  'broken-stream.yml': {
-    title: 'Broken stream: ',
-    ids: ['stream', 'server', 'provider', 'actual', 'expected', 'version', 'link', 'consent'],
-  },
-}
+// The field ids the playground prefills by query parameter (ADR 0016), from the page's own code.
+const FORMS = Object.fromEntries(
+  Object.entries(REPORT_FORMS).map(([form, { title, ids }]) => [`${form}.yml`, { title, ids }]),
+)
 
 interface Element {
   type: string
