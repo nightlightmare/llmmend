@@ -6,7 +6,7 @@
 name = "llmmend-compare"
 version = "0.0.0"
 requires-python = ">=3.14"
-dependencies = ["json-repair[schema]==0.64.10", "llmmend", "pydantic==2.14.4"]
+dependencies = ["json-repair[schema]==0.64.11", "llmmend", "pydantic==2.14.4"]
 
 [tool.uv]
 package = false
